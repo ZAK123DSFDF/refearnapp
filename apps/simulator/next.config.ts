@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  allowedDevOrigins: ['simulator.test'],
   typescript: {
     ignoreBuildErrors: true,
   },

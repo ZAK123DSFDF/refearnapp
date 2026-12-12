@@ -36,7 +36,7 @@ export const AUTH_PROVIDERS = ["credentials", "google"] as const
 export type AuthProvider = (typeof AUTH_PROVIDERS)[number]
 
 // --- 2. PAYMENT & BILLING ---
-export const PAYMENT_PROVIDERS = ["stripe", "paddle"] as const
+export const PAYMENT_PROVIDERS = ["stripe", "paddle", "polar"] as const
 export type PaymentProvider = (typeof PAYMENT_PROVIDERS)[number]
 
 export const VALUE_TYPES = ["PERCENTAGE", "FLAT_FEE"] as const
@@ -451,6 +451,25 @@ export const organizationPaddleAccount = pgTable(
     index("organization_paddle_account_created_at_idx").on(table.createdAt),
   ]
 )
+
+export const organizationPolarAccount = pgTable(
+  "organization_polar_account",
+  {
+    orgId: text("org_id")
+      .primaryKey()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    polarOrganizationId: text("polar_organization_id").notNull(),
+    webhookEndpointId: text("webhook_endpoint_id").notNull(),
+    encryptedAccessToken: text("encrypted_access_token").notNull(),
+    encryptedWebhookSecret: text("encrypted_webhook_secret").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("polar_org_unique_idx").on(table.polarOrganizationId),
+  ]
+)
+
 export const payoutReference = pgTable(
   "payout_reference",
   {

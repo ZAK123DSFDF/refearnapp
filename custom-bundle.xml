@@ -1,0 +1,1757 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+apps/
+  dashboard/
+    src/
+      app/
+        (organization)/
+          organization/
+            [orgId]/
+              dashboard/
+                integration/
+                  action.ts
+        api/
+          webhooks/
+            paddle/
+              [orgId]/
+                route.ts
+            stripe/
+              route.ts
+      lib/
+        organizationAction/
+          saveOrgPaddleWebhookKey.ts
+        server/
+          organization/
+            GetOrgAuth.ts
+            getPaddleAccount.ts
+            handleSubscriptionExpiration.ts
+        exceptions.ts
+      services/
+        getAffiliateLinkRecord.ts
+        getOrganizationById.ts
+        getSubscriptionExpiration.ts
+        notifyAffiliateSale.ts
+      util/
+        CalculateExpiration.ts
+        CalculateTrialDays.ts
+        convertPaddleReferral.ts
+        ConvertReferral.ts
+        CurrencyConvert.ts
+        CurrencyDecimal.ts
+        getOrgFromLink.ts
+        InvoicePaidUpdate.ts
+        SafeParse.ts
+        updatePromoStats.ts
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="apps/dashboard/src/app/(organization)/organization/[orgId]/dashboard/integration/action.ts">
+"use server"
+
+import { db } from "@/db/drizzle"
+import { organizationPaddleAccount } from "@/db/schema"
+import { eq } from "drizzle-orm"
+import { getOrgAuth } from "@/lib/server/organization/GetOrgAuth"
+import { MutationData } from "@/lib/types/organization/response"
+import { handleAction } from "@/lib/handleAction"
+import { saveOrgPaddleWebhookKey } from "@/lib/organizationAction/saveOrgPaddleWebhookKey"
+
+export async function savePaddleWebhookKey({
+  orgId,
+  webhookPublicKey,
+}: {
+  orgId: string
+  webhookPublicKey: string
+}): Promise<MutationData> {
+  return handleAction("savePaddleWebhookKey", async () => {
+    // 🔐 Authorization
+    console.log("Saving webhook key for org:", orgId, webhookPublicKey)
+    await getOrgAuth(orgId)
+    await saveOrgPaddleWebhookKey({ orgId, webhookPublicKey })
+    return {
+      ok: true,
+      toast: "✅ Paddle webhook key saved successfully",
+    }
+  })
+}
+export async function deleteOrgPaddleAccount(
+  orgId: string
+): Promise<MutationData> {
+  return handleAction("deletePaddleOrgAccount", async () => {
+    await getOrgAuth(orgId)
+
+    await db
+      .delete(organizationPaddleAccount)
+      .where(eq(organizationPaddleAccount.orgId, orgId))
+
+    return { ok: true, toast: "deleted paddle account" }
+  })
+}
+</file>
+
+<file path="apps/dashboard/src/lib/organizationAction/saveOrgPaddleWebhookKey.ts">
+import { db } from "@/db/drizzle"
+import { organizationPaddleAccount } from "@/db/schema"
+import { eq } from "drizzle-orm"
+import { AppError } from "@/lib/exceptions"
+
+export async function saveOrgPaddleWebhookKey({
+  orgId,
+  webhookPublicKey,
+}: {
+  orgId: string
+  webhookPublicKey: string
+}) {
+  if (!orgId || !webhookPublicKey) {
+    throw new AppError({ status: 400, toast: "Missing orgId or webhookPublicKey" })
+  }
+
+  // 🧩 Ensure webhook key is globally unique
+  const existingKey = await db
+    .select()
+    .from(organizationPaddleAccount)
+    .where(eq(organizationPaddleAccount.webhookPublicKey, webhookPublicKey))
+    .limit(1)
+
+  if (existingKey.length > 0) {
+    throw new AppError({
+      status: 409,
+      toast: "This webhook key is already registered",
+    })
+  }
+
+  // 🔍 Check if org already has a record
+  const existingOrg = await db
+    .select()
+    .from(organizationPaddleAccount)
+    .where(eq(organizationPaddleAccount.orgId, orgId))
+    .limit(1)
+
+  if (existingOrg.length > 0) {
+    await db
+      .update(organizationPaddleAccount)
+      .set({
+        webhookPublicKey,
+        updatedAt: new Date(),
+      })
+      .where(eq(organizationPaddleAccount.orgId, orgId))
+  } else {
+    await db.insert(organizationPaddleAccount).values({
+      orgId,
+      webhookPublicKey,
+    })
+  }
+}
+</file>
+
+<file path="apps/dashboard/src/lib/server/organization/GetOrgAuth.ts">
+import "server-only"
+import { cookies } from "next/headers"
+import jwt from "jsonwebtoken"
+import { db } from "@/db/drizzle"
+import { organization, user } from "@/db/schema"
+import { eq } from "drizzle-orm"
+import { OrgAuthResult } from "@/lib/types/organization/orgAuth"
+import { AppError } from "@/lib/exceptions"
+
+export async function getOrgAuth(orgId: string): Promise<OrgAuthResult> {
+  const cookieStore = await cookies()
+  const token = cookieStore.get("organizationToken")?.value
+  if (!token) throw new AppError({ status: 401, toast: "Unauthorized" })
+  const { id: userId } = jwt.decode(token) as { id: string }
+  const org = await db
+    .select({
+      domain: organization.websiteUrl,
+      param: organization.referralParam,
+      currency: organization.currency,
+      userId: organization.userId,
+      email: user.email,
+    })
+    .from(organization)
+    .innerJoin(user, eq(user.id, organization.userId))
+    .where(eq(organization.id, orgId))
+    .then((r) => r[0])
+  if (!org) throw new AppError({ status: 404, toast: "Org not found" })
+  if (org.userId !== userId)
+    throw new AppError({ status: 403, toast: "Forbidden" })
+  return org
+}
+</file>
+
+<file path="apps/dashboard/src/lib/server/organization/getPaddleAccount.ts">
+import { getOrganizationById } from "@/services/getOrganizationById"
+import { db } from "@/db/drizzle"
+import { organizationPaddleAccount } from "@/db/schema"
+import { eq } from "drizzle-orm"
+
+export const getPaddleAccount = async (orgId: string) => {
+  const organizationRecord = await getOrganizationById(orgId)
+  if (!organizationRecord) return null
+
+  const [orgPaddleAccount] = await db
+    .select()
+    .from(organizationPaddleAccount)
+    .where(eq(organizationPaddleAccount.orgId, organizationRecord.id))
+    .limit(1)
+
+  return orgPaddleAccount ?? null
+}
+</file>
+
+<file path="apps/dashboard/src/lib/server/organization/handleSubscriptionExpiration.ts">
+import { getSubscriptionExpiration } from "@/services/getSubscriptionExpiration"
+import { calculateExpirationDate } from "@/util/CalculateExpiration"
+import { addDays } from "date-fns"
+import { db } from "@/db/drizzle"
+import { subscriptionExpiration } from "@/db/schema"
+import { eq } from "drizzle-orm"
+export async function handleSubscriptionExpiration(
+  subscriptionId: string,
+  organizationRecord: any,
+  promoRecord: any | null,
+  trialDays: number = 0
+) {
+  const existing = await getSubscriptionExpiration(subscriptionId)
+  const durationValue =
+    promoRecord?.commissionDurationValue ??
+    organizationRecord.commissionDurationValue
+  const durationUnit =
+    promoRecord?.commissionDurationUnit ??
+    organizationRecord.commissionDurationUnit
+  // Calculate the base window (e.g., 2 months)
+  let expirationDate = calculateExpirationDate(
+    new Date(),
+    durationValue,
+    durationUnit
+  )
+
+  // Add the trial overhead
+  if (trialDays > 0) {
+    expirationDate = addDays(expirationDate, trialDays)
+  }
+
+  if (existing) {
+    await db
+      .update(subscriptionExpiration)
+      .set({
+        expirationDate,
+        promotionCodeId: promoRecord?.id ?? null,
+        updatedAt: new Date(),
+      })
+      .where(eq(subscriptionExpiration.subscriptionId, subscriptionId))
+  } else {
+    await db.insert(subscriptionExpiration).values({
+      subscriptionId,
+      expirationDate,
+      promotionCodeId: promoRecord?.id ?? null,
+    })
+  }
+}
+</file>
+
+<file path="apps/dashboard/src/lib/exceptions.ts">
+// lib/exceptions.ts
+export class AppError extends Error {
+  public status: number
+  public toast: string
+  public error: string
+  public fields?: Record<string, string> | null
+  public data?: any
+  public ok: false = false
+
+  constructor(options: {
+    status?: number
+    error?: string
+    toast?: string
+    fields?: Record<string, string> | null
+    data?: any
+    ok?: boolean
+  }) {
+    // 1. Determine the message for the base Error class
+    const message =
+      options.error || options.toast || "An unexpected error occurred"
+    super(message)
+
+    this.name = "AppError"
+    this.status = options.status || 500
+
+    // 2. Ensure these are always strings
+    this.error = options.error || message
+    this.toast = options.toast || this.error
+
+    this.fields = options.fields || null
+    this.data = options.data
+
+    // Recommended for custom errors in TS
+    Object.setPrototypeOf(this, AppError.prototype)
+  }
+}
+</file>
+
+<file path="apps/dashboard/src/services/getAffiliateLinkRecord.ts">
+import { db } from "@/db/drizzle"
+
+export const getAffiliateLinkRecord = async (code: string) => {
+  const affiliateLinkRecord = await db.query.affiliateLink.findFirst({
+    where: (link, { eq }) => eq(link.id, code),
+  })
+
+  if (!affiliateLinkRecord) {
+    console.warn("❌ Affiliate link not found for code:", code)
+    return null
+  }
+
+  return affiliateLinkRecord
+}
+</file>
+
+<file path="apps/dashboard/src/services/getOrganizationById.ts">
+import { db } from "@/db/drizzle"
+export async function getOrganizationById(orgId: string) {
+  const organizationRecord = await db.query.organization.findFirst({
+    where: (org, { eq }) => eq(org.id, orgId),
+  })
+
+  if (!organizationRecord) {
+    console.warn("❌ No organization found for id:", orgId)
+    return null
+  }
+
+  return organizationRecord
+}
+</file>
+
+<file path="apps/dashboard/src/services/getSubscriptionExpiration.ts">
+import { db } from "@/db/drizzle"
+
+export async function getSubscriptionExpiration(subscriptionId: string) {
+  return db.query.subscriptionExpiration.findFirst({
+    where: (exp, { eq }) => eq(exp.subscriptionId, subscriptionId),
+  })
+}
+</file>
+
+<file path="apps/dashboard/src/util/CalculateExpiration.ts">
+import { addDays, addWeeks, addMonths, addYears } from "date-fns"
+
+export function calculateExpirationDate(
+  baseDate: Date,
+  durationValue: number | null,
+  durationUnit: string | null
+): Date {
+  // Provide default values if null
+  const value = durationValue ?? 0
+  const unit = durationUnit ?? "day"
+
+  switch (unit) {
+    case "day":
+      return addDays(baseDate, value)
+    case "week":
+      return addWeeks(baseDate, value)
+    case "month":
+      return addMonths(baseDate, value)
+    case "year":
+      return addYears(baseDate, value)
+    default:
+      return addDays(baseDate, 7)
+  }
+}
+</file>
+
+<file path="apps/dashboard/src/util/CalculateTrialDays.ts">
+export function calculateTrialDays(
+  interval: string,
+  frequency: number
+): number {
+  if (interval === "day") return frequency
+  if (interval === "week") return frequency * 7
+  if (interval === "month") return frequency * 30
+  if (interval === "year") return frequency * 365
+  return 0
+}
+</file>
+
+<file path="apps/dashboard/src/util/CurrencyConvert.ts">
+import { and, eq } from "drizzle-orm"
+import { db } from "@/db/drizzle"
+import { exchangeRate } from "@/db/schema"
+export async function convertToUSD(
+  amountSmallestUnit: number,
+  currencyCode: string,
+  decimals: number = 2
+): Promise<{ amount: string; currency: string }> {
+  const currency = currencyCode.toUpperCase()
+
+  const [rateRow] = await db
+    .select()
+    .from(exchangeRate)
+    .where(
+      and(
+        eq(exchangeRate.baseCurrency, "USD"),
+        eq(exchangeRate.targetCurrency, currency)
+      )
+    )
+
+  if (!rateRow) {
+    throw new Error(`Exchange rate for ${currency} not found.`)
+  }
+
+  const rate = parseFloat(rateRow.rate)
+  const amount = amountSmallestUnit / 10 ** decimals
+  const usdAmount = amount / rate
+
+  return {
+    amount: String(parseFloat(usdAmount.toFixed(2))),
+    currency: "USD",
+  }
+}
+</file>
+
+<file path="apps/dashboard/src/util/CurrencyDecimal.ts">
+const currencyDecimals: Record<string, number> = {
+  // 0-decimal currencies
+  bif: 0,
+  clp: 0,
+  djf: 0,
+  gnf: 0,
+  jpy: 0,
+  kmf: 0,
+  krw: 0,
+  mga: 0,
+  mru: 0,
+  pyg: 0,
+  rwf: 0,
+  ugx: 0,
+  vnd: 0,
+  vuv: 0,
+  xaf: 0,
+  xof: 0,
+  xpf: 0,
+  isk: 0,
+
+  // 3-decimal currencies
+  bhd: 3,
+  iqd: 3,
+  jod: 3,
+  kwd: 3,
+  lyd: 3,
+  omr: 3,
+  tnd: 3,
+}
+
+export function getCurrencyDecimals(inputCode: string): number {
+  const code = inputCode.toLowerCase()
+  return currencyDecimals[code] ?? 2
+}
+</file>
+
+<file path="apps/dashboard/src/util/InvoicePaidUpdate.ts">
+// util/InvoicePaidUpdate.ts
+import { safeFormatAmount } from "@/util/SafeParse"
+import { getCurrencyDecimals } from "@/util/CurrencyDecimal"
+import { convertToUSD } from "@/util/CurrencyConvert"
+import { affiliateInvoice } from "@/db/schema"
+import { db } from "@/db/drizzle"
+import { eq } from "drizzle-orm"
+
+export const invoicePaidUpdate = async (
+  total: string,
+  currency: string,
+  customerId: string,
+  subscriptionId: string,
+  affiliateLinkId: string | null,
+  commissionType: string,
+  commissionValue: string,
+  placeholderId?: string | null,
+  promotionCodeId?: string | null
+) => {
+  const rawAmount = safeFormatAmount(total)
+  const rawCurrency = currency ?? "usd"
+  const decimals = getCurrencyDecimals(rawCurrency)
+
+  const { amount: invoiceAmount } = await convertToUSD(
+    parseFloat(rawAmount),
+    rawCurrency,
+    decimals
+  )
+
+  let addedCommission = 0
+  if (commissionType === "percentage") {
+    addedCommission =
+      (parseFloat(invoiceAmount) * parseFloat(commissionValue)) / 100
+  } else if (commissionType === "fixed") {
+    addedCommission =
+      parseFloat(invoiceAmount) < 0 ? 0 : parseFloat(commissionValue)
+  }
+
+  // Define the shared data for both Update and Insert
+  const invoiceData = {
+    amount: invoiceAmount.toString(),
+    currency: "USD" as const,
+    rawAmount,
+    rawCurrency,
+    commission: addedCommission.toString(),
+    unpaidAmount: addedCommission.toFixed(2),
+    reason: "subscription_update" as const,
+    updatedAt: new Date(),
+    subscriptionId,
+    affiliateLinkId,
+    promotionCodeId,
+  }
+
+  if (placeholderId) {
+    // UPDATING THE PLACEHOLDER
+    await db
+      .update(affiliateInvoice)
+      .set(invoiceData) // Now includes subId, linkId, and rawAmount
+      .where(eq(affiliateInvoice.id, placeholderId))
+
+    console.log(`✅ Merged full data into placeholder: ${placeholderId}`)
+  } else {
+    // INSERTING FRESH RECORD
+    await db.insert(affiliateInvoice).values({
+      ...invoiceData,
+      paymentProvider: "stripe" as const,
+      customerId,
+      paidAmount: "0.00",
+    })
+
+    console.log("✅ Inserted fresh invoice record for subscription cycle.")
+  }
+}
+</file>
+
+<file path="apps/dashboard/src/util/SafeParse.ts">
+export function safeFormatAmount(input: any): string {
+  return Number(input || 0).toFixed(2)
+}
+</file>
+
+<file path="apps/dashboard/src/util/updatePromoStats.ts">
+import { db } from "@/db/drizzle"
+import { promotionCodes } from "@/db/schema"
+import { eq, sql } from "drizzle-orm"
+
+/**
+ * Atomically updates promo code sales and revenue statistics
+ */
+export async function updatePromoStats(
+  promoCodeId: string,
+  amount: string | number
+) {
+  const numericAmount = parseFloat(amount.toString())
+
+  await db
+    .update(promotionCodes)
+    .set({
+      totalSales: sql`${promotionCodes.totalSales} + 1`,
+      totalRevenueGenerated: sql`${promotionCodes.totalRevenueGenerated} + ${numericAmount}`,
+      updatedAt: new Date(),
+    })
+    .where(eq(promotionCodes.id, promoCodeId))
+}
+</file>
+
+<file path="apps/dashboard/src/util/convertPaddleReferral.ts">
+import { db } from "@/db/drizzle"
+import { referrals } from "@/db/schema"
+import { eq, and, isNull } from "drizzle-orm"
+
+export async function convertPaddleReferral({
+  email,
+  customerId,
+  affiliateId,
+  organizationId,
+  affiliateLinkId,
+  promotionCodeId,
+  amount,
+  commission,
+}: {
+  email: string | null | undefined
+  customerId: string
+  affiliateId: string
+  organizationId: string
+  affiliateLinkId: string | null
+  promotionCodeId: string | null
+  amount: string
+  commission: number
+}) {
+  try {
+    const finalEmail = (email || `${customerId}@paddle.com`).toLowerCase()
+
+    const referralToUpdate = await db.query.referrals.findFirst({
+      where: (t, { eq, and, isNull }) =>
+        and(
+          eq(t.signupEmail, finalEmail),
+          eq(t.affiliateId, affiliateId),
+          isNull(t.convertedAt)
+        ),
+    })
+
+    if (referralToUpdate) {
+      await db
+        .update(referrals)
+        .set({
+          convertedAt: new Date(),
+          affiliateLinkId: referralToUpdate.affiliateLinkId ?? affiliateLinkId,
+          promotionCodeId: referralToUpdate.promotionCodeId ?? promotionCodeId,
+          totalRevenue: amount,
+          commissionEarned: commission.toString(),
+          updatedAt: new Date(),
+        })
+        .where(eq(referrals.id, referralToUpdate.id))
+    } else {
+      await db.insert(referrals).values({
+        organizationId: organizationId,
+        affiliateId: affiliateId,
+        affiliateLinkId: affiliateLinkId,
+        promotionCodeId: promotionCodeId,
+        signupEmail: finalEmail,
+        convertedAt: new Date(),
+        totalRevenue: amount,
+        commissionEarned: commission.toString(),
+      })
+    }
+  } catch (e) {
+    console.error("Failed to convert Paddle referral:", e)
+  }
+}
+</file>
+
+<file path="apps/dashboard/src/util/ConvertReferral.ts">
+import { db } from "@/db/drizzle"
+import { referrals } from "@/db/schema"
+import { eq } from "drizzle-orm"
+import Stripe from "stripe"
+
+export async function convertReferral(
+  session: Stripe.Checkout.Session,
+  organizationId: string,
+  affiliateId: string,
+  affiliateLinkId: string | null,
+  amount: string,
+  commission: number,
+  promotionCodeId?: string | null
+) {
+  try {
+    const refDataRaw = session.metadata?.refearnapp_affiliate_code
+    const metaData = refDataRaw ? JSON.parse(refDataRaw) : null
+
+    const referralEmail = (
+      metaData?.email ||
+      session.customer_details?.email ||
+      `${session.customer || session.id}@stripe.com`
+    )?.toLowerCase()
+    if (!referralEmail) return
+    const referralToUpdate = await db.query.referrals.findFirst({
+      where: (t, { eq, and, isNull }) =>
+        and(
+          eq(t.signupEmail, referralEmail),
+          eq(t.affiliateId, affiliateId),
+          isNull(t.convertedAt)
+        ),
+    })
+
+    if (referralToUpdate) {
+      await db
+        .update(referrals)
+        .set({
+          convertedAt: new Date(),
+          affiliateLinkId: referralToUpdate.affiliateLinkId ?? affiliateLinkId,
+          promotionCodeId: promotionCodeId ?? referralToUpdate.promotionCodeId,
+          totalRevenue: amount,
+          commissionEarned: commission.toString(),
+          updatedAt: new Date(),
+        })
+        .where(eq(referrals.id, referralToUpdate.id))
+    } else {
+      await db.insert(referrals).values({
+        organizationId: organizationId,
+        affiliateId: affiliateId,
+        affiliateLinkId: affiliateLinkId,
+        promotionCodeId: promotionCodeId ?? null,
+        signupEmail: referralEmail,
+        convertedAt: new Date(),
+        totalRevenue: amount,
+        commissionEarned: commission.toString(),
+      })
+
+      console.log(`✨ Direct attribution created for ${referralEmail}`)
+    }
+  } catch (e) {
+    console.error("Failed to convert/insert referral:", e)
+  }
+}
+</file>
+
+<file path="apps/dashboard/src/util/getOrgFromLink.ts">
+import { db } from "@/db/drizzle"
+import { affiliateLink } from "@/db/schema"
+import { eq } from "drizzle-orm"
+
+export async function getLink(linkId: string | null | undefined) {
+  if (!linkId) return null
+  return db.query.affiliateLink.findFirst({
+    where: eq(affiliateLink.id, linkId),
+  })
+}
+</file>
+
+<file path="apps/dashboard/src/services/notifyAffiliateSale.ts">
+import { db } from "@/db/drizzle"
+import { user, organization, websiteDomain } from "@/db/schema"
+import { and, eq } from "drizzle-orm"
+import { sendEmail } from "@/lib/sendEmail"
+
+interface NotifyAffiliateSaleInput {
+  orgId: string
+  affiliateId: string
+  saleAmount: string
+  commissionAmount: string
+  currency?: string
+}
+
+/**
+ * Notifies both the Organization Owner and the Affiliate about a successful referral sale.
+ */
+export async function notifyAffiliateSale({
+  orgId,
+  affiliateId,
+  saleAmount,
+  commissionAmount,
+  currency = "USD",
+}: NotifyAffiliateSaleInput) {
+  try {
+    // 1. Fetch Organization and the Owner's email
+    const orgWithUser = await db
+      .select({
+        orgName: organization.name,
+        ownerEmail: user.email,
+        primaryDomain: websiteDomain.domainName,
+      })
+      .from(organization)
+      .innerJoin(user, eq(organization.userId, user.id))
+      .leftJoin(
+        websiteDomain,
+        and(
+          eq(websiteDomain.orgId, organization.id),
+          eq(websiteDomain.isPrimary, true)
+        )
+      )
+      .where(eq(organization.id, orgId))
+      .then((res) => res[0])
+
+    // 2. Fetch Affiliate details
+    const affiliateRecord = await db.query.affiliate.findFirst({
+      where: (t, { eq }) => eq(t.id, affiliateId),
+    })
+
+    if (!orgWithUser || !affiliateRecord) return
+    const affiliateDashboardUrl = orgWithUser.primaryDomain
+      ? `https://${orgWithUser.primaryDomain}/dashboard`
+      : `${process.env.NEXT_PUBLIC_BASE_URL}/affiliate/${orgId}/dashboard`
+    const formattedSale = new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency,
+    }).format(Number(saleAmount))
+
+    const formattedComm = new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency,
+    }).format(Number(commissionAmount))
+
+    // 3. Notify Organization Owner
+    await sendEmail({
+      to: orgWithUser.ownerEmail,
+      subject: `New Referral Sale: ${formattedComm} Commission Earned!`,
+      html: `
+        <div style="font-family: sans-serif; line-height: 1.5; color: #333;">
+          <h2>Congratulations!</h2>
+          <p>Your affiliate <strong>${affiliateRecord.name}</strong> just referred a new sale for ${orgWithUser.orgName}.</p>
+          <p><strong>Sale Amount:</strong> ${formattedSale}<br />
+          <strong>Commission Due:</strong> ${formattedComm}</p>
+          <p>You can view more details in your <a href="${process.env.NEXT_PUBLIC_BASE_URL}/organization/${orgId}/dashboard">dashboard</a>.</p>
+        </div>
+      `,
+    })
+
+    // 4. Notify Affiliate
+    await sendEmail({
+      to: affiliateRecord.email,
+      subject: `You've earned a commission from ${orgWithUser.orgName}!`,
+      html: `
+        <div style="font-family: sans-serif; line-height: 1.5; color: #333;">
+          <h2>Great job!</h2>
+          <p>You've earned a <strong>${formattedComm}</strong> commission from a referral sale for ${orgWithUser.orgName}.</p>
+          <p>Keep up the great work! You can track your earnings in your <a href="${affiliateDashboardUrl}">affiliate dashboard</a>.</p>
+        </div>
+      `,
+    })
+  } catch (error) {
+    console.error("Error sending affiliate sale notifications:", error)
+  }
+}
+</file>
+
+<file path="apps/dashboard/src/app/api/webhooks/paddle/[orgId]/route.ts">
+import { NextResponse } from "next/server"
+import crypto from "crypto"
+import { db } from "@/db/drizzle"
+import {
+  affiliateInvoice,
+  promotionCodes,
+  subscriptionExpiration,
+  ValueType,
+  DurationUnit,
+} from "@/db/schema"
+import { eq } from "drizzle-orm"
+import { calculateTrialDays } from "@/util/CalculateTrialDays"
+import { convertToUSD } from "@/util/CurrencyConvert"
+import { getCurrencyDecimals } from "@/util/CurrencyDecimal"
+import { safeFormatAmount } from "@/util/SafeParse"
+import { addDays } from "date-fns"
+import { calculateExpirationDate } from "@/util/CalculateExpiration"
+import { getAffiliateLinkRecord } from "@/services/getAffiliateLinkRecord"
+import { getOrganizationById } from "@/services/getOrganizationById"
+import { getSubscriptionExpiration } from "@/services/getSubscriptionExpiration"
+import { getPaddleAccount } from "@/lib/server/organization/getPaddleAccount"
+import { handleRoute } from "@/lib/handleRoute"
+import { AppError } from "@/lib/exceptions"
+import { updatePromoStats } from "@/util/updatePromoStats"
+import { convertPaddleReferral } from "@/util/convertPaddleReferral"
+import { notifyAffiliateSale } from "@/services/notifyAffiliateSale"
+
+type Params = { orgId: string }
+
+export const POST = handleRoute<Params>(
+  "Paddle Affiliate Webhook",
+  async (request, params) => {
+    const { orgId } = params
+    const rawBody = await request.text()
+    const signatureHeader = request.headers.get("paddle-signature")
+
+    if (!signatureHeader) {
+      throw new AppError({
+        error: "MISSING_SIGNATURE",
+        toast: "Missing Paddle Signature Header",
+        status: 400,
+      })
+    }
+
+    // 1. Get the secret directly using the orgId
+    const orgPaddleAccount = await getPaddleAccount(orgId)
+    if (!orgPaddleAccount) {
+      throw new AppError({
+        error: "ACCOUNT_NOT_FOUND",
+        toast: "Paddle account not configured for this org",
+        status: 404,
+      })
+    }
+
+    const secret = orgPaddleAccount.webhookPublicKey
+
+    // 2. Verify Signature
+    const [tsPart, h1Part] = signatureHeader.split(";")
+    const timestamp = tsPart?.split("=")[1]
+    const receivedSignature = h1Part?.split("=")[1]
+
+    if (!timestamp || !receivedSignature) {
+      throw new AppError({
+        error: "INVALID_SIGNATURE_FORMAT",
+        status: 400,
+      })
+    }
+
+    const signedPayload = `${timestamp}:${rawBody}`
+    const computedSignature = crypto
+      .createHmac("sha256", secret)
+      .update(signedPayload)
+      .digest("hex")
+
+    if (computedSignature !== receivedSignature) {
+      throw new AppError({
+        error: "INVALID_SIGNATURE",
+        toast: "Signature verification failed",
+        status: 401,
+      })
+    }
+
+    // 3. Parse payload only AFTER verification
+    const payload = JSON.parse(rawBody)
+
+    switch (payload.event_type) {
+      case "transaction.completed": {
+        const tx = payload.data
+        const subscriptionId = tx.subscription_id || null
+        const transactionId = tx.id
+        const customerId = tx.customer_id
+
+        // 1. Setup Currencies
+        const rawCurrency = tx.details?.totals?.currency_code || "USD"
+        const rawAmount = safeFormatAmount(tx.details?.totals?.total)
+        const decimals = getCurrencyDecimals(rawCurrency)
+        const { amount: amountInUSD } = await convertToUSD(
+          parseFloat(rawAmount),
+          rawCurrency,
+          decimals
+        )
+        const isPaidAmount = parseFloat(amountInUSD) > 0
+        // 2. Resolve Attribution (Initialize with undefined to satisfy TS)
+        let promoRecord = null
+        let affiliateLinkRecord
+        let email: string | undefined
+        // Use explicit types from your schema
+        let finalCommissionType: ValueType | undefined
+        let finalCommissionValue: string | undefined
+        let durationValue: number | undefined
+        let durationUnit: DurationUnit | undefined
+
+        if (tx.discount_id) {
+          const promo = await db.query.promotionCodes.findFirst({
+            where: eq(promotionCodes.externalId, tx.discount_id),
+          })
+          if (promo && promo.affiliateId) {
+            promoRecord = promo
+            finalCommissionType = promo.commissionType
+            finalCommissionValue = promo.commissionValue
+            durationValue = promo.commissionDurationValue
+            durationUnit = promo.commissionDurationUnit
+          }
+        }
+
+        if (!promoRecord) {
+          const customData = tx.custom_data || {}
+          const refDataRaw = customData.refearnapp_affiliate_code
+          if (!refDataRaw) break
+
+          const parsedData = JSON.parse(refDataRaw)
+          email = parsedData.email
+          affiliateLinkRecord = await getAffiliateLinkRecord(parsedData.code)
+          if (!affiliateLinkRecord) break
+
+          const organizationRecord = await getOrganizationById(
+            affiliateLinkRecord.organizationId
+          )
+          if (!organizationRecord) break
+
+          finalCommissionType = parsedData.commissionType as ValueType
+          finalCommissionValue = String(parsedData.commissionValue)
+          durationValue = organizationRecord.commissionDurationValue ?? 1
+          durationUnit =
+            (organizationRecord.commissionDurationUnit as DurationUnit) ?? "day"
+        }
+
+        // 3. Final safety check (Guards against TS "not assigned" errors)
+        if (
+          !finalCommissionType ||
+          !finalCommissionValue ||
+          durationValue === undefined ||
+          !durationUnit
+        ) {
+          break
+        }
+        if (subscriptionId) {
+          const existingExp = await getSubscriptionExpiration(subscriptionId)
+          if (existingExp && new Date() > existingExp.expirationDate) {
+            console.log(
+              `Skipping commission for expired subscription: ${subscriptionId}`
+            )
+            return NextResponse.json(
+              { received: true, status: "expired" },
+              { status: 200 }
+            )
+          }
+
+          // Only update expiration for non-recurring events
+          if (tx.origin !== "subscription_recurring") {
+            const baseDate = existingExp
+              ? existingExp.expirationDate
+              : new Date()
+            const newExpirationDate = calculateExpirationDate(
+              baseDate,
+              durationValue,
+              durationUnit
+            )
+
+            if (!existingExp) {
+              await db.insert(subscriptionExpiration).values({
+                subscriptionId,
+                expirationDate: newExpirationDate,
+                promotionCodeId: promoRecord?.id || null,
+              })
+            } else {
+              await db
+                .update(subscriptionExpiration)
+                .set({
+                  expirationDate: newExpirationDate,
+                  promotionCodeId: promoRecord?.id || null,
+                  updatedAt: new Date(),
+                })
+                .where(
+                  eq(subscriptionExpiration.subscriptionId, subscriptionId)
+                )
+            }
+          }
+        }
+        // 4. Calculate Commission
+        let commission = 0
+        if (finalCommissionType === "PERCENTAGE") {
+          commission =
+            (parseFloat(amountInUSD) * parseFloat(finalCommissionValue)) / 100
+        } else {
+          commission =
+            parseFloat(amountInUSD) < 0 ? 0 : parseFloat(finalCommissionValue)
+        }
+
+        // 6. Reason & Insert
+        let reason: "one_time" | "subscription_create" | "subscription_update" =
+          "one_time"
+        if (subscriptionId) {
+          const existingInvoice = await db.query.affiliateInvoice.findFirst({
+            where: eq(affiliateInvoice.subscriptionId, subscriptionId),
+          })
+          reason = existingInvoice
+            ? "subscription_update"
+            : "subscription_create"
+        }
+        const finalAffiliateId =
+          promoRecord?.affiliateId ?? affiliateLinkRecord?.affiliateId
+        const finalOrgId =
+          orgId ||
+          promoRecord?.organizationId ||
+          affiliateLinkRecord?.organizationId
+        if (finalAffiliateId && finalOrgId) {
+          await convertPaddleReferral({
+            email: email,
+            customerId: customerId,
+            affiliateId: finalAffiliateId,
+            organizationId: finalOrgId,
+            affiliateLinkId: promoRecord
+              ? null
+              : affiliateLinkRecord?.id || null,
+            promotionCodeId: promoRecord?.id || null,
+            amount: amountInUSD.toString(),
+            commission: commission,
+          })
+        }
+        await db.insert(affiliateInvoice).values({
+          paymentProvider: "paddle",
+          transactionId,
+          subscriptionId,
+          customerId,
+          amount: amountInUSD.toString(),
+          currency: "USD",
+          commission: commission.toFixed(2),
+          paidAmount: "0.00",
+          unpaidAmount: commission.toFixed(2),
+          rawCurrency,
+          rawAmount,
+          promotionCodeId: promoRecord?.id || null,
+          affiliateLinkId: promoRecord ? null : affiliateLinkRecord?.id || null,
+          reason,
+        })
+        if (promoRecord) {
+          await updatePromoStats(promoRecord.id, amountInUSD)
+        }
+        if (finalAffiliateId && finalOrgId && isPaidAmount && commission > 0) {
+          await notifyAffiliateSale({
+            orgId: finalOrgId,
+            affiliateId: finalAffiliateId,
+            saleAmount: amountInUSD.toString(),
+            commissionAmount: commission.toFixed(2),
+            currency: "USD",
+          })
+        }
+        break
+      }
+      case "subscription.created": {
+        const sub = payload.data
+        const subscriptionId = sub.id
+        const isTrial = sub.status === "trialing"
+        if (!isTrial) break
+
+        const trialItem = sub.items?.[0]?.price?.trial_period
+        const trialDays = calculateTrialDays(
+          trialItem?.interval,
+          trialItem?.frequency || 0
+        )
+
+        const existingExpiration =
+          await getSubscriptionExpiration(subscriptionId)
+
+        if (existingExpiration) {
+          const newExpiration = addDays(
+            existingExpiration.expirationDate,
+            trialDays
+          )
+          await db
+            .update(subscriptionExpiration)
+            .set({ expirationDate: newExpiration })
+            .where(eq(subscriptionExpiration.subscriptionId, subscriptionId))
+        } else {
+          await db.insert(subscriptionExpiration).values({
+            subscriptionId,
+            expirationDate: addDays(new Date(), trialDays),
+          })
+        }
+        break
+      }
+
+      case "adjustment.updated": {
+        const adjustment = payload.data
+        if (
+          adjustment.status === "approved" &&
+          adjustment.action === "refund"
+        ) {
+          const invoice = await db.query.affiliateInvoice.findFirst({
+            where: eq(
+              affiliateInvoice.transactionId,
+              adjustment.transaction_id
+            ),
+          })
+
+          if (!invoice) break
+
+          const rawRefundCurrency = adjustment.totals?.currency_code || "USD"
+          const rawRefundAmount = parseFloat(adjustment.totals?.total || "0")
+          const refundDecimals = getCurrencyDecimals(rawRefundCurrency)
+
+          const { amount: refundAmountInUSD } = await convertToUSD(
+            rawRefundAmount,
+            rawRefundCurrency,
+            refundDecimals
+          )
+
+          const originalCommissionUSD = parseFloat(invoice.commission || "0")
+          const originalAmountUSD = parseFloat(invoice.amount || "0")
+
+          if (originalAmountUSD <= 0) break
+
+          const refundAmountUSDNum = parseFloat(refundAmountInUSD)
+          const refundRatio = refundAmountUSDNum / originalAmountUSD
+          const commissionReduction = originalCommissionUSD * refundRatio
+          const newCommission = Math.max(
+            0,
+            originalCommissionUSD - commissionReduction
+          )
+          const isFullRefund = refundAmountUSDNum >= originalAmountUSD - 0.01
+
+          await db
+            .update(affiliateInvoice)
+            .set({
+              refundedAt: isFullRefund ? new Date() : null,
+              commission: newCommission.toFixed(2),
+              unpaidAmount: newCommission.toFixed(2),
+              updatedAt: new Date(),
+            })
+            .where(eq(affiliateInvoice.id, invoice.id))
+        }
+        break
+      }
+      case "discount.created": {
+        const discount = payload.data
+        const isCurrentlyActive =
+          discount.status === "active" && discount.enabled_for_checkout === true
+        let mappedType: "PERCENTAGE" | "FLAT_FEE" = "PERCENTAGE"
+        if (discount.type === "flat" || discount.type === "flat_per_seat") {
+          mappedType = "FLAT_FEE"
+        }
+
+        await db.insert(promotionCodes).values({
+          code: discount.code,
+          externalId: discount.id,
+          provider: "paddle",
+          isActive: isCurrentlyActive,
+          discountType: mappedType,
+          discountValue: discount.amount,
+          currency: discount.currency_code || "USD",
+          organizationId: orgId,
+          commissionValue: "0.00",
+          commissionType: "PERCENTAGE",
+        })
+
+        console.log(
+          `✅ Paddle Discount Created: ${discount.code} for Org: ${orgId}`
+        )
+        break
+      }
+      case "discount.updated": {
+        const discount = payload.data
+        const isCurrentlyActive =
+          discount.status === "active" && discount.enabled_for_checkout === true
+        let mappedType: "PERCENTAGE" | "FLAT_FEE" = "PERCENTAGE"
+        if (discount.type === "flat" || discount.type === "flat_per_seat") {
+          mappedType = "FLAT_FEE"
+        }
+        await db
+          .update(promotionCodes)
+          .set({
+            code: discount.code,
+            isActive: isCurrentlyActive,
+            discountType: mappedType,
+            discountValue: discount.amount,
+            currency: discount.currency_code || "USD",
+            updatedAt: new Date(),
+          })
+          .where(eq(promotionCodes.externalId, discount.id))
+        console.log(
+          `✅ Paddle Discount Updated: ${discount.id} | Status: ${discount.status} | Active: ${isCurrentlyActive}`
+        )
+        break
+      }
+    }
+
+    return NextResponse.json({ received: true, ok: true }, { status: 200 })
+  }
+)
+</file>
+
+<file path="apps/dashboard/src/app/api/webhooks/stripe/route.ts">
+import { NextResponse } from "next/server"
+import Stripe from "stripe"
+import { db } from "@/db/drizzle"
+import { affiliateInvoice, promotionCodes } from "@/db/schema"
+import { eq } from "drizzle-orm"
+import { convertToUSD } from "@/util/CurrencyConvert"
+import { getCurrencyDecimals } from "@/util/CurrencyDecimal"
+import { safeFormatAmount } from "@/util/SafeParse"
+import { invoicePaidUpdate } from "@/util/InvoicePaidUpdate"
+import { getAffiliateLinkRecord } from "@/services/getAffiliateLinkRecord"
+import { getOrganizationById } from "@/services/getOrganizationById"
+import { handleSubscriptionExpiration } from "@/lib/server/organization/handleSubscriptionExpiration"
+import { handleRoute } from "@/lib/handleRoute"
+import { AppError } from "@/lib/exceptions"
+import { convertReferral } from "@/util/ConvertReferral"
+import { updatePromoStats } from "@/util/updatePromoStats"
+import { getSubscriptionExpiration } from "@/services/getSubscriptionExpiration"
+import { getLink } from "@/util/getOrgFromLink"
+import { notifyAffiliateSale } from "@/services/notifyAffiliateSale"
+
+export const POST = handleRoute("Stripe Affiliate Webhook", async (req) => {
+  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+    apiVersion: "2025-08-27.basil",
+  })
+
+  const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET!
+  const sig = req.headers.get("stripe-signature")
+  const body = await req.text()
+
+  if (!sig || !endpointSecret) {
+    throw new AppError({
+      error: "MISSING_WEBHOOK_CONFIG",
+      toast: "Missing signature or webhook secret",
+      status: 400,
+    })
+  }
+
+  // 1. Verify Event
+  const event = stripe.webhooks.constructEvent(body, sig, endpointSecret)
+  // 2. Handle Events
+  switch (event.type) {
+    case "checkout.session.completed": {
+      const session = event.data.object as Stripe.Checkout.Session
+      const discounts = session.discounts || []
+
+      let affiliateLinkRecord = null
+      let promoRecord = null
+
+      // Commission settings (defaulting to null, will resolve later)
+      let commissionType = null
+      let commissionValue = null
+
+      // 1. TRY PROMO CODE FIRST
+      if (discounts.length > 0) {
+        // Note: Stripe SDK types might need casting depending on your version
+        const stripePromoId = discounts[0].promotion_code as string
+        promoRecord = await db.query.promotionCodes.findFirst({
+          where: (t, { eq }) => eq(t.externalId, stripePromoId),
+        })
+
+        if (promoRecord?.affiliateId) {
+          affiliateLinkRecord = await db.query.affiliateLink.findFirst({
+            where: (t, { eq }) => eq(t.affiliateId, promoRecord!.affiliateId!),
+          })
+          commissionType = promoRecord.commissionType?.toLowerCase()
+          commissionValue = promoRecord.commissionValue
+        }
+      }
+
+      // 2. FALLBACK TO METADATA
+      if (!affiliateLinkRecord) {
+        const refDataRaw = session.metadata?.refearnapp_affiliate_code
+        if (refDataRaw) {
+          const {
+            code,
+            commissionType: metaType,
+            commissionValue: metaValue,
+          } = JSON.parse(refDataRaw)
+          affiliateLinkRecord = await getAffiliateLinkRecord(code)
+          commissionType = metaType?.toLowerCase()
+          commissionValue = metaValue
+        }
+      }
+
+      // If no attribution found, exit
+      if (!affiliateLinkRecord || !commissionType || !commissionValue) break
+
+      const organizationRecord = await getOrganizationById(
+        affiliateLinkRecord.organizationId
+      )
+      if (!organizationRecord) break
+
+      // 3. REMAINING LOGIC (Using the resolved variables above)
+      const mode = session.mode
+      const isSubscription = mode === "subscription"
+      const isTrial = isSubscription && session.amount_total === 0
+      const finalReason = isSubscription
+        ? isTrial
+          ? "trial_start"
+          : "subscription_create"
+        : "one_time"
+
+      const availableId =
+        (session.customer as string) ?? (session.payment_intent as string)
+      const subscriptionId = isSubscription
+        ? (session.subscription as string)
+        : null
+
+      // Calculate Commission
+      const rawAmount = safeFormatAmount(session.amount_total || 0)
+      const rawCurrency = session.currency ?? "usd"
+      const { amount } = await convertToUSD(
+        parseFloat(rawAmount),
+        rawCurrency,
+        getCurrencyDecimals(rawCurrency)
+      )
+
+      let commission = 0
+      if (commissionType === "percentage") {
+        commission = (parseFloat(amount) * parseFloat(commissionValue)) / 100
+      } else if (commissionType === "fixed") {
+        commission = parseFloat(commissionValue)
+      }
+
+      // 1. CHECK FOR PLACEHOLDER
+      const placeholder = await db.query.affiliateInvoice.findFirst({
+        where: (table, { eq, and, or }) =>
+          and(
+            eq(table.customerId, availableId),
+            or(eq(table.reason, "placeholder_from_charge"))
+          ),
+        orderBy: (table, { desc }) => [desc(table.createdAt)],
+      })
+      const affiliateLinkId = promoRecord ? null : affiliateLinkRecord?.id
+      const promotionCodeId = promoRecord?.id ?? null
+      // 2. UPDATE OR INSERT
+      if (placeholder) {
+        await db
+          .update(affiliateInvoice)
+          .set({
+            subscriptionId,
+            amount: amount.toString(),
+            currency: "USD",
+            rawAmount,
+            rawCurrency,
+            commission: commission.toString(),
+            unpaidAmount: commission.toFixed(2),
+            affiliateLinkId: affiliateLinkId,
+            promotionCodeId: promotionCodeId,
+            reason: finalReason,
+            updatedAt: new Date(),
+          })
+          .where(eq(affiliateInvoice.id, placeholder.id))
+      } else {
+        await db.insert(affiliateInvoice).values({
+          paymentProvider: "stripe",
+          subscriptionId,
+          customerId: availableId,
+          amount: amount.toString(),
+          currency: "USD",
+          rawAmount,
+          rawCurrency,
+          commission: commission.toString(),
+          paidAmount: "0.00",
+          unpaidAmount: commission.toFixed(2),
+          affiliateLinkId: affiliateLinkId,
+          promotionCodeId: promotionCodeId,
+          reason: finalReason,
+        })
+      }
+      if (promoRecord) {
+        await updatePromoStats(promoRecord.id, amount)
+      }
+      const winningAffiliateId =
+        promoRecord?.affiliateId ?? affiliateLinkRecord?.affiliateId
+      if (winningAffiliateId) {
+        await convertReferral(
+          session,
+          organizationRecord.id,
+          winningAffiliateId,
+          promoRecord ? null : affiliateLinkRecord?.id,
+          amount,
+          commission,
+          promoRecord?.id
+        )
+      }
+
+      // 3. EXPIRATION LOGIC
+      if (subscriptionId) {
+        const stripeAccountRecord =
+          await db.query.organizationStripeAccount.findFirst({
+            where: (table, { eq }) => eq(table.orgId, organizationRecord.id),
+          })
+        const sub = await stripe.subscriptions.retrieve(subscriptionId, {
+          stripeAccount: stripeAccountRecord?.stripeAccountId,
+        })
+        let trialDays = 0
+        if (sub.trial_end && sub.trial_start) {
+          trialDays = Math.round((sub.trial_end - sub.trial_start) / 86400)
+        }
+
+        await handleSubscriptionExpiration(
+          subscriptionId,
+          organizationRecord,
+          promoRecord,
+          trialDays
+        )
+      }
+      await notifyAffiliateSale({
+        orgId: organizationRecord.id,
+        affiliateId: winningAffiliateId,
+        saleAmount: amount.toString(),
+        commissionAmount: commission.toString(),
+        currency: "USD",
+      })
+      break
+    }
+
+    case "invoice.paid": {
+      const invoice = event.data.object as Stripe.Invoice
+      const invoiceCreatedDate = new Date(invoice.created * 1000)
+      const subscriptionId = invoice.parent?.subscription_details
+        ?.subscription as string
+      const customerId = invoice.customer as string
+      const reason = invoice.billing_reason
+      const rawAmount = String(invoice.total_excluding_tax ?? 0)
+      const rawCurrency = invoice.currency
+      const { amount: convertedAmount } = await convertToUSD(
+        parseFloat(rawAmount),
+        rawCurrency,
+        getCurrencyDecimals(rawCurrency)
+      )
+      if (reason === "subscription_update" || reason === "subscription_cycle") {
+        let promoRecord = null
+        if (subscriptionId) {
+          const expirationRecord =
+            await getSubscriptionExpiration(subscriptionId)
+
+          // Check expiration
+          if (
+            expirationRecord &&
+            invoiceCreatedDate > expirationRecord.expirationDate
+          ) {
+            break
+          }
+          if (expirationRecord?.promotionCodeId) {
+            promoRecord = await db.query.promotionCodes.findFirst({
+              where: (t, { eq }) => eq(t.id, expirationRecord.promotionCodeId!),
+            })
+          }
+        }
+
+        const historicalRecord = await db.query.affiliateInvoice.findFirst({
+          where: (table, { eq, and, ne }) =>
+            and(
+              eq(table.subscriptionId, subscriptionId),
+              eq(table.customerId, customerId),
+              ne(table.reason, "placeholder_from_charge")
+            ),
+        })
+
+        if (!historicalRecord?.affiliateLinkId && !promoRecord?.id) {
+          console.log(
+            "⚠️ No attribution found in history or expiration record."
+          )
+          return NextResponse.json({ ok: true })
+        }
+        const linkRecord = await getLink(historicalRecord?.affiliateLinkId)
+        const placeholder = await db.query.affiliateInvoice.findFirst({
+          where: (table, { eq, and }) =>
+            and(
+              eq(table.customerId, customerId),
+              eq(table.reason, "placeholder_from_charge")
+            ),
+          orderBy: (table, { desc }) => [desc(table.createdAt)],
+        })
+
+        const resolvedOrgId =
+          promoRecord?.organizationId ?? linkRecord?.organizationId
+
+        if (!resolvedOrgId) {
+          console.log("⚠️ No organization ID found, skipping.")
+          break
+        }
+
+        const organizationRecord = await getOrganizationById(resolvedOrgId)
+        if (!organizationRecord) {
+          console.log("⚠️ Organization not found, skipping.")
+          break
+        }
+        const finalAffiliateId =
+          promoRecord?.affiliateId ?? linkRecord?.affiliateId
+        const affiliateLinkId: string | null = promoRecord
+          ? null
+          : (historicalRecord?.affiliateLinkId ?? null)
+        if (promoRecord) {
+          await updatePromoStats(promoRecord.id, convertedAmount)
+        }
+        await invoicePaidUpdate(
+          String(invoice.total_excluding_tax ?? 0),
+          invoice.currency,
+          customerId,
+          subscriptionId || "",
+          affiliateLinkId,
+          (
+            promoRecord?.commissionType ??
+            organizationRecord.commissionType ??
+            "percentage"
+          ).toLowerCase(),
+          promoRecord?.commissionValue ??
+            organizationRecord.commissionValue ??
+            "0.00",
+          placeholder?.id || null,
+          promoRecord?.id || null
+        )
+        if (finalAffiliateId) {
+          const commValue =
+            promoRecord?.commissionValue ??
+            organizationRecord.commissionValue ??
+            "0"
+          const commType = (
+            promoRecord?.commissionType ??
+            organizationRecord.commissionType ??
+            "percentage"
+          ).toLowerCase()
+
+          let calculatedCommission = 0
+          if (commType === "percentage") {
+            calculatedCommission =
+              (parseFloat(convertedAmount) * parseFloat(commValue)) / 100
+          } else {
+            calculatedCommission = parseFloat(commValue)
+          }
+          if (calculatedCommission > 0) {
+            await notifyAffiliateSale({
+              orgId: resolvedOrgId,
+              affiliateId: finalAffiliateId,
+              saleAmount: convertedAmount.toString(),
+              commissionAmount: calculatedCommission.toFixed(2),
+              currency: "USD",
+            })
+          } else {
+            console.log("ℹ️ Commission is 0.00, skipping email notification.")
+          }
+        }
+      }
+      break
+    }
+
+    case "charge.succeeded": {
+      const charge = event.data.object as Stripe.Charge
+      const availableId =
+        (charge.customer as string) ?? (charge.payment_intent as string)
+
+      const existingInvoice = await db.query.affiliateInvoice.findFirst({
+        where: (table, { eq, and, isNull, ne }) =>
+          and(
+            eq(table.customerId, availableId),
+            isNull(table.transactionId),
+            ne(table.reason, "trial_start")
+          ),
+        orderBy: (table, { desc }) => [desc(table.createdAt)],
+      })
+
+      if (existingInvoice) {
+        await db
+          .update(affiliateInvoice)
+          .set({
+            transactionId: charge.id,
+            updatedAt: new Date(),
+          })
+          .where(eq(affiliateInvoice.id, existingInvoice.id))
+      } else {
+        await db.insert(affiliateInvoice).values({
+          paymentProvider: "stripe",
+          transactionId: charge.id,
+          customerId: availableId,
+          amount: "0.00",
+          currency: "USD",
+          commission: "0.00",
+          paidAmount: "0.00",
+          unpaidAmount: "0.00",
+          reason: "placeholder_from_charge",
+        })
+      }
+      break
+    }
+
+    case "charge.refunded": {
+      const charge = event.data.object as Stripe.Charge
+      const invoice = await db.query.affiliateInvoice.findFirst({
+        where: (table, { eq }) => eq(table.transactionId, charge.id),
+      })
+
+      if (!invoice) break
+
+      const refundDecimals = getCurrencyDecimals(charge.currency)
+      const { amount: refundAmountInUSD } = await convertToUSD(
+        charge.amount_refunded,
+        charge.currency,
+        refundDecimals
+      )
+
+      const originalAmountUSD = parseFloat(invoice.amount || "0")
+      const originalCommissionUSD = parseFloat(invoice.commission || "0")
+
+      let newCommission = originalCommissionUSD
+      if (originalAmountUSD > 0) {
+        const refundRatio = parseFloat(refundAmountInUSD) / originalAmountUSD
+        newCommission = Math.max(
+          0,
+          originalCommissionUSD - originalCommissionUSD * refundRatio
+        )
+      }
+
+      const isFullRefund =
+        charge.refunded ||
+        (originalAmountUSD > 0 &&
+          parseFloat(refundAmountInUSD) >= originalAmountUSD - 0.01)
+
+      await db
+        .update(affiliateInvoice)
+        .set({
+          refundedAt: isFullRefund ? new Date() : null,
+          commission: newCommission.toFixed(2),
+          unpaidAmount: newCommission.toFixed(2),
+          updatedAt: new Date(),
+        })
+        .where(eq(affiliateInvoice.id, invoice.id))
+      break
+    }
+    case "promotion_code.created": {
+      const promo = event.data.object as Stripe.PromotionCode
+      const connectedAccountId = event.account
+
+      if (!connectedAccountId) break
+      const linkedOrgs = await db.query.organizationStripeAccount.findMany({
+        where: (table, { eq }) => eq(table.stripeAccountId, connectedAccountId),
+      })
+
+      if (linkedOrgs.length === 0) break
+      const promoInserts = linkedOrgs.map((link) => ({
+        code: promo.code,
+        externalId: promo.id,
+        stripeCouponId: promo.coupon.id,
+        provider: "stripe" as const,
+        isActive: promo.active,
+        discountType: promo.coupon.amount_off
+          ? ("FLAT_FEE" as const)
+          : ("PERCENTAGE" as const),
+        discountValue:
+          promo.coupon.percent_off?.toString() ||
+          (promo.coupon.amount_off! / 100).toString(),
+        commissionValue: "0.00",
+        organizationId: link.orgId,
+      }))
+      await db
+        .insert(promotionCodes)
+        .values(promoInserts)
+        .onConflictDoUpdate({
+          target: [promotionCodes.externalId, promotionCodes.organizationId],
+          set: {
+            isActive: promo.active,
+            updatedAt: new Date(),
+          },
+        })
+
+      break
+    }
+    case "promotion_code.updated": {
+      const promo = event.data.object as Stripe.PromotionCode
+      const connectedAccountId = event.account
+
+      if (!connectedAccountId) break
+      await db
+        .update(promotionCodes)
+        .set({
+          isActive: promo.active,
+          code: promo.code,
+          updatedAt: new Date(),
+        })
+        .where(eq(promotionCodes.externalId, promo.id))
+
+      break
+    }
+    case "coupon.deleted": {
+      const coupon = event.data.object as Stripe.Coupon
+      await db
+        .update(promotionCodes)
+        .set({
+          isActive: false,
+          deletedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(eq(promotionCodes.stripeCouponId, coupon.id))
+
+      console.log(`✅ Soft-deleted all promo codes for coupon: ${coupon.id}`)
+      break
+    }
+  }
+
+  return NextResponse.json({ ok: true, received: true })
+})
+</file>
+
+</files>

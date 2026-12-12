@@ -1,0 +1,14 @@
+{
+  "$schema": "https://repomix.com",
+  "output": {
+    "filePath": "custom-bundle.xml",
+    "style": "xml",
+    "topFilesLength": 999,
+    "removeComments": false,
+    "showLineNumbers": false
+  },
+  "ignore": {
+    "useGitignore": true,
+    "useDefaultPatterns": true
+  }
+}

@@ -18,6 +18,7 @@ const baseHost = getHostname(baseUrl)
 const redirectFromHost = redirectFromUrl ? getHostname(redirectFromUrl) : null
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["refearnapp.com", "*.refearnapp.com"],
   async headers() {
     return [
       {

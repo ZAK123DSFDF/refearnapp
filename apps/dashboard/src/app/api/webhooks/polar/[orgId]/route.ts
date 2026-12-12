@@ -1,0 +1,307 @@
+import { NextResponse } from "next/server"
+import { db } from "@/db/drizzle"
+import { affiliateInvoice, subscriptionExpiration } from "@/db/schema"
+import { eq } from "drizzle-orm"
+import { handleRoute } from "@/lib/handleRoute"
+import { AppError } from "@/lib/exceptions"
+import { decrypt } from "@/lib/server/encryption"
+import { getPolarAccount } from "@/lib/server/polar/getPolarAccount"
+import { verifyPolarWebhook } from "@/lib/server/polar/verifyPolarWebhook"
+import {
+  calcCommission,
+  resolvePolarAttribution,
+} from "@/lib/server/polar/resolvePolarAttribution"
+import { handleSubscriptionExpiration } from "@/lib/server/organization/handleSubscriptionExpiration"
+import { getSubscriptionExpiration } from "@/services/getSubscriptionExpiration"
+import { notifyAffiliateSale } from "@/services/notifyAffiliateSale"
+import { calculateExpirationDate } from "@/util/CalculateExpiration"
+import { convertToUSD } from "@/util/CurrencyConvert"
+import { getCurrencyDecimals } from "@/util/CurrencyDecimal"
+import { safeFormatAmount } from "@/util/SafeParse"
+import { updatePromoStats } from "@/util/updatePromoStats"
+import { convertPolarReferral } from "@/util/convertPolarReferral"
+import {
+  softDeletePolarDiscount,
+  upsertPolarDiscount,
+} from "@/lib/server/polar/syncPolarDiscounts"
+
+type Params = { orgId: string }
+
+// The payload is read as raw JSON (snake_case) for the API version pinned in
+// util/integration/polar/constants.ts, so SDK model changes can't break parsing.
+type PolarEvent = { type: string; data: any }
+
+export const POST = handleRoute<Params>(
+  "Polar Affiliate Webhook",
+  async (req, { orgId }) => {
+    const rawBody = await req.text()
+
+    const account = await getPolarAccount(orgId)
+    if (!account) {
+      throw new AppError({
+        error: "ACCOUNT_NOT_FOUND",
+        toast: "Polar account not configured for this org",
+        status: 404,
+      })
+    }
+
+    let secret: string
+    try {
+      secret = decrypt(account.encryptedWebhookSecret)
+    } catch {
+      throw new AppError({
+        error: "SECRET_UNREADABLE",
+        toast: "Stored webhook secret could not be decrypted",
+        status: 500,
+      })
+    }
+
+    if (!verifyPolarWebhook(rawBody, req.headers, secret)) {
+      throw new AppError({
+        error: "INVALID_SIGNATURE",
+        toast: "Signature verification failed",
+        status: 403,
+      })
+    }
+
+    const event = JSON.parse(rawBody) as PolarEvent
+
+    switch (event.type) {
+      case "order.paid":
+        await handleOrderPaid(orgId, event.data)
+        break
+      case "order.refunded":
+        await handleOrderRefunded(orgId, event.data)
+        break
+      case "subscription.created":
+        await handleSubscriptionCreated(orgId, event.data)
+        break
+      case "discount.created":
+      case "discount.updated":
+        await upsertPolarDiscount(orgId, event.data)
+        break
+      case "discount.deleted":
+        await softDeletePolarDiscount(orgId, event.data?.id)
+        break
+      // any other event: acknowledge so Polar doesn't retry
+    }
+
+    return NextResponse.json({ received: true, ok: true }, { status: 200 })
+  }
+)
+
+const findPolarInvoice = (transactionId: string) =>
+  db.query.affiliateInvoice.findFirst({
+    where: (t, { eq, and }) =>
+      and(eq(t.paymentProvider, "polar"), eq(t.transactionId, transactionId)),
+  })
+
+// ─────────────────────────── order.paid ───────────────────────────
+async function handleOrderPaid(orgId: string, order: any) {
+  if (!order?.id) return
+
+  // Net = after discounts, before tax. Polar amounts are in minor units (cents).
+  const netCents = Number(order.net_amount ?? 0)
+  if (!(netCents > 0)) return // free / 100% discount / trial order
+
+  const customerId: string | undefined = order.customer_id ?? order.customer?.id
+  if (!customerId) {
+    console.warn("Polar order without customer id:", order.id)
+    return
+  }
+
+  // Idempotency: Polar retries failed deliveries
+  if (await findPolarInvoice(order.id)) return
+
+  const attribution = await resolvePolarAttribution(orgId, {
+    metadata: order.metadata,
+    subscriptionMetadata: order.subscription?.metadata,
+    discountId: order.discount_id,
+    subscriptionId: order.subscription_id,
+  })
+  if (!attribution) return
+
+  const subscriptionId: string | null = order.subscription_id ?? null
+
+  // Commission window (e.g. "first 3 months")
+  if (subscriptionId) {
+    const exp = await getSubscriptionExpiration(subscriptionId)
+    const orderDate = order.created_at ? new Date(order.created_at) : new Date()
+    if (exp && orderDate > exp.expirationDate) {
+      console.log(`Skipping commission for expired subscription: ${subscriptionId}`)
+      return
+    }
+    if (!exp) {
+      await handleSubscriptionExpiration(
+        subscriptionId,
+        attribution.organization,
+        attribution.promo,
+        0
+      )
+    }
+  }
+
+  const rawCurrency = String(order.currency ?? "usd").toUpperCase()
+  const rawAmount = safeFormatAmount(netCents)
+  const { amount: amountUSD } = await convertToUSD(
+    netCents,
+    rawCurrency,
+    getCurrencyDecimals(rawCurrency)
+  )
+
+  const commission = calcCommission(
+    parseFloat(amountUSD),
+    attribution.commissionType,
+    attribution.commissionValue
+  )
+
+  // A trial's first paid order has billing_reason "subscription_cycle", so the
+  // billing reason alone can't tell a first payment from a renewal.
+  const isFirstInvoice = subscriptionId
+    ? !(await db.query.affiliateInvoice.findFirst({
+        where: (t, { eq, and }) =>
+          and(
+            eq(t.paymentProvider, "polar"),
+            eq(t.subscriptionId, subscriptionId)
+          ),
+      }))
+    : true
+
+  const reason: "one_time" | "subscription_create" | "subscription_update" =
+    !subscriptionId
+      ? "one_time"
+      : isFirstInvoice
+        ? "subscription_create"
+        : "subscription_update"
+
+  await db.insert(affiliateInvoice).values({
+    paymentProvider: "polar",
+    transactionId: order.id,
+    subscriptionId,
+    customerId,
+    amount: amountUSD.toString(),
+    currency: "USD",
+    rawAmount,
+    rawCurrency,
+    commission: commission.toFixed(2),
+    paidAmount: "0.00",
+    unpaidAmount: commission.toFixed(2),
+    promotionCodeId: attribution.promo?.id ?? null,
+    affiliateLinkId: attribution.linkId,
+    reason,
+  })
+
+  // Only the first invoice converts the referral; renewals must not create another row
+  if (isFirstInvoice) {
+    await convertPolarReferral({
+      email: attribution.email ?? order.customer?.email,
+      customerId,
+      affiliateId: attribution.affiliateId,
+      organizationId: orgId,
+      affiliateLinkId: attribution.linkId,
+      promotionCodeId: attribution.promo?.id ?? null,
+      amount: amountUSD.toString(),
+      commission,
+    })
+  }
+
+  if (attribution.promo) {
+    await updatePromoStats(attribution.promo.id, amountUSD)
+  }
+
+  if (commission > 0) {
+    await notifyAffiliateSale({
+      orgId,
+      affiliateId: attribution.affiliateId,
+      saleAmount: amountUSD.toString(),
+      commissionAmount: commission.toFixed(2),
+      currency: "USD",
+    })
+  }
+}
+
+// ───────────────────────── order.refunded ─────────────────────────
+async function handleOrderRefunded(orgId: string, order: any) {
+  if (!order?.id) return
+
+  const invoice = await findPolarInvoice(order.id)
+  if (!invoice) return
+
+  const net = Number(order.net_amount ?? 0)
+  const refunded = Number(order.refunded_amount ?? 0) // cumulative, in cents
+  if (!(net > 0) || !(refunded > 0)) return
+
+  const ratio = Math.min(1, refunded / net)
+
+  // refunded_amount is cumulative, so always derive from the ORIGINAL commission
+  // (recomputed from the stored USD amount) to stay correct across several
+  // partial refunds and repeated deliveries.
+  const attribution = await resolvePolarAttribution(orgId, {
+    metadata: order.metadata,
+    subscriptionMetadata: order.subscription?.metadata,
+    discountId: order.discount_id,
+    subscriptionId: order.subscription_id,
+  })
+  const originalCommission = attribution
+    ? calcCommission(
+        parseFloat(invoice.amount || "0"),
+        attribution.commissionType,
+        attribution.commissionValue
+      )
+    : parseFloat(invoice.commission || "0")
+
+  const newCommission = Math.max(0, originalCommission * (1 - ratio))
+  const unpaid = Math.max(
+    0,
+    newCommission - parseFloat(invoice.paidAmount || "0")
+  )
+  const isFullRefund = ratio >= 0.999
+
+  await db
+    .update(affiliateInvoice)
+    .set({
+      refundedAt: isFullRefund ? new Date() : null,
+      commission: newCommission.toFixed(2),
+      unpaidAmount: unpaid.toFixed(2),
+      updatedAt: new Date(),
+    })
+    .where(eq(affiliateInvoice.id, invoice.id))
+}
+
+// ───────────────────── subscription.created (trials) ─────────────────────
+// A trial has no paid order at signup, so the commission window is anchored
+// here: trial end + the configured duration.
+async function handleSubscriptionCreated(orgId: string, sub: any) {
+  if (!sub?.id || !sub.trial_end) return
+
+  const trialEnd = new Date(sub.trial_end)
+  if (!(trialEnd > new Date())) return
+
+  const attribution = await resolvePolarAttribution(orgId, {
+    metadata: sub.metadata,
+    discountId: sub.discount_id,
+  })
+  if (!attribution) return
+
+  const expirationDate = calculateExpirationDate(
+    trialEnd,
+    attribution.durationValue,
+    attribution.durationUnit
+  )
+
+  await db
+    .insert(subscriptionExpiration)
+    .values({
+      subscriptionId: sub.id,
+      expirationDate,
+      promotionCodeId: attribution.promo?.id ?? null,
+    })
+    .onConflictDoUpdate({
+      target: subscriptionExpiration.subscriptionId,
+      set: {
+        expirationDate,
+        promotionCodeId: attribution.promo?.id ?? null,
+        updatedAt: new Date(),
+      },
+    })
+}

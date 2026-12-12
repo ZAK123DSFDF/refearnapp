@@ -4,6 +4,7 @@ import React, { useState } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import StripeIntegration from "@/components/pages/Dashboard/Integration/StripeIntegration"
 import PaddleIntegration from "@/components/pages/Dashboard/Integration/PaddleIntegration"
+import PolarIntegration from "@/components/pages/Dashboard/Integration/PolarIntegration"
 import { useVerifyTeamSession } from "@/hooks/useVerifyTeamSession"
 
 const IntegrationClientPage = ({
@@ -78,6 +79,26 @@ const IntegrationClientPage = ({
               />
             </div>
           </TabsTrigger>
+          <TabsTrigger
+            value="polar"
+            onClick={() => setActiveTab("polar")}
+            className="rounded-lg transition p-0"
+          >
+            <div
+              className={`bg-white border rounded-lg p-5 flex items-center justify-center w-48 h-16 transition-all duration-200 ${
+                activeTab === "polar"
+                  ? "border-blue-500 scale-[1.06]"
+                  : "border-gray-300"
+              }`}
+              style={activeTab === "polar" ? { backgroundColor: "#E3F2FD" } : {}}
+            >
+              <img
+                src="/polar-logo.png"
+                alt="Polar"
+                className="h-6 w-auto max-w-full object-contain"
+              />
+            </div>
+          </TabsTrigger>
         </TabsList>
 
         {/* Content aligned left */}
@@ -87,6 +108,9 @@ const IntegrationClientPage = ({
           </TabsContent>
           <TabsContent value="paddle" className="w-full">
             <PaddleIntegration orgId={orgId} isTeam={isTeam} />
+          </TabsContent>
+          <TabsContent value="polar" className="w-full">
+            <PolarIntegration orgId={orgId} />
           </TabsContent>
         </div>
       </Tabs>
