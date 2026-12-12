@@ -3,6 +3,8 @@ import Stripe from "stripe"
 import { organizationStripeAccount } from "@/db/schema"
 import { db } from "@/db/drizzle"
 import { handleRoute } from "@/lib/handleRoute"
+import { getOrgAuth } from "@/lib/server/organization/GetOrgAuth"
+import { verifyOAuthState } from "@/lib/server/oauthState"
 
 export const GET = handleRoute("Stripe OAuth Callback", async (request) => {
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
@@ -10,13 +12,23 @@ export const GET = handleRoute("Stripe OAuth Callback", async (request) => {
   })
   const { searchParams } = new URL(request.url)
   const code = searchParams.get("code")
-  const orgId = searchParams.get("state")
+  const rawState = searchParams.get("state")
+  const orgId = verifyOAuthState(rawState)
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL
   if (!code || !orgId) {
+    console.warn("Stripe callback rejected:", {
+      hasCode: Boolean(code),
+      stateLooksSigned: Boolean(rawState && rawState.split(".").length >= 3),
+    })
+    const message = !code
+      ? "Missing authorization code"
+      : "Connection link is invalid or expired. Please start again."
     return NextResponse.redirect(
-      `${baseUrl}/organization/${orgId || "unknown"}/stripeErrorPage?message=${encodeURIComponent("Missing params")}`
+      `${baseUrl}/organization/unknown/stripeErrorPage?message=${encodeURIComponent(message)}`
     )
   }
+  // 🔐 The logged-in user must still be an admin of that org
+  await getOrgAuth(orgId)
 
   const response = await stripe.oauth.token({
     grant_type: "authorization_code",

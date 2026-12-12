@@ -173,7 +173,7 @@ export default function PolarIntegration({ orgId }: { orgId: string }) {
                 <ol className="list-decimal pl-6 space-y-2 text-sm">
                   <li>
                     Log in to Polar and open your organization&apos;s{" "}
-                    <strong>Settings → Developers</strong>.
+                    <strong>Settings → Access Tokens</strong>.
                   </li>
                   <li>
                     Click <strong>New Token</strong> and give it a name such as{" "}
@@ -252,7 +252,7 @@ export default function PolarIntegration({ orgId }: { orgId: string }) {
             </p>
             <p className="text-sm text-muted-foreground">
               For extra safety you can also revoke the token in{" "}
-              <strong>Settings → Developers</strong> inside Polar.
+              <strong>Settings → Access Tokens</strong> inside Polar.
             </p>
             <Button
               variant="destructive"

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server"
 import { handleRoute } from "@/lib/handleRoute"
 import { AppError } from "@/lib/exceptions"
+import { getOrgAuth } from "@/lib/server/organization/GetOrgAuth"
+import { createOAuthState } from "@/lib/server/oauthState"
 
 export const POST = handleRoute("Stripe OAuth Init", async (req) => {
   const { orgId } = (await req.json()) as { orgId?: string }
@@ -13,6 +15,9 @@ export const POST = handleRoute("Stripe OAuth Init", async (req) => {
       status: 400,
     })
   }
+
+  // 🔐 Only an admin of this org can start the connection
+   await getOrgAuth(orgId)
 
   // 2. Env check (Safety for self-hosted users)
   const client_id = process.env.STRIPE_CLIENT_ID
@@ -27,9 +32,10 @@ export const POST = handleRoute("Stripe OAuth Init", async (req) => {
   }
 
   // 3. Generate the URL
+  const state = encodeURIComponent(createOAuthState(orgId))
   const stripeUrl = `https://connect.stripe.com/oauth/authorize?response_type=code&client_id=${client_id}&scope=read_write&redirect_uri=${encodeURIComponent(
     redirect_uri
-  )}&state=${orgId}`
+  )}&state=${state}`
 
   // Return ok: true so useAppMutation knows it's a success
   return NextResponse.json({

@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm"
 import { db } from "@/db/drizzle"
 import { handleRoute } from "@/lib/handleRoute"
 import { AppError } from "@/lib/exceptions"
+import { getOrgAuth } from "@/lib/server/organization/GetOrgAuth"
 
 export const POST = handleRoute("Stripe Deauthorize", async (req) => {
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
@@ -19,6 +20,8 @@ export const POST = handleRoute("Stripe Deauthorize", async (req) => {
       status: 400,
     })
   }
+
+  await getOrgAuth(orgId)
 
   const record = await db.query.organizationStripeAccount.findFirst({
     where: eq(organizationStripeAccount.orgId, orgId),

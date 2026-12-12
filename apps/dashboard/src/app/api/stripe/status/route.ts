@@ -4,6 +4,7 @@ import { organizationStripeAccount } from "@/db/schema"
 import { eq } from "drizzle-orm"
 import { db } from "@/db/drizzle"
 import { handleRoute } from "@/lib/handleRoute"
+import { getOrgAuth } from "@/lib/server/organization/GetOrgAuth"
 
 export const POST = handleRoute("Get Stripe Status", async (req) => {
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
@@ -19,6 +20,8 @@ export const POST = handleRoute("Get Stripe Status", async (req) => {
       toast: "Missing organization ID",
     })
   }
+
+  await getOrgAuth(orgId)
 
   // 2. Database lookup
   const accountRecord = await db.query.organizationStripeAccount.findFirst({

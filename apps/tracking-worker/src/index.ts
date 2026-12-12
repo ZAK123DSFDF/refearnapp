@@ -185,11 +185,9 @@ export default {
 			const canTrack = shouldTrackRedis(org, isSelfHosted);
 
 			if (!canTrack) {
+				console.log('⛔ Tracking disabled for org metadata:', org.paymentType, org.expiresAt);
 				return new Response(
-					JSON.stringify({
-						success: false,
-						reason: 'Tracking disabled',
-					}),
+					JSON.stringify({ success: false, reason: 'Tracking disabled' }),
 					{ status: 200, headers: corsHeaders },
 				);
 			}

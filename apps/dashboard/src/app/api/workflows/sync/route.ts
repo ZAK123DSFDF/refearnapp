@@ -25,17 +25,26 @@ export const { POST } = serve(
       if (!discovery.clickExists && discovery.leadKeysFound.length === 0) return
 
       await context.run("execute-sync", async () => {
-        const clickBatch: Record<string, string> = {}
-        let clickProcessingKey = ""
+        // Stable per workflow run, so a retried step reuses the same ids
+        const processingKey = `sync_proc_${context.workflowRunId}`
+        const syncId = `sync_${context.workflowRunId}`
 
-        // Use the data from the 'discovery' step
-        if (discovery.clickExists) {
-          clickProcessingKey = `sync_proc_${Date.now()}`
-          await redis.rename("sync_batch", clickProcessingKey)
+        // Retry-safe: RENAMENX never overwrites an existing processing key
+        if (await redis.exists("sync_batch")) {
+          try {
+            await redis.renamenx("sync_batch", processingKey)
+          } catch {
+            // another run took the batch first
+          }
+        }
+
+        const clickBatch: Record<string, string> = {}
+        const hasClicks = (await redis.exists(processingKey)) === 1
+        if (hasClicks) {
           let cursor = "0"
           do {
             const [nextCursor, items] = await redis.hscan(
-              clickProcessingKey,
+              processingKey,
               cursor,
               { count: 500 }
             )
@@ -47,12 +56,19 @@ export const { POST } = serve(
         }
 
         const leadData: Record<string, string[]> = {}
+        const sentLeads: Record<string, string[]> = {}
         for (const key of discovery.leadKeysFound) {
           const leads = await redis.smembers(key)
-          if (leads.length > 0) leadData[key.split(":")[2]] = leads
+          if (leads.length === 0) continue
+          const orgId = key.split(":")[2]
+          leadData[orgId] = [...(leadData[orgId] ?? []), ...leads]
+          sentLeads[key] = leads
         }
 
-        const syncId = `sync_${Date.now()}`
+        if (!hasClicks && Object.keys(leadData).length === 0) {
+          return { success: true, syncId, empty: true }
+        }
+
         const response = await fetch(`${originUrl}/api/internal/sync-batch`, {
           method: "POST",
           headers: {
@@ -63,17 +79,19 @@ export const { POST } = serve(
           body: JSON.stringify({ batch: clickBatch, leads: leadData, syncId }),
         })
 
-        if (!response.ok) throw new Error(`VPS Sync failed`)
+        if (!response.ok) throw new Error(`VPS Sync failed: ${response.status}`)
 
-        // Cleanup
+        // Cleanup: remove only what was sent
         const pipeline = redis.pipeline()
-        if (clickProcessingKey) pipeline.del(clickProcessingKey)
-        for (const key of discovery.leadKeysFound) pipeline.del(key)
+        if (hasClicks) pipeline.del(processingKey)
+        for (const [key, leads] of Object.entries(sentLeads)) {
+          pipeline.srem(key, ...(leads as [string, ...string[]]))
+        }
         await pipeline.exec()
 
         return { success: true, syncId }
       })
-    }
+    } // 👈 this closing brace was missing
 
     // --- MIDNIGHT TASKS ---
     if (cron === "0 0 * * *") {

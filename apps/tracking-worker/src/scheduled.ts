@@ -48,12 +48,14 @@ export async function handleScheduled(event: any, env: any, ctx: any) {
 }
 
 export async function triggerWorkflow(cron: string, env: any) {
-	return fetch(`${env.MAIN_APP_URL}/api/workflows/sync`, {
-		method: 'POST',
-		headers: {
-			'Content-Type': 'application/json',
-			'x-internal-secret': env.INTERNAL_SECRET,
-		},
-		body: JSON.stringify({ cron }),
-	});
+	const res = await fetch(`${env.MAIN_APP_URL}/api/workflows/sync`, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				'x-internal-secret': env.INTERNAL_SECRET,
+			},
+			body: JSON.stringify({ cron }),
+		});
+		console.log('🔁 Workflow trigger:', res.status, (await res.text()).slice(0, 300));
+		return res;
 }
