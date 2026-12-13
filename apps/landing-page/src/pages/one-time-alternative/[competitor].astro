@@ -103,7 +103,7 @@ const crossIcon = `<svg class="w-5 h-5 text-red-400 flex-shrink-0" fill="none" s
           <ul class="mb-6 space-y-2 text-sm text-slate-600">
             <li class="flex items-center gap-2" set:html={`${checkIcon} Unlimited affiliates & revenue`} />
             <li class="flex items-center gap-2" set:html={`${checkIcon} Coupon code tracking`} />
-            <li class="flex items-center gap-2" set:html={`${checkIcon} Stripe & Paddle tracking`} />
+            <li class="flex items-center gap-2" set:html={`${checkIcon} Stripe, Paddle & Polar tracking`} />
             <li class="flex items-center gap-2" set:html={`${checkIcon} PayPal mass payout`} />
             <li class="flex items-center gap-2" set:html={`${checkIcon} White label customization`} />
             <li class="flex items-center gap-2" set:html={`${checkIcon} Custom domain`} />
@@ -275,7 +275,7 @@ const crossIcon = `<svg class="w-5 h-5 text-red-400 flex-shrink-0" fill="none" s
             <td class="bg-indigo-50/30 p-6 text-indigo-600" set:html={checkIcon} />
           </tr>
           <tr>
-            <td class="p-6 font-semibold text-slate-900">Stripe & Paddle Support</td>
+            <td class="p-6 font-semibold text-slate-900">Stripe, Paddle & Polar Support</td>
             <td class="p-6 text-slate-500">Stripe only or expensive add-on</td>
             <td class="bg-indigo-50/30 p-6 text-indigo-600" set:html={checkIcon} />
           </tr>
@@ -334,8 +334,8 @@ const crossIcon = `<svg class="w-5 h-5 text-red-400 flex-shrink-0" fill="none" s
             a: `Yes. RefearnApp is open-source (AGPL v3) and fully self-hostable. Start on our managed cloud for instant setup, then migrate to your own servers whenever you want. Your data stays yours.`
           },
           {
-            q: `Does RefearnApp support Stripe and Paddle like ${info.name}?`,
-            a: `RefearnApp natively supports both Stripe and Paddle on all plans. It also supports coupon code tracking so affiliates can share discount codes instead of just tracking links.`
+            q: `Does RefearnApp support Stripe, Paddle and Polar like ${info.name}?`,
+            a: `RefearnApp natively supports Stripe, Paddle and Polar on all plans. It also supports coupon code tracking so affiliates can share discount codes instead of just tracking links.`
           },
         ].map((faq) => (
           <details class="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm cursor-pointer">

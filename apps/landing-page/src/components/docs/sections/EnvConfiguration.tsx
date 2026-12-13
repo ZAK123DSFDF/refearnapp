@@ -177,6 +177,12 @@ export default function EnvConfiguration() {
             description="Secret used for internal API-to-API communication."
           />
           <EnvItem
+            id="encryption-key"
+            name="ENCRYPTION_KEY"
+            description="Encrypts the access tokens and webhook secrets RefearnApp stores for the Polar integration. Required only if you use Polar. Generate it once, keep a backup, and use the same value in your hosting environment variables. If it is lost or changed, saved Polar tokens cannot be decrypted and must be reconnected."
+            codeSnippet="openssl rand -base64 32"
+          />
+          <EnvItem
             id="debug-secret"
             name="DEBUG_SECRET"
             description="Authorized secret to access debug headers or logs."

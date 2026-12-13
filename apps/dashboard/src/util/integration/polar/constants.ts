@@ -7,6 +7,7 @@ export const POLAR_API_VERSION = "2026-10"
 // Events the webhook endpoint subscribes to. Editing this only affects NEW connections.
 export const POLAR_WEBHOOK_EVENTS = [
   "order.paid",
+  "order.created",
   "order.refunded",
   "subscription.created",
   "discount.created",

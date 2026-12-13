@@ -7,7 +7,10 @@ import {
 
 // Set POLAR_API_URL=https://sandbox-api.polar.sh to test against Polar Sandbox.
 // Sandbox and production tokens are separate and do not work across environments.
-const POLAR_API_URL = process.env.POLAR_API_URL ?? "https://api.polar.sh"
+const POLAR_API_URL =
+  process.env.NODE_ENV === "production"
+    ? "https://api.polar.sh"
+    : "https://sandbox-api.polar.sh"
 
 export type PolarResult<T = any> = {
   ok: boolean
@@ -93,13 +96,15 @@ export async function assertPolarToken(token: string) {
   )
 
   if (denied.length === results.length) {
-    throw new AppError({
-      error: "INVALID_POLAR_TOKEN",
-      toast:
-        "This access token is invalid or expired. Sandbox tokens only work with Polar Sandbox.",
-      status: 400,
-    })
-  }
+     throw new AppError({
+       error: "INVALID_POLAR_TOKEN",
+       toast:
+         process.env.NODE_ENV === "production"
+           ? "This access token is invalid or expired. Make sure it is a production token, not a Sandbox one."
+           : "This access token is invalid or expired. In development, use a Polar Sandbox token.",
+       status: 400,
+     })
+   }
   if (denied.length > 0) {
     throw new AppError({
       error: "MISSING_POLAR_SCOPES",

@@ -24,6 +24,7 @@ import {
   softDeletePolarDiscount,
   upsertPolarDiscount,
 } from "@/lib/server/polar/syncPolarDiscounts"
+import { redis } from "@/lib/redis"
 
 type Params = { orgId: string }
 
@@ -70,6 +71,9 @@ export const POST = handleRoute<Params>(
       case "order.paid":
         await handleOrderPaid(orgId, event.data)
         break
+      case "order.created":
+        await handleOrderCreated(orgId, event.data)
+        break
       case "order.refunded":
         await handleOrderRefunded(orgId, event.data)
         break
@@ -102,6 +106,7 @@ async function handleOrderPaid(orgId: string, order: any) {
 
   // Net = after discounts, before tax. Polar amounts are in minor units (cents).
   const netCents = Number(order.net_amount ?? 0)
+  if (netCents < 0) return handleOrderCredit(orgId, order)
   if (!(netCents > 0)) return // free / 100% discount / trial order
 
   const customerId: string | undefined = order.customer_id ?? order.customer?.id
@@ -217,6 +222,88 @@ async function handleOrderPaid(orgId: string, order: any) {
       commissionAmount: commission.toFixed(2),
       currency: "USD",
     })
+  }
+}
+
+// ─────────────────── order.created (downgrade credits) ───────────────────
+async function handleOrderCreated(orgId: string, order: any) {
+  // Positive orders are recorded on order.paid, once the payment succeeded.
+  // A downgrade credit is a negative order that is already settled, so record it here.
+  const settled = order?.paid === true || order?.status === "paid"
+  if (settled && Number(order?.net_amount ?? 0) < 0) {
+    await handleOrderCredit(orgId, order)
+  }
+}
+
+// Same approach as Stripe and Paddle: a negative invoice row. The commission is
+// negative for percentage plans and 0 for flat fees.
+async function handleOrderCredit(orgId: string, order: any) {
+  if (!order?.id) return
+
+  const customerId: string | undefined = order.customer_id ?? order.customer?.id
+  const subscriptionId: string | null = order.subscription_id ?? null
+  if (!customerId || !subscriptionId) return
+
+  // order.created and order.paid can carry the same credit at the same time
+  const lockKey = `polar:credit:${order.id}`
+  const acquired = await redis.set(lockKey, "1", { nx: true, ex: 3600 })
+  if (!acquired) return
+
+  try {
+    if (await findPolarInvoice(order.id)) return
+
+    const attribution = await resolvePolarAttribution(orgId, {
+      metadata: order.metadata,
+      subscriptionMetadata: order.subscription?.metadata,
+      discountId: order.discount_id,
+      subscriptionId,
+    })
+    if (!attribution) return
+
+    // Outside the commission window nothing is deducted (same as Stripe and Paddle)
+    const exp = await getSubscriptionExpiration(subscriptionId)
+    const orderDate = order.created_at ? new Date(order.created_at) : new Date()
+    if (exp && orderDate > exp.expirationDate) return
+
+    const netCents = Number(order.net_amount ?? 0)
+    const rawCurrency = String(order.currency ?? "usd").toUpperCase()
+    const rawAmount = safeFormatAmount(netCents)
+    const { amount: amountUSD } = await convertToUSD(
+      netCents,
+      rawCurrency,
+      getCurrencyDecimals(rawCurrency)
+    )
+
+    const commission =
+      attribution.commissionType === "PERCENTAGE"
+        ? (parseFloat(amountUSD) *
+            (parseFloat(attribution.commissionValue) || 0)) /
+          100
+        : 0
+
+    await db.insert(affiliateInvoice).values({
+      paymentProvider: "polar",
+      transactionId: order.id,
+      subscriptionId,
+      customerId,
+      amount: amountUSD.toString(),
+      currency: "USD",
+      rawAmount,
+      rawCurrency,
+      commission: commission.toFixed(2),
+      paidAmount: "0.00",
+      unpaidAmount: commission.toFixed(2),
+      promotionCodeId: attribution.promo?.id ?? null,
+      affiliateLinkId: attribution.linkId,
+      reason: "subscription_update",
+    })
+
+    if (attribution.promo) {
+      await updatePromoStats(attribution.promo.id, amountUSD)
+    }
+  } catch (err) {
+    await redis.del(lockKey) // let Polar's retry try again
+    throw err
   }
 }
 

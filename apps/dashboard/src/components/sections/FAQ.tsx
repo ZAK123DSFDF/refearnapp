@@ -40,10 +40,10 @@ const FAQ = () => {
               Which platforms does RefearnApp support?
             </AccordionTrigger>
             <AccordionContent className="text-muted-foreground">
-              RefearnApp currently supports Stripe and Paddle for subscription
-              tracking and payment reporting. We’re actively working on adding
-              more integrations to support a wider range of billing platforms in
-              the future.
+              RefearnApp currently supports Stripe, Paddle and Polar for
+              subscription tracking and payment reporting. We’re actively
+              working on adding more integrations to support a wider range of
+              billing platforms in the future.
             </AccordionContent>
           </AccordionItem>
 
