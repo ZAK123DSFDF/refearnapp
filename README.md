@@ -89,6 +89,9 @@ RefearnApp is designed to be easily deployed on your own infrastructure. Docker 
 ### 🐳 Main Deployment: Docker
 The entire RefearnApp dashboard and backend are containerized for simple, one-command setup.
 * **Coolify Ready:** Easily deploy via [Coolify](https://coolify.io/) for a hassle-free experience.
+* **Appdonia:** Deploy to your own server in a few clicks, with Postgres and Redis included.
+
+[![Deploy on Appdonia](https://appdonia.com/images/badges/deploy-on-appdonia.svg)](https://appdonia.com/self-host/refearnapp)
 
 ### ☁️ Complimentary Integration: Cloudflare
 Integrate Cloudflare Workers alongside your Docker setup to handle global click tracking at the edge, ensuring your redirect links are lightning-fast worldwide.
