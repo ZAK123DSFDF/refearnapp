@@ -27,6 +27,14 @@ async function run() {
     return match ? match[1] : null
   }
 
+  if (!getEnvValue("ENCRYPTION_KEY")) {
+    const key = crypto.randomBytes(32).toString("base64")
+    envContent += `\nENCRYPTION_KEY="${key}"`
+    console.log(
+      "\n🔐 Generated ENCRYPTION_KEY. Add the SAME value to the environment your dashboard container runs with (e.g. Coolify) and back it up. If you lose it, saved Polar tokens cannot be decrypted."
+    )
+  }
+
   // --- STEP 1: INPUT COLLECTION ---
 
   // 1a. DATABASE_URL
