@@ -20,8 +20,7 @@
     "lint:unused:fix": "eslint . --config eslint.unused.config.mjs --fix",
     "clean": "turbo run clean && rm -rf node_modules",
     "logs": "wrangler tail --filter @repo/tracking-worker",
-    "pack:custom": "bash scripts/pack.sh",
-    "pack:lines": "bash scripts/pack.sh"
+    "pack:custom": "bash scripts/pack.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

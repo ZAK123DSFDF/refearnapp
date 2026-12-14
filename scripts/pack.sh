@@ -39,14 +39,6 @@ COUNT=${#POS_ARGS[@]}
 
 if [ $COUNT -eq 0 ]; then
   SPECS=("$DEFAULT_FILE")
-elif [ $COUNT -ge 2 ] && [[ "${POS_ARGS[0]}" =~ ^[0-9]+$ && "${POS_ARGS[1]}" =~ ^[0-9]+$ ]]; then
-  # Legacy: <start> <end> [bundle_name]
-  SPECS=("${DEFAULT_FILE}:${POS_ARGS[0]}-${POS_ARGS[1]}")
-  BUNDLE_NAME="${BUNDLE_NAME:-${POS_ARGS[2]:-}}"
-elif [ $COUNT -ge 3 ] && [[ "${POS_ARGS[1]}" =~ ^[0-9]+$ && "${POS_ARGS[2]}" =~ ^[0-9]+$ ]]; then
-  # Legacy: <file> <start> <end> [bundle_name]
-  SPECS=("${POS_ARGS[0]}:${POS_ARGS[1]}-${POS_ARGS[2]}")
-  BUNDLE_NAME="${BUNDLE_NAME:-${POS_ARGS[3]:-}}"
 elif [ $COUNT -eq 1 ] && [ ! -f "${POS_ARGS[0]}" ] && [[ "${POS_ARGS[0]}" != *.repomix.sh && "${POS_ARGS[0]}" != *.sh && ! "${POS_ARGS[0]}" =~ :[0-9]+(-[0-9]+)?$ ]]; then
   # Single non-file arg: bundle name for default file
   SPECS=("$DEFAULT_FILE")
