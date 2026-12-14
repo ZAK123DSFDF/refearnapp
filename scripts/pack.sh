@@ -4,16 +4,105 @@ shopt -s globstar nullglob
 
 mkdir -p bundles
 
-# Determine mode: if 2+ args are passed, treat $1 and $2 as line range
-if [ $# -ge 2 ]; then
-  START_LINE="$1"
-  END_LINE="$2"
-  BUNDLE_NAME="${3:-custom}"
-  STREAM=$(tr -d '\r' < files.sh | sed -n "${START_LINE},${END_LINE}p")
+DEFAULT_FILE="files.repomix.sh"
+BUNDLE_NAME=""
+POS_ARGS=()
+
+# Parse -o / --out flag anywhere in arguments
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -o|--out)
+      if [ -z "${2:-}" ]; then
+        echo "❌ Error: $1 requires a bundle name." >&2
+        exit 1
+      fi
+      BUNDLE_NAME="$2"
+      shift 2
+      ;;
+    --out=*)
+      BUNDLE_NAME="${1#*=}"
+      if [ -z "$BUNDLE_NAME" ]; then
+        echo "❌ Error: --out requires a non-empty bundle name." >&2
+        exit 1
+      fi
+      shift
+      ;;
+    *)
+      POS_ARGS+=("$1")
+      shift
+      ;;
+  esac
+done
+
+SPECS=()
+COUNT=${#POS_ARGS[@]}
+
+if [ $COUNT -eq 0 ]; then
+  SPECS=("$DEFAULT_FILE")
+elif [ $COUNT -ge 2 ] && [[ "${POS_ARGS[0]}" =~ ^[0-9]+$ && "${POS_ARGS[1]}" =~ ^[0-9]+$ ]]; then
+  # Legacy: <start> <end> [bundle_name]
+  SPECS=("${DEFAULT_FILE}:${POS_ARGS[0]}-${POS_ARGS[1]}")
+  BUNDLE_NAME="${BUNDLE_NAME:-${POS_ARGS[2]:-}}"
+elif [ $COUNT -ge 3 ] && [[ "${POS_ARGS[1]}" =~ ^[0-9]+$ && "${POS_ARGS[2]}" =~ ^[0-9]+$ ]]; then
+  # Legacy: <file> <start> <end> [bundle_name]
+  SPECS=("${POS_ARGS[0]}:${POS_ARGS[1]}-${POS_ARGS[2]}")
+  BUNDLE_NAME="${BUNDLE_NAME:-${POS_ARGS[3]:-}}"
+elif [ $COUNT -eq 1 ] && [ ! -f "${POS_ARGS[0]}" ] && [[ "${POS_ARGS[0]}" != *.repomix.sh && "${POS_ARGS[0]}" != *.sh && ! "${POS_ARGS[0]}" =~ :[0-9]+(-[0-9]+)?$ ]]; then
+  # Single non-file arg: bundle name for default file
+  SPECS=("$DEFAULT_FILE")
+  BUNDLE_NAME="${BUNDLE_NAME:-${POS_ARGS[0]}}"
 else
-  BUNDLE_NAME="${1:-custom}"
-  STREAM=$(tr -d '\r' < files.sh)
+  # One or more file specs: file.repomix.sh, file.repomix.sh:start-end, or file.repomix.sh:line
+  SPECS=("${POS_ARGS[@]}")
 fi
+
+# Default bundle name if not explicitly provided
+if [ -z "$BUNDLE_NAME" ]; then
+  if [ ${#SPECS[@]} -eq 1 ]; then
+    FIRST_FILE="${SPECS[0]}"
+    if [[ "$FIRST_FILE" =~ ^(.+):[0-9]+(-[0-9]+)?$ ]]; then
+      FIRST_FILE="${BASH_REMATCH[1]}"
+    fi
+    BUNDLE_NAME=$(basename "$FIRST_FILE")
+    BUNDLE_NAME="${BUNDLE_NAME%.repomix.sh}"
+    BUNDLE_NAME="${BUNDLE_NAME%.sh}"
+  else
+    BUNDLE_NAME="merged"
+  fi
+fi
+
+# Read and merge all file/line specs into STREAM
+STREAM=""
+for spec in "${SPECS[@]}"; do
+  START=""
+  END=""
+  if [[ "$spec" =~ ^(.+):([0-9]+)-([0-9]+)$ ]]; then
+    FILE="${BASH_REMATCH[1]}"
+    START="${BASH_REMATCH[2]}"
+    END="${BASH_REMATCH[3]}"
+  elif [[ "$spec" =~ ^(.+):([0-9]+)$ ]]; then
+    FILE="${BASH_REMATCH[1]}"
+    START="${BASH_REMATCH[2]}"
+    END="${BASH_REMATCH[2]}"
+  else
+    FILE="$spec"
+  fi
+
+  if [ ! -f "$FILE" ]; then
+    echo "❌ Error: Input file not found: $FILE" >&2
+    exit 1
+  fi
+
+  if [ -n "$START" ]; then
+    CHUNK=$(tr -d '\r' < "$FILE" | sed -n "${START},${END}p")
+  else
+    CHUNK=$(tr -d '\r' < "$FILE")
+  fi
+
+  if [ -n "$CHUNK" ]; then
+    STREAM+="$CHUNK"$'\n'
+  fi
+done
 
 OUTPUT_FILE="bundles/${BUNDLE_NAME}.xml"
 EXPANDED_FILES=()

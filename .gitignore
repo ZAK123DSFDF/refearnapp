@@ -29,6 +29,6 @@ yarn-error.log*
 .DS_Store
 
 # Repomix custom bundling
-files.sh
+*.repomix.sh
 bundles/
 .turbo
