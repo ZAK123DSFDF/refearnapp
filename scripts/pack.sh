@@ -8,6 +8,38 @@ DEFAULT_FILE="files.repomix.sh"
 BUNDLE_NAME=""
 POS_ARGS=()
 
+# Trim leading/trailing whitespace without spawning subshells
+trim() {
+  local s="$1"
+  s="${s#"${s%%[![:space:]]*}"}"
+  s="${s%"${s##*[![:space:]]}"}"
+  printf "%s" "$s"
+}
+
+# Normalize a relative/path fragment (slashes, whitespace, trailing slashes)
+normalize_fragment() {
+  local p
+  p=$(trim "$1")
+  p="${p//\\//}"
+  while [[ "$p" != "/" && "$p" == */ ]]; do
+    p="${p%/}"
+  done
+  printf "%s" "$p"
+}
+
+# Resolve spec file with optional .repomix.sh suffix
+resolve_spec_file() {
+  local raw="$1"
+  if [ -f "$raw" ]; then
+    printf "%s" "$raw"
+    return 0
+  elif [ -f "${raw}.repomix.sh" ]; then
+    printf "%s" "${raw}.repomix.sh"
+    return 0
+  fi
+  return 1
+}
+
 # Parse -o / --out flag anywhere in arguments
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -39,12 +71,16 @@ COUNT=${#POS_ARGS[@]}
 
 if [ $COUNT -eq 0 ]; then
   SPECS=("$DEFAULT_FILE")
-elif [ $COUNT -eq 1 ] && [ ! -f "${POS_ARGS[0]}" ] && [[ "${POS_ARGS[0]}" != *.repomix.sh && "${POS_ARGS[0]}" != *.sh && ! "${POS_ARGS[0]}" =~ :[0-9]+(-[0-9]+)?$ ]]; then
+elif [ $COUNT -eq 1 ] \
+  && [ -z "$BUNDLE_NAME" ] \
+  && [[ ! "${POS_ARGS[0]}" =~ :[0-9]+(-[0-9]+)?$ ]] \
+  && [[ "${POS_ARGS[0]}" != *.repomix.sh && "${POS_ARGS[0]}" != *.sh ]] \
+  && ! resolve_spec_file "${POS_ARGS[0]}" >/dev/null; then
   # Single non-file arg: bundle name for default file
   SPECS=("$DEFAULT_FILE")
-  BUNDLE_NAME="${BUNDLE_NAME:-${POS_ARGS[0]}}"
+  BUNDLE_NAME="${POS_ARGS[0]}"
 else
-  # One or more file specs: file.repomix.sh, file.repomix.sh:start-end, or file.repomix.sh:line
+  # One or more file specs: file, file:start-end, or file:line (with or without .repomix.sh)
   SPECS=("${POS_ARGS[@]}")
 fi
 
@@ -69,23 +105,27 @@ for spec in "${SPECS[@]}"; do
   START=""
   END=""
   if [[ "$spec" =~ ^(.+):([0-9]+)-([0-9]+)$ ]]; then
-    FILE="${BASH_REMATCH[1]}"
+    RAW_FILE="${BASH_REMATCH[1]}"
     START="${BASH_REMATCH[2]}"
     END="${BASH_REMATCH[3]}"
   elif [[ "$spec" =~ ^(.+):([0-9]+)$ ]]; then
-    FILE="${BASH_REMATCH[1]}"
+    RAW_FILE="${BASH_REMATCH[1]}"
     START="${BASH_REMATCH[2]}"
     END="${BASH_REMATCH[2]}"
   else
-    FILE="$spec"
+    RAW_FILE="$spec"
   fi
 
-  if [ ! -f "$FILE" ]; then
-    echo "❌ Error: Input file not found: $FILE" >&2
+  if ! FILE=$(resolve_spec_file "$RAW_FILE"); then
+    echo "❌ Error: Input file not found: $RAW_FILE (or ${RAW_FILE}.repomix.sh)" >&2
     exit 1
   fi
 
   if [ -n "$START" ]; then
+    if [ "$START" -lt 1 ] || [ "$END" -lt "$START" ]; then
+      echo "❌ Error: Invalid line range '${START}-${END}' for '$spec'" >&2
+      exit 1
+    fi
     CHUNK=$(tr -d '\r' < "$FILE" | sed -n "${START},${END}p")
   else
     CHUNK=$(tr -d '\r' < "$FILE")
@@ -103,8 +143,8 @@ INC_RE='--include[[:space:]]*\(([^)]*)\)'
 EXC_RE='--exclude[[:space:]]*\(([^)]*)\)'
 
 while IFS= read -r line; do
-  # Skip blank lines and # comments
-  [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]] && continue
+  # Skip blank/whitespace-only lines and # comments
+  [[ "$line" =~ ^[[:space:]]*$ || "$line" =~ ^[[:space:]]*# ]] && continue
 
   # Extract --include(...) and --exclude(...) if present
   INC_RAW=""
@@ -118,10 +158,10 @@ while IFS= read -r line; do
 
   # Strip flags to get the clean base path
   BASE_PATH=$(printf "%s" "$line" | sed -E 's/[[:space:]]*--(include|exclude)[[:space:]]*\([^)]*\)//g')
-  BASE_PATH="${BASE_PATH//\\//}"
+  BASE_PATH=$(normalize_fragment "$BASE_PATH")
 
   # Validate base path exists
-  if [ ! -e "$BASE_PATH" ]; then
+  if [ -z "$BASE_PATH" ] || [ ! -e "$BASE_PATH" ]; then
     echo "❌ Error: Base path not found: $BASE_PATH" >&2
     exit 1
   fi
@@ -131,7 +171,10 @@ while IFS= read -r line; do
   if [ -n "$INC_RAW" ]; then
     IFS=',' read -ra RAW_INC_ARR <<< "$INC_RAW"
     for item in "${RAW_INC_ARR[@]}"; do
-      item=$(printf "%s" "$item" | xargs) # trim whitespace
+      item=$(normalize_fragment "$item")
+      while [[ "$item" == ./* ]]; do
+        item="${item#./}"
+      done
       [ -z "$item" ] && continue
       TARGET="$BASE_PATH/$item"
       if [ ! -e "$TARGET" ]; then
@@ -147,7 +190,10 @@ while IFS= read -r line; do
   if [ -n "$EXC_RAW" ]; then
     IFS=',' read -ra RAW_EXC_ARR <<< "$EXC_RAW"
     for item in "${RAW_EXC_ARR[@]}"; do
-      item=$(printf "%s" "$item" | xargs) # trim whitespace
+      item=$(normalize_fragment "$item")
+      while [[ "$item" == ./* ]]; do
+        item="${item#./}"
+      done
       [ -z "$item" ] && continue
       TARGET="$BASE_PATH/$item"
       if [ ! -e "$TARGET" ]; then
@@ -209,7 +255,47 @@ if [ -f "$OUTPUT_FILE" ]; then
   echo "ℹ️  File existed, saving as $OUTPUT_FILE"
 fi
 
-# Deduplicate and run Repomix
+# Windows filesystems are case-insensitive; deduplicate case-insensitively there
+ICASE=0
+case "$(uname -s 2>/dev/null || true)" in
+  MINGW*|MSYS*|CYGWIN*) ICASE=1 ;;
+esac
+[ "${OS:-}" = "Windows_NT" ] && ICASE=1
+
+# Canonicalize paths (collapse //, resolve . and ..) and deduplicate
 printf "%s\n" "${EXPANDED_FILES[@]}" \
-  | awk 'NF && !seen[$0]++' \
+  | awk -v icase="$ICASE" '
+    {
+      if ($0 ~ /^[[:space:]]*$/) next
+      p = $0
+      gsub(/\\/, "/", p)
+      is_abs = (substr(p, 1, 1) == "/")
+      n = split(p, parts, "/")
+      depth = 0
+      for (i = 1; i <= n; i++) {
+        seg = parts[i]
+        if (seg == "" || seg == ".") continue
+        if (seg == "..") {
+          if (depth > 0 && stack[depth] != "..") {
+            depth--
+          } else if (!is_abs) {
+            depth++
+            stack[depth] = ".."
+          }
+        } else {
+          depth++
+          stack[depth] = seg
+        }
+      }
+      norm = ""
+      for (i = 1; i <= depth; i++) {
+        norm = (i == 1 ? stack[i] : norm "/" stack[i])
+      }
+      if (is_abs) norm = "/" norm
+      if (norm == "") norm = "."
+      key = icase ? tolower(norm) : norm
+      if (!seen[key]++) {
+        print norm
+      }
+    }' \
   | pnpm dlx repomix -c repomix.custom.json -o "$OUTPUT_FILE" --stdin
