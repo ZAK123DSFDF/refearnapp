@@ -96,19 +96,19 @@ export function buildDiscount(overrides: Obj = {}) {
 
 // ─────────────────────────────── the webhook envelope ───────────────────────────────
 /** { type, timestamp, api_version, data }: the full body Polar posts. */
-export const polarEvent = (type: string, data: unknown) => ({
+export const polarEvent = <T>(type: string, data: T) => ({
   type,
   timestamp: microNow(),
   api_version: POLAR_API_VERSION,
   data,
 })
-export const orderPaid = (o: unknown) => polarEvent("order.paid", o)
-export const orderCreated = (o: unknown) => polarEvent("order.created", o)
-export const orderRefunded = (o: unknown) => polarEvent("order.refunded", o)
-export const subscriptionCreated = (s: unknown) => polarEvent("subscription.created", s)
-export const discountCreated = (d: unknown) => polarEvent("discount.created", d)
-export const discountUpdated = (d: unknown) => polarEvent("discount.updated", d)
-export const discountDeleted = (d: unknown) => polarEvent("discount.deleted", d)
+export const orderPaid = <T>(o: T) => polarEvent("order.paid", o)
+export const orderCreated = <T>(o: T) => polarEvent("order.created", o)
+export const orderRefunded = <T>(o: T) => polarEvent("order.refunded", o)
+export const subscriptionCreated = <T>(s: T) => polarEvent("subscription.created", s)
+export const discountCreated = <T>(d: T) => polarEvent("discount.created", d)
+export const discountUpdated = <T>(d: T) => polarEvent("discount.updated", d)
+export const discountDeleted = <T>(d: T) => polarEvent("discount.deleted", d)
 
 export const daysFromNow = (n: number) => new Date(Date.now() + n * 86_400_000)
 
@@ -151,12 +151,13 @@ export function freshEvent(name: string, dataOverrides: Obj = {}) {
 export function refundEventFor(order: Obj, refundedCents: number) {
   const data = structuredClone(order)
   const net = data.net_amount
-  Object.assign(data, {
-    status: refundedCents >= net ? "refunded" : "partially_refunded",
-    refunded_amount: refundedCents,
-    refunded_tax_amount: Math.round(refundedCents * TAX_RATE),
-    refundable_amount: Math.max(0, net - refundedCents),
-    modified_at: microNow(),
-  })
-  return orderRefunded(data)
+  return orderRefunded(
+    Object.assign(data, {
+      status: refundedCents >= net ? "refunded" : "partially_refunded",
+      refunded_amount: refundedCents,
+      refunded_tax_amount: Math.round(refundedCents * TAX_RATE),
+      refundable_amount: Math.max(0, net - refundedCents),
+      modified_at: microNow(),
+    })
+  )
 }
