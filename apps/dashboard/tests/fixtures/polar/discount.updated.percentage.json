@@ -1,0 +1,42 @@
+{
+  "type": "discount.updated",
+  "timestamp": "2026-10-14T09:32:12.105377Z",
+  "api_version": "2026-10",
+  "data": {
+    "created_at": "2026-10-14T09:32:11.482913Z",
+    "modified_at": "2026-10-15T08:00:00.123456Z",
+    "id": "832d0dda-347e-4441-b1d9-6c43e02d859c",
+    "metadata": {},
+    "name": "Launch discount (updated)",
+    "code": "LAUNCH10",
+    "starts_at": null,
+    "ends_at": null,
+    "max_redemptions": null,
+    "max_redemptions_per_customer": null,
+    "redemptions_count": 0,
+    "organization_id": "1dbfc517-0bbf-4301-9ba8-555ca42b9737",
+    "products": [
+      {
+        "metadata": {},
+        "id": "baaf4ce2-7c86-4bed-bf11-5a4c726184fa",
+        "created_at": "2026-10-14T09:32:11.482913Z",
+        "modified_at": "2026-10-14T09:32:12.105377Z",
+        "trial_interval": null,
+        "trial_interval_count": null,
+        "name": "Pro Plan (monthly)",
+        "description": null,
+        "visibility": "public",
+        "recurring_interval": "month",
+        "recurring_interval_count": 1,
+        "meter_interval": null,
+        "meter_interval_count": null,
+        "is_recurring": true,
+        "is_archived": false,
+        "organization_id": "1dbfc517-0bbf-4301-9ba8-555ca42b9737"
+      }
+    ],
+    "duration": "once",
+    "type": "percentage",
+    "basis_points": 1500
+  }
+}
