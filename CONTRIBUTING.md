@@ -57,7 +57,9 @@ Open `/etc/hosts` (Linux/macOS) or `C:\Windows\System32\drivers\etc\hosts` (Wind
 127.0.0.1 my.shipfast.com
 127.0.0.1 simulator.test
 ```
+
 > 💡 **Pro-Tip (Switching Back to Production):** > When your local hosts file points `refearnapp.com` to `127.0.0.1`, your browser will try to load your local machine instead of the live website. If you stop running Caddy and need to access the real production platforms or documentation, simply open your hosts file again and comment out these lines by adding a `#` in front of them:
+>
 > ```text
 > # 127.0.0.1 refearnapp.com
 > # 127.0.0.1 xyz.refearnapp.com
@@ -200,6 +202,61 @@ cd apps/dashboard
 caddy run
 ```
 
+### 7. Running the Tests
+
+The dashboard has an automated test suite (Vitest) that covers the payment webhooks, starting with Polar. The tests call the real webhook handlers with signed, Polar-shaped payloads against a real PostgreSQL database, so they run in seconds and need no ngrok or payment account.
+
+> ⚠️ **Use a dedicated test database.** Every run **drops and rebuilds the whole schema** of the database it points at. The runner refuses to start unless the database name contains `test`, but never point it at your development database.
+
+**1. Create an empty test database** (pick one):
+
+```bash
+# Docker
+docker run -d --name refearn-test-db -p 5433:5432 \
+  -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=refearn_test postgres:16
+
+# or local PostgreSQL
+psql -U postgres -c "CREATE DATABASE refearn_test;"
+```
+
+**2. Create `apps/dashboard/.env.test`:**
+
+```bash
+cp apps/dashboard/.env.test.example apps/dashboard/.env.test
+```
+
+```
+DATABASE_URL=postgres://postgres:postgres@localhost:5433/refearn_test
+ENCRYPTION_KEY=<output of: openssl rand -base64 32>
+```
+
+**3. Run the tests:**
+
+```bash
+# Run everything once
+pnpm --filter @repo/dashboard test
+
+# Re-run automatically while you edit
+pnpm --filter @repo/dashboard test:watch
+
+# Only the Polar tests
+pnpm --filter @repo/dashboard test:polar
+
+# Quick rerun: keep the existing schema instead of rebuilding it (Git Bash / macOS / Linux)
+SKIP_MIGRATE=1 pnpm --filter @repo/dashboard test
+```
+
+The first run is slower because it applies every migration to the empty database.
+
+**Where things live** (all under `apps/dashboard/tests/`):
+
+- `webhooks/polar/`: tests that send events to the Polar webhook route and check the database.
+- `unit/`: small tests for pure logic (signatures, dates) and the payload contract.
+- `fixtures/polar/`: complete webhook payloads for Polar API version `2026-10`. Read the README in that folder before editing one.
+- `helpers/`: factories, event builders and the signing helper.
+
+When you change how a webhook computes commissions, add or update a test for it.
+
 ---
 
 ## 📏 Contribution Rules
@@ -207,22 +264,26 @@ caddy run
 - 🚫 **No Automated AI Contributions** — Pull Requests generated primarily by automated AI tools without deep manual code refinement are not accepted.
 - **Large Structural Changes** — Discuss via GitHub Issues or Discord first before refactoring core state.
 - **Small Changes** — Docs fixes, typing corrections, layout adjustments → Submit a Pull Request directly.
+- ✅ **Tests for Webhook Changes** — Changes to payment webhooks or commission logic should come with tests, and `pnpm --filter @repo/dashboard test` should pass before you open a Pull Request.
 
 ---
 
 ## 🚀 How to Submit Your Changes
 
 1. Create a scoped feature branch:
+
    ```bash
    git checkout -b feature/amazing-feature
    ```
 
 2. Commit your incremental changes using structured convention prefixes:
+
    ```bash
    git commit -m "feat: add email notifications"
    ```
 
 3. Push up to your fork:
+
    ```bash
    git push origin feature/amazing-feature
    ```
