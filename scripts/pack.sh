@@ -9,6 +9,7 @@ SPEC_DIR="repomix"
 DEFAULT_FILE="files"
 BUNDLE_NAME=""
 GLOBAL_IMPORTS=""
+AUTO_CONFIRM=false
 POS_ARGS=()
 
 # Trim leading/trailing whitespace without spawning subshells
@@ -30,7 +31,7 @@ normalize_fragment() {
   printf "%s" "$p"
 }
 
-# Resolve spec file with optional .repomix.sh suffix
+# Resolve spec file (checks root and $SPEC_DIR, with optional .repomix.sh suffix)
 resolve_spec_file() {
   local raw="$1"
   for candidate in \
@@ -46,7 +47,27 @@ resolve_spec_file() {
   return 1
 }
 
-# Parse -o / --out and --imports / --import anywhere in arguments
+copy_to_clipboard() {
+  local text="$1"
+  if command -v clip.exe >/dev/null 2>&1; then
+    printf "%s\n" "$text" | clip.exe
+  elif command -v clip >/dev/null 2>&1; then
+    printf "%s\n" "$text" | clip
+  elif command -v pbcopy >/dev/null 2>&1; then
+    printf "%s\n" "$text" | pbcopy
+  elif command -v wl-copy >/dev/null 2>&1; then
+    printf "%s\n" "$text" | wl-copy
+  elif command -v xclip >/dev/null 2>&1; then
+    printf "%s\n" "$text" | xclip -selection clipboard
+  elif command -v xsel >/dev/null 2>&1; then
+    printf "%s\n" "$text" | xsel --clipboard --input
+  else
+    echo "⚠️  No clipboard tool found (clip.exe / pbcopy / xclip)." >&2
+    return 1
+  fi
+}
+
+# Parse flags anywhere in arguments
 while [ $# -gt 0 ]; do
   case "$1" in
     -o|--out)
@@ -75,6 +96,10 @@ while [ $# -gt 0 ]; do
         echo "❌ Error: Invalid --imports value '$GLOBAL_IMPORTS' (expected a number or 'all')." >&2
         exit 1
       fi
+      shift
+      ;;
+    -y|--yes)
+      AUTO_CONFIRM=true
       shift
       ;;
     *)
@@ -135,7 +160,7 @@ for spec in "${SPECS[@]}"; do
   fi
 
   if ! FILE=$(resolve_spec_file "$RAW_FILE"); then
-    echo "❌ Error: Input file not found: $RAW_FILE (or ${RAW_FILE}.repomix.sh)" >&2
+    echo "❌ Error: Input file not found: $RAW_FILE (checked . and ${SPEC_DIR}/)" >&2
     exit 1
   fi
 
@@ -293,13 +318,6 @@ if [ ${#EXPANDED_ENTRIES[@]} -eq 0 ]; then
   exit 1
 fi
 
-# Append timestamp only if output file already exists
-if [ -f "$OUTPUT_FILE" ]; then
-  TIMESTAMP=$(date +"%Y%m%d-%H%M%S")
-  OUTPUT_FILE="bundles/${BUNDLE_NAME}-${TIMESTAMP}.xml"
-  echo "ℹ️  File existed, saving as $OUTPUT_FILE"
-fi
-
 # Windows filesystems are case-insensitive; deduplicate case-insensitively there
 ICASE=0
 case "$(uname -s 2>/dev/null || true)" in
@@ -350,11 +368,98 @@ normalize_paths() {
 }
 
 if [ "$HAS_IMPORTS" = true ]; then
-  printf "%s\n" "${EXPANDED_ENTRIES[@]}" \
+  RAW_RESOLVED=$(printf "%s\n" "${EXPANDED_ENTRIES[@]}" \
     | normalize_paths 1 \
-    | node "$SCRIPT_DIR/resolve-imports.mjs" \
+    | node "$SCRIPT_DIR/resolve-imports.mjs" --tagged)
+
+  SEED_FILES=()
+  IMPORTED_FILES=()
+  ALL_FILES=()
+  while IFS=$'\t' read -r kind fpath; do
+    [ -z "$fpath" ] && continue
+    ALL_FILES+=("$fpath")
+    if [ "$kind" = "seed" ]; then
+      SEED_FILES+=("$fpath")
+    else
+      IMPORTED_FILES+=("$fpath")
+    fi
+  done <<< "$RAW_RESOLVED"
+
+  echo ""
+  echo "📋 Copy-ready paths (paste into any .repomix.sh file to merge with other paths):"
+  echo "-------------------------------------------------------------------"
+  echo "# Selected (${#SEED_FILES[@]}):"
+  printf "%s\n" "${SEED_FILES[@]}"
+  if [ ${#IMPORTED_FILES[@]} -gt 0 ]; then
+    echo "# Auto-imported via --imports (${#IMPORTED_FILES[@]}):"
+    printf "%s\n" "${IMPORTED_FILES[@]}"
+  else
+    echo "# Auto-imported via --imports (0):"
+  fi
+  echo "-------------------------------------------------------------------"
+  echo "Total: ${#ALL_FILES[@]} file(s) -> $OUTPUT_FILE"
+
+  if [ "$AUTO_CONFIRM" = false ]; then
+    COPIED=false
+    while true; do
+      if [ "$COPIED" = false ]; then
+        printf "Generate '%s'? [y]es / [n]o / [c]opy paths to clipboard: " "$OUTPUT_FILE"
+      else
+        printf "Generate '%s'? [y]es / [n]o: " "$OUTPUT_FILE"
+      fi
+
+      if [ -t 0 ]; then
+        read -r REPLY
+      elif [ -e /dev/tty ]; then
+        read -r REPLY </dev/tty
+      else
+        echo "❌ Error: Interactive confirmation required when using --imports (pass -y to skip)." >&2
+        exit 1
+      fi
+
+      case "$REPLY" in
+        [yY]|[yY][eE][sS])
+          break
+          ;;
+        [nN]|[nN][oO])
+          echo "❌ Cancelled. No output file was generated."
+          exit 0
+          ;;
+        [cC]|[cC][oO][pP][yY])
+          if [ "$COPIED" = false ]; then
+            ALL_PATHS_TEXT=$(printf "%s\n" "${ALL_FILES[@]}")
+            if copy_to_clipboard "$ALL_PATHS_TEXT"; then
+              echo "📋 Copied ${#ALL_FILES[@]} path(s) to clipboard!"
+              COPIED=true
+            fi
+          else
+            echo "ℹ️  Already copied. Enter 'y' to generate or 'n' to cancel."
+          fi
+          ;;
+        *)
+          echo "Please enter y, n, or c."
+          ;;
+      esac
+    done
+  fi
+
+  # Append timestamp only if output file already exists
+  if [ -f "$OUTPUT_FILE" ]; then
+    TIMESTAMP=$(date +"%Y%m%d-%H%M%S")
+    OUTPUT_FILE="bundles/${BUNDLE_NAME}-${TIMESTAMP}.xml"
+    echo "ℹ️  File existed, saving as $OUTPUT_FILE"
+  fi
+
+  printf "%s\n" "${ALL_FILES[@]}" \
     | pnpm dlx repomix -c repomix.custom.json -o "$OUTPUT_FILE" --stdin
 else
+  # Append timestamp only if output file already exists
+  if [ -f "$OUTPUT_FILE" ]; then
+    TIMESTAMP=$(date +"%Y%m%d-%H%M%S")
+    OUTPUT_FILE="bundles/${BUNDLE_NAME}-${TIMESTAMP}.xml"
+    echo "ℹ️  File existed, saving as $OUTPUT_FILE"
+  fi
+
   printf "%s\n" "${EXPANDED_ENTRIES[@]}" \
     | normalize_paths 0 \
     | pnpm dlx repomix -c repomix.custom.json -o "$OUTPUT_FILE" --stdin

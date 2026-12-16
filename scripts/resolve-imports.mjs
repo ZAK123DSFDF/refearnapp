@@ -5,6 +5,7 @@ import process from 'node:process';
 
 const ROOT = process.cwd();
 const IS_WIN = process.platform === 'win32';
+const TAGGED = process.argv.includes('--tagged');
 
 const CODE_EXTS = [
   '.ts', '.tsx', '.mts', '.cts',
@@ -179,10 +180,8 @@ function resolveCandidateFile(candidateAbs) {
   const normalized = toPosix(candidateAbs);
   if (normalized.includes('/node_modules/')) return null;
 
-  // Exact file match
   if (isFile(candidateAbs)) return candidateAbs;
 
-  // TypeScript NodeNext (.js import -> .ts/.tsx file on disk)
   const ext = path.extname(candidateAbs).toLowerCase();
   if (ext && JS_FROM_TS_MAP[ext]) {
     const stem = candidateAbs.slice(0, -ext.length);
@@ -191,12 +190,10 @@ function resolveCandidateFile(candidateAbs) {
     }
   }
 
-  // Extensionless file match
   for (const tryExt of CODE_EXTS) {
     if (isFile(candidateAbs + tryExt)) return candidateAbs + tryExt;
   }
 
-  // Directory index match
   for (const idxExt of INDEX_EXTS) {
     const idxFile = path.join(candidateAbs, `index${idxExt}`);
     if (isFile(idxFile)) return idxFile;
@@ -232,23 +229,19 @@ function resolveSpecifier(rawSpec, fromAbs) {
   const spec = rawSpec.split(/[?#]/)[0].trim();
   if (!spec || /^(https?:|data:|node:|bun:)/i.test(spec)) return null;
 
-  // 1. Relative imports (./ or ../)
   if (spec.startsWith('./') || spec.startsWith('../')) {
     return resolveCandidateFile(path.resolve(path.dirname(fromAbs), spec));
   }
 
-  // 2. Root-relative (/src/...)
   if (spec.startsWith('/')) {
     return resolveCandidateFile(path.resolve(ROOT, spec.slice(1)));
   }
 
-  // 3. Configured tsconfig/jsconfig path aliases
   for (const candidate of matchTsconfigPaths(spec)) {
     const resolved = resolveCandidateFile(candidate);
     if (resolved) return resolved;
   }
 
-  // 4. Fallback @/ or ~/ local aliases (scoped npm packages like @tanstack/react-query do NOT match @/)
   if (spec.startsWith('@/') || spec.startsWith('~/')) {
     const sub = spec.slice(2);
     return (
@@ -257,13 +250,11 @@ function resolveSpecifier(rawSpec, fromAbs) {
     );
   }
 
-  // 5. Optional baseUrl fallback if explicitly set in tsconfig.json
   if (ALIAS_CFG.hasBaseUrl) {
     const resolved = resolveCandidateFile(path.resolve(ALIAS_CFG.baseUrl, spec));
     if (resolved) return resolved;
   }
 
-  // External package (node_modules) -> skip
   return null;
 }
 
@@ -277,9 +268,9 @@ function main() {
   const input = fs.readFileSync(0, 'utf8');
   const lines = input.split(/\r?\n/).filter(Boolean);
 
-  const emitted = new Set();     // Output snapshot: prevents any duplicate paths
+  const emitted = new Set();
   const orderedOut = [];
-  const bestDepth = new Map();   // Key -> max remaining depth already explored
+  const bestDepth = new Map();
   const queue = [];
   let seedCount = 0;
 
@@ -297,7 +288,7 @@ function main() {
 
     if (!emitted.has(key)) {
       emitted.add(key);
-      orderedOut.push(relPosix);
+      orderedOut.push(TAGGED ? `seed\t${relPosix}` : relPosix);
       seedCount++;
     }
 
@@ -308,7 +299,6 @@ function main() {
     }
   }
 
-  // Level-by-level BFS
   let head = 0;
   while (head < queue.length) {
     const { abs, remaining } = queue[head++];
@@ -324,7 +314,7 @@ function main() {
 
       if (!emitted.has(depKey)) {
         emitted.add(depKey);
-        orderedOut.push(depRel);
+        orderedOut.push(TAGGED ? `import\t${depRel}` : depRel);
       }
 
       const prevBest = bestDepth.get(depKey) ?? -1;
@@ -336,9 +326,9 @@ function main() {
   }
 
   const addedCount = orderedOut.length - seedCount;
-  if (addedCount > 0) {
-     process.stderr.write(`ℹ️  Resolved imports: +${addedCount} file(s) (total: ${orderedOut.length})\n`);
-   }
+  if (!TAGGED && addedCount > 0) {
+    process.stderr.write(`ℹ️  Resolved imports: +${addedCount} file(s) (total: ${orderedOut.length})\n`);
+  }
 
   process.stdout.write(orderedOut.join('\n') + (orderedOut.length ? '\n' : ''));
 }
