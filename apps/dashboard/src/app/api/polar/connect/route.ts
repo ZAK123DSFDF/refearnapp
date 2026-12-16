@@ -51,7 +51,8 @@ export const POST = handleRoute("Polar Connect", async (req) => {
   if (!baseUrl) {
     throw new AppError({
       error: "BASE_URL_NOT_CONFIGURED",
-      toast: "POLAR_WEBHOOK_BASE_URL or NEXT_PUBLIC_BASE_URL must be configured",
+      toast:
+        "POLAR_WEBHOOK_BASE_URL or NEXT_PUBLIC_BASE_URL must be configured",
       status: 500,
     })
   }
@@ -79,7 +80,8 @@ export const POST = handleRoute("Polar Connect", async (req) => {
     if (isUniqueViolation(err)) {
       throw new AppError({
         error: "POLAR_ORG_ALREADY_LINKED",
-        toast: "This Polar organization is already connected to another account",
+        toast:
+          "This Polar organization is already connected to another account",
         status: 409,
       })
     }

@@ -13,7 +13,10 @@ const paddle = new Paddle(paddleConfig.server.apiToken, {
   environment: paddleConfig.env,
 })
 
-async function resolveOrgContext(subscriptionId: string | null | undefined, customData: any) {
+async function resolveOrgContext(
+  subscriptionId: string | null | undefined,
+  customData: any
+) {
   // 1. Token still valid: use it (needed for a first purchase, before the DB has the sub id)
   const decoded = decodeOrgFromCustomData(customData)
   if (decoded) {
@@ -66,9 +69,15 @@ export const POST = handleRoute("Paddle Webhook", async (req) => {
   if (eventType === EventName.TransactionCompleted) {
     console.log(`✅ Transaction completed: ${data.id}`)
 
-    const decodedOrg = await resolveOrgContext(data.subscriptionId, data.customData)
+    const decodedOrg = await resolveOrgContext(
+      data.subscriptionId,
+      data.customData
+    )
     if (!decodedOrg) {
-      return NextResponse.json({ ok: true, skipped: "cannot resolve user for transaction" })
+      return NextResponse.json({
+        ok: true,
+        skipped: "cannot resolve user for transaction",
+      })
     }
 
     const item = data.items?.[0]
@@ -165,7 +174,10 @@ export const POST = handleRoute("Paddle Webhook", async (req) => {
       where: eq(subscription.id, data.id),
     })
     if (!existing) {
-      return NextResponse.json({ ok: true, skipped: "no subscription row found for " + data.id })
+      return NextResponse.json({
+        ok: true,
+        skipped: "no subscription row found for " + data.id,
+      })
     }
 
     const userId = existing.userId
@@ -208,7 +220,9 @@ export const POST = handleRoute("Paddle Webhook", async (req) => {
 
     // renewal, resume, or plan change
     const desc = item?.price?.description || ""
-    const planType: "PRO" | "ULTIMATE" = desc.includes("ULTIMATE") ? "ULTIMATE" : "PRO"
+    const planType: "PRO" | "ULTIMATE" = desc.includes("ULTIMATE")
+      ? "ULTIMATE"
+      : "PRO"
     const interval =
       item?.price?.billingCycle?.interval === "year" ? "YEARLY" : "MONTHLY"
 
@@ -239,7 +253,10 @@ export const POST = handleRoute("Paddle Webhook", async (req) => {
   if (eventType === EventName.SubscriptionCanceled) {
     const decodedOrg = await resolveOrgContext(data.id, data.customData)
     if (!decodedOrg) {
-      return NextResponse.json({ ok: true, skipped: "cannot resolve user for canceled subscription" })
+      return NextResponse.json({
+        ok: true,
+        skipped: "cannot resolve user for canceled subscription",
+      })
     }
 
     const pendingPurchase = await db.query.purchase.findFirst({

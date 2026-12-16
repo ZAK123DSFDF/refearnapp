@@ -9,7 +9,11 @@ import {
 import { Button } from "@/components/ui/button"
 import { MoreHorizontal } from "lucide-react"
 
-export function TableActionPopover({ children }: { children: React.ReactNode }) {
+export function TableActionPopover({
+  children,
+}: {
+  children: React.ReactNode
+}) {
   return (
     <Popover>
       <PopoverTrigger asChild>

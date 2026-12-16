@@ -301,7 +301,10 @@ export const purchase = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    provider: text("provider").$type<BillingProvider>().notNull().default("polar"),
+    provider: text("provider")
+      .$type<BillingProvider>()
+      .notNull()
+      .default("polar"),
     providerOrderId: text("provider_order_id"),
     tier: text("tier").$type<PurchaseTier>().notNull(),
     price: numeric("price", { precision: 10, scale: 2 }).notNull(),
@@ -466,9 +469,7 @@ export const organizationPolarAccount = pgTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
-  (table) => [
-    uniqueIndex("polar_org_unique_idx").on(table.polarOrganizationId),
-  ]
+  (table) => [uniqueIndex("polar_org_unique_idx").on(table.polarOrganizationId)]
 )
 
 export const payoutReference = pgTable(
@@ -705,8 +706,8 @@ export const affiliateInvoice = pgTable(
     index("affiliate_invoice_transaction_id_idx").on(table.transactionId),
     index("affiliate_invoice_created_at_idx").on(table.createdAt),
     uniqueIndex("affiliate_invoice_polar_transaction_uidx")
-          .on(table.transactionId)
-          .where(sql`${table.paymentProvider} = 'polar'`),
+      .on(table.transactionId)
+      .where(sql`${table.paymentProvider} = 'polar'`),
   ]
 )
 export const promotionCodes = pgTable(

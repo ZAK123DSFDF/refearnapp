@@ -90,7 +90,9 @@ const IntegrationClientPage = ({
                   ? "border-blue-500 scale-[1.06]"
                   : "border-gray-300"
               }`}
-              style={activeTab === "polar" ? { backgroundColor: "#E3F2FD" } : {}}
+              style={
+                activeTab === "polar" ? { backgroundColor: "#E3F2FD" } : {}
+              }
             >
               <img
                 src="/polar-logo.png"

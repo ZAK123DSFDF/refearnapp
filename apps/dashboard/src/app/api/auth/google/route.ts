@@ -16,7 +16,16 @@ export const GET = handleRoute("Google Auth Redirect", async (req) => {
   const baseUrl = await getBaseUrl()
 
   const state = encodeURIComponent(
-    JSON.stringify({ type, orgId, rememberMe, baseUrl, page, txn,polarCheckoutId: checkoutId, appsumoKey })
+    JSON.stringify({
+      type,
+      orgId,
+      rememberMe,
+      baseUrl,
+      page,
+      txn,
+      polarCheckoutId: checkoutId,
+      appsumoKey,
+    })
   )
 
   const params = new URLSearchParams({

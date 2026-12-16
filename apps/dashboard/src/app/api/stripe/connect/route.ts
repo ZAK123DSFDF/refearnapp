@@ -17,7 +17,7 @@ export const POST = handleRoute("Stripe OAuth Init", async (req) => {
   }
 
   // 🔐 Only an admin of this org can start the connection
-   await getOrgAuth(orgId)
+  await getOrgAuth(orgId)
 
   // 2. Env check (Safety for self-hosted users)
   const client_id = process.env.STRIPE_CLIENT_ID

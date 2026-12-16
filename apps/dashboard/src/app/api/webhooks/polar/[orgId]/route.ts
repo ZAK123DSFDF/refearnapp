@@ -133,7 +133,9 @@ async function handleOrderPaid(orgId: string, order: any) {
     const exp = await getSubscriptionExpiration(subscriptionId)
     const orderDate = order.created_at ? new Date(order.created_at) : new Date()
     if (exp && orderDate > exp.expirationDate) {
-      console.log(`Skipping commission for expired subscription: ${subscriptionId}`)
+      console.log(
+        `Skipping commission for expired subscription: ${subscriptionId}`
+      )
       return
     }
     if (!exp) {
@@ -179,25 +181,29 @@ async function handleOrderPaid(orgId: string, order: any) {
         ? "subscription_create"
         : "subscription_update"
 
- const [created] =  await db.insert(affiliateInvoice).values({
-    paymentProvider: "polar",
-    transactionId: order.id,
-    subscriptionId,
-    customerId,
-    amount: amountUSD.toString(),
-    currency: "USD",
-    rawAmount,
-    rawCurrency,
-    commission: commission.toFixed(2),
-    paidAmount: "0.00",
-    unpaidAmount: commission.toFixed(2),
-    promotionCodeId: attribution.promo?.id ?? null,
-    affiliateLinkId: attribution.linkId,
-    reason,
-  }).onConflictDoNothing().returning({ id: affiliateInvoice.id })
+  const [created] = await db
+    .insert(affiliateInvoice)
+    .values({
+      paymentProvider: "polar",
+      transactionId: order.id,
+      subscriptionId,
+      customerId,
+      amount: amountUSD.toString(),
+      currency: "USD",
+      rawAmount,
+      rawCurrency,
+      commission: commission.toFixed(2),
+      paidAmount: "0.00",
+      unpaidAmount: commission.toFixed(2),
+      promotionCodeId: attribution.promo?.id ?? null,
+      affiliateLinkId: attribution.linkId,
+      reason,
+    })
+    .onConflictDoNothing()
+    .returning({ id: affiliateInvoice.id })
 
-   // Another delivery of this order won the race. It handles the referral, promo stats and emails.
-   if (!created) return
+  // Another delivery of this order won the race. It handles the referral, promo stats and emails.
+  if (!created) return
 
   // Only the first invoice converts the referral; renewals must not create another row
   if (isFirstInvoice) {
@@ -284,23 +290,26 @@ async function handleOrderCredit(orgId: string, order: any) {
           100
         : 0
 
-    const [created] = await db.insert(affiliateInvoice).values({
-      paymentProvider: "polar",
-      transactionId: order.id,
-      subscriptionId,
-      customerId,
-      amount: amountUSD.toString(),
-      currency: "USD",
-      rawAmount,
-      rawCurrency,
-      commission: commission.toFixed(2),
-      paidAmount: "0.00",
-      unpaidAmount: commission.toFixed(2),
-      promotionCodeId: attribution.promo?.id ?? null,
-      affiliateLinkId: attribution.linkId,
-      reason: "subscription_update",
-    }).onConflictDoNothing().returning({ id: affiliateInvoice.id })
-
+    const [created] = await db
+      .insert(affiliateInvoice)
+      .values({
+        paymentProvider: "polar",
+        transactionId: order.id,
+        subscriptionId,
+        customerId,
+        amount: amountUSD.toString(),
+        currency: "USD",
+        rawAmount,
+        rawCurrency,
+        commission: commission.toFixed(2),
+        paidAmount: "0.00",
+        unpaidAmount: commission.toFixed(2),
+        promotionCodeId: attribution.promo?.id ?? null,
+        affiliateLinkId: attribution.linkId,
+        reason: "subscription_update",
+      })
+      .onConflictDoNothing()
+      .returning({ id: affiliateInvoice.id })
 
     if (!created) return
 
@@ -344,6 +353,7 @@ async function handleOrderRefunded(orgId: string, order: any) {
     : parseFloat(invoice.commission || "0")
 
   const newCommission = Math.max(0, originalCommission * (1 - ratio))
+  if (newCommission > parseFloat(invoice.commission || "0")) return
   const unpaid = Math.max(
     0,
     newCommission - parseFloat(invoice.paidAmount || "0")

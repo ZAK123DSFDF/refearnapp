@@ -66,7 +66,8 @@ export const POST = handleRoute("Sync Click Batch", async (req) => {
 
     const rows = clickEntries.filter((c) => {
       const ok = validIds.has(c.affiliateLinkId)
-      if (!ok) console.warn(`⚠️ Click sync: link ${c.affiliateLinkId} not found`)
+      if (!ok)
+        console.warn(`⚠️ Click sync: link ${c.affiliateLinkId} not found`)
       return ok
     })
 

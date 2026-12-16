@@ -68,10 +68,7 @@ export default function Settings({ orgData, plan, isTeam = false }: Props) {
       commissionDurationValue: String(orgData?.commissionDurationValue ?? "30"),
       commissionDurationUnit:
         (orgData?.commissionDurationUnit as
-          | "day"
-          | "week"
-          | "month"
-          | "year") ?? "day",
+          "day" | "week" | "month" | "year") ?? "day",
       currency:
         (orgData?.currency as "USD" | "EUR" | "GBP" | "CAD" | "AUD") ?? "USD",
       supportEmail: orgData?.supportEmail ?? "",

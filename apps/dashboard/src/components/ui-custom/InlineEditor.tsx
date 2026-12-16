@@ -6,9 +6,7 @@ import { useAtom } from "jotai"
 import { notesCustomizationAtom } from "@/store/AuthCustomizationAtom"
 
 type NotesKey =
-  | "customNotesLogin"
-  | "customNotesSignup"
-  | "customNotesOnboarding"
+  "customNotesLogin" | "customNotesSignup" | "customNotesOnboarding"
 
 const DefaultAuthHeader = ({ name }: { name: NotesKey }) => {
   if (name === "customNotesLogin") {

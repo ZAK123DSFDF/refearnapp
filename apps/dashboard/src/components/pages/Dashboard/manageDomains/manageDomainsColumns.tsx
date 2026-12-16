@@ -158,77 +158,77 @@ export const manageDomainsColumns = ({
 
       return (
         <TableActionPopover>
-              {/* Activate / Deactivate */}
-              {canActivate && (
-                <Button
-                  variant="ghost"
-                  className="justify-start gap-2"
-                  onClick={() => onToggleActive(id, isActive, domainName)}
-                >
-                  {isActive ? (
-                    <>
-                      <PowerOff className="h-4 w-4 text-orange-500" />
-                      Deactivate
-                    </>
-                  ) : (
-                    <>
-                      <Power className="h-4 w-4 text-green-600" />
-                      Activate
-                    </>
-                  )}
-                </Button>
-              )}
-
-              {/* Verify */}
-              {needsVerification && (
-                <Button
-                  variant="ghost"
-                  className="justify-start gap-2"
-                  onClick={() => onVerifyDns(id)}
-                >
-                  <ShieldCheck className="h-4 w-4 text-blue-600" />
-                  Verify DNS
-                </Button>
-              )}
-
-              {/* Make Primary */}
-              {isActive && (
-                <Button
-                  variant="ghost"
-                  className="justify-start gap-2"
-                  onClick={() => onMakePrimary(id, domainName)}
-                >
-                  <Star className="h-4 w-4 text-yellow-500" />
-                  Make Primary
-                </Button>
-              )}
-
-              {/* Redirect */}
-              {isActive && (
-                <Button
-                  variant="ghost"
-                  className="justify-start gap-2"
-                  onClick={() => onToggleRedirect(id, isRedirect, domainName)}
-                >
-                  <ArrowRightLeft className="h-4 w-4 text-purple-500" />
-                  {isRedirect ? "Disable Redirect" : "Enable Redirect"}
-                </Button>
-              )}
-
-              {/* Delete */}
-              {canDelete && (
+          {/* Activate / Deactivate */}
+          {canActivate && (
+            <Button
+              variant="ghost"
+              className="justify-start gap-2"
+              onClick={() => onToggleActive(id, isActive, domainName)}
+            >
+              {isActive ? (
                 <>
-                  <Separator className="my-1" />
-                  <Button
-                    variant="ghost"
-                    className="justify-start gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
-                    onClick={() => onDelete(id, domainName)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    Delete Domain
-                  </Button>
+                  <PowerOff className="h-4 w-4 text-orange-500" />
+                  Deactivate
+                </>
+              ) : (
+                <>
+                  <Power className="h-4 w-4 text-green-600" />
+                  Activate
                 </>
               )}
+            </Button>
+          )}
+
+          {/* Verify */}
+          {needsVerification && (
+            <Button
+              variant="ghost"
+              className="justify-start gap-2"
+              onClick={() => onVerifyDns(id)}
+            >
+              <ShieldCheck className="h-4 w-4 text-blue-600" />
+              Verify DNS
+            </Button>
+          )}
+
+          {/* Make Primary */}
+          {isActive && (
+            <Button
+              variant="ghost"
+              className="justify-start gap-2"
+              onClick={() => onMakePrimary(id, domainName)}
+            >
+              <Star className="h-4 w-4 text-yellow-500" />
+              Make Primary
+            </Button>
+          )}
+
+          {/* Redirect */}
+          {isActive && (
+            <Button
+              variant="ghost"
+              className="justify-start gap-2"
+              onClick={() => onToggleRedirect(id, isRedirect, domainName)}
+            >
+              <ArrowRightLeft className="h-4 w-4 text-purple-500" />
+              {isRedirect ? "Disable Redirect" : "Enable Redirect"}
+            </Button>
+          )}
+
+          {/* Delete */}
+          {canDelete && (
+            <>
+              <Separator className="my-1" />
+              <Button
+                variant="ghost"
+                className="justify-start gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+                onClick={() => onDelete(id, domainName)}
+              >
+                <Trash2 className="h-4 w-4" />
+                Delete Domain
+              </Button>
+            </>
+          )}
         </TableActionPopover>
       )
     },

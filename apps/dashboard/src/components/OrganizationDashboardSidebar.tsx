@@ -201,7 +201,8 @@ const OrganizationDashboardSidebar = ({
   const router = useRouter()
   const { openPortal: openPaddlePortal } = usePaddlePortal(orgId)
   const { openPortal: openPolarPortal } = usePolarPortal(orgId)
-  const openPortal = plan.provider === "polar" ? openPolarPortal : openPaddlePortal
+  const openPortal =
+    plan.provider === "polar" ? openPolarPortal : openPaddlePortal
   const activateMutation = useAppMutation(
     (values: z.infer<typeof licenseSchema>) =>
       activateLicense(orgId!, values.licenseKey),

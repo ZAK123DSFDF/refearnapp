@@ -12,11 +12,14 @@ const formatCurrency = (value: any, currency: string = "USD") => {
   }).format(amount)
 }
 
-const INTERACTIVE_CLASS = "p-0 h-auto font-medium text-slate-900 underline decoration-dashed decoration-slate-300 underline-offset-4 cursor-help hover:text-slate-600 transition-colors text-left"
+const INTERACTIVE_CLASS =
+  "p-0 h-auto font-medium text-slate-900 underline decoration-dashed decoration-slate-300 underline-offset-4 cursor-help hover:text-slate-600 transition-colors text-left"
 
 // 📦 Common columns shared between affiliate & payout tables
-export const getCommonAffiliateColumns = (onEmailClick?: (id: string) => void) => ({
-  email: ({
+export const getCommonAffiliateColumns = (
+  onEmailClick?: (id: string) => void
+) => ({
+  email: {
     accessorKey: "email",
     header: "Email",
     cell: ({ row }: any) => {
@@ -33,7 +36,7 @@ export const getCommonAffiliateColumns = (onEmailClick?: (id: string) => void) =
       }
       return <div className="lowercase text-sm">{email}</div>
     },
-  } as any),
+  } as any,
   links: {
     id: "links",
     header: "Links",
@@ -92,7 +95,7 @@ export const getCommonAffiliateColumns = (onEmailClick?: (id: string) => void) =
       )
     },
   },
-});
+})
 
 // 🚀 Instance for standard use (like Payout table) to prevent import errors
-export const commonAffiliateColumns = getCommonAffiliateColumns();
+export const commonAffiliateColumns = getCommonAffiliateColumns()

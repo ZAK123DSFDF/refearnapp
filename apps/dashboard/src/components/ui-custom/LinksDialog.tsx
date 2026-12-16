@@ -53,14 +53,14 @@ export function LinksDialog({
         <div className="space-y-3">
           {filteredLinks.length > 0 ? (
             filteredLinks.map((link, index) => (
-              <div 
+              <div
                 key={index}
                 className="flex items-center gap-3 p-3 bg-slate-50 border border-slate-100 rounded-xl group hover:border-slate-200 transition-all"
               >
                 <div className="h-9 w-9 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-400 group-hover:text-indigo-600 group-hover:border-indigo-100 transition-colors shrink-0">
                   <LinkIcon className="w-4 h-4" />
                 </div>
-                
+
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-slate-900 truncate pr-2">
                     {link}
@@ -80,7 +80,7 @@ export function LinksDialog({
                       <Copy className="w-3.5 h-3.5" />
                     )}
                   </Button>
-                  
+
                   <a
                     href={link!}
                     target="_blank"
@@ -95,7 +95,9 @@ export function LinksDialog({
             ))
           ) : (
             <div className="text-center py-8 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-              <p className="text-sm text-slate-500 italic">No links created yet.</p>
+              <p className="text-sm text-slate-500 italic">
+                No links created yet.
+              </p>
             </div>
           )}
         </div>

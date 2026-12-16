@@ -41,9 +41,7 @@ export const GET = handleRoute("Google OAuth Callback", async (req) => {
   const rememberMe = !!state.rememberMe
   const appsumoKeyFromState = state.appsumoKey as string | undefined
   const type = (state.type || "organization") as
-    | "organization"
-    | "affiliate"
-    | "team"
+    "organization" | "affiliate" | "team"
   const orgIdFromState = state.orgId as string | undefined
 
   if (!code)

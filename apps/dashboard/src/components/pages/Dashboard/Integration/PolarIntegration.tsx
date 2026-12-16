@@ -146,7 +146,9 @@ export default function PolarIntegration({ orgId }: { orgId: string }) {
         {/* CONNECT */}
         <TabsContent value="connect">
           <Card className="p-6 space-y-5">
-            <h4 className="text-lg font-semibold">Connect Your Polar Account</h4>
+            <h4 className="text-lg font-semibold">
+              Connect Your Polar Account
+            </h4>
 
             {data?.connected ? (
               <div className="space-y-3">
@@ -162,7 +164,10 @@ export default function PolarIntegration({ orgId }: { orgId: string }) {
                 )}
 
                 {data.tokenValid === false && (
-                  <InfoCard title="Access token no longer works" variant="warning">
+                  <InfoCard
+                    title="Access token no longer works"
+                    variant="warning"
+                  >
                     The saved token was revoked or has expired. Disconnect and
                     connect again with a new token.
                   </InfoCard>
@@ -199,8 +204,8 @@ export default function PolarIntegration({ orgId }: { orgId: string }) {
                 </ol>
                 <p className="text-sm text-muted-foreground">
                   We use the token to read your orders, subscriptions and
-                  discounts, and to create a webhook endpoint automatically.
-                  The token is stored encrypted. You don&apos;t need to set up
+                  discounts, and to create a webhook endpoint automatically. The
+                  token is stored encrypted. You don&apos;t need to set up
                   anything else in Polar.
                 </p>
               </>
