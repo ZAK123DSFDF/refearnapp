@@ -25,8 +25,11 @@ export const SignupServer = async ({
   email,
   password,
   transactionId,
-  polarCheckoutId
-}: CreateUserPayload & { transactionId?: string; polarCheckoutId?: string }): Promise<MutationData> => {
+  polarCheckoutId,
+}: CreateUserPayload & {
+  transactionId?: string
+  polarCheckoutId?: string
+}): Promise<MutationData> => {
   return handleAction("Signup Server", async () => {
     await restrictSelfHostedSignup(false)
     if (!email || !password || !name) {

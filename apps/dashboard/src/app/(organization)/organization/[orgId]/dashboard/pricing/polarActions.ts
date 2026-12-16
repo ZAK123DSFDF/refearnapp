@@ -18,17 +18,25 @@ const polar = createPolar({
 
 type Input =
   | { type: "PURCHASE"; plan: "PRO" | "ULTIMATE" }
-  | { type: "SUBSCRIPTION"; plan: "PRO" | "ULTIMATE"; cycle: "MONTHLY" | "YEARLY" }
+  | {
+      type: "SUBSCRIPTION"
+      plan: "PRO" | "ULTIMATE"
+      cycle: "MONTHLY" | "YEARLY"
+    }
 
 export async function createPolarCheckoutAction(input: Input) {
   return handleAction("createPolarCheckoutAction", async () => {
     const token = await getOrganizationToken()
     const decoded = decodeOrgFromCustomData({ organizationToken: token })
-    if (!decoded) throw new AppError({ status: 401, toast: "Please sign in again" })
+    if (!decoded)
+      throw new AppError({ status: 401, toast: "Please sign in again" })
 
     // Server decides the provider; the client can't pick one
     if ((await resolveBillingProvider(decoded.id)) !== "polar") {
-      throw new AppError({ status: 403, toast: "Billing for this account is handled by Paddle" })
+      throw new AppError({
+        status: 403,
+        toast: "Billing for this account is handled by Paddle",
+      })
     }
 
     let productId: string | undefined
@@ -45,9 +53,11 @@ export async function createPolarCheckoutAction(input: Input) {
         ? polarConfig.productIds.PURCHASE.ULTIMATE_UPGRADE_FROM_PRO
         : polarConfig.productIds.PURCHASE[input.plan]
     }
-    if (!productId) throw new AppError({ status: 400, toast: "Product not configured" })
+    if (!productId)
+      throw new AppError({ status: 400, toast: "Product not configured" })
 
-    const origin = (await headers()).get("origin") ?? process.env.NEXT_PUBLIC_APP_URL!
+    const origin =
+      (await headers()).get("origin") ?? process.env.NEXT_PUBLIC_APP_URL!
 
     const checkout = await polar.checkouts.create({
       products: [productId],

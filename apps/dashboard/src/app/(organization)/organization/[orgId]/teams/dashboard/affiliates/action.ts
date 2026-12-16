@@ -34,7 +34,11 @@ export const broadcastTeamAffiliateUpdate = async (
   })
 }
 
-export const updateTeamAffiliateStatusAction = async (data: { orgId: string; affiliateId: string; status: AffiliateStatus }) => {
+export const updateTeamAffiliateStatusAction = async (data: {
+  orgId: string
+  affiliateId: string
+  status: AffiliateStatus
+}) => {
   return handleAction("updateTeamAffiliateStatusAction", async () => {
     await getTeamAuthAction(data.orgId)
     await updateAffiliateStatusService(data)

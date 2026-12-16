@@ -42,7 +42,13 @@ export async function updateSubscriptionAction({
     if (!sub || sub.plan === "FREE")
       throw new AppError({ status: 404, toast: "Subscription not found" })
 
-    const args = { subscriptionId: sub.id, targetPlan, targetCycle, mode, modeType }
+    const args = {
+      subscriptionId: sub.id,
+      targetPlan,
+      targetCycle,
+      mode,
+      modeType,
+    }
     if ((sub.provider ?? "paddle") === "polar") {
       await updatePolarPlan(args)
     } else {
