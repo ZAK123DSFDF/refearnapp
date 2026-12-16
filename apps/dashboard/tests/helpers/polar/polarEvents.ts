@@ -16,7 +16,8 @@ const rid = (p: string) => `${p}_${randomUUID().replace(/-/g, "").slice(0, 12)}`
 const TAX_RATE = 0.08 // the fixtures put 8% tax on top of the net amount, to prove it never reaches the commission
 
 /** Polar sends 6 fractional digits (…:00.000000Z). JS's toISOString() gives 3, so tests that pass it get converted. */
-const toMicro = (v: unknown) => (typeof v === "string" && /\.\d{3}Z$/.test(v) ? v.replace("Z", "000Z") : v)
+const toMicro = (v: unknown) =>
+  typeof v === "string" && /\.\d{3}Z$/.test(v) ? v.replace("Z", "000Z") : v
 const microFields = (o: Obj, keys: string[]) => {
   for (const k of keys) if (k in o) o[k] = toMicro(o[k])
   return o
@@ -27,27 +28,51 @@ export function buildOrder(overrides: Obj = {}) {
   const order: Obj = fixtureData("order.paid.one-time")
   const now = microNow()
   const customerId = randomUUID()
-  Object.assign(order, { id: randomUUID(), checkout_id: randomUUID(), customer_id: customerId, created_at: now, modified_at: now })
+  Object.assign(order, {
+    id: randomUUID(),
+    checkout_id: randomUUID(),
+    customer_id: customerId,
+    created_at: now,
+    modified_at: now,
+  })
   order.customer.id = customerId
 
   // giving a subscription_id turns it into a subscription order (unless the test supplies the object itself)
-  if (typeof overrides.subscription_id === "string" && !has(overrides, "subscription")) {
+  if (
+    typeof overrides.subscription_id === "string" &&
+    !has(overrides, "subscription")
+  ) {
     const fx = fixtureData("order.paid.subscription-create")
-    order.subscription = { ...fx.subscription, id: overrides.subscription_id, customer_id: customerId, metadata: {} }
+    order.subscription = {
+      ...fx.subscription,
+      id: overrides.subscription_id,
+      customer_id: customerId,
+      metadata: {},
+    }
     order.product = fx.product
     order.product_id = fx.product_id
     order.billing_reason = "subscription_create"
   }
   // giving a discount_id attaches a discount object with the same id
-  if (typeof overrides.discount_id === "string" && !has(overrides, "discount")) {
-    order.discount = { ...fixtureData("order.paid.discount").discount, id: overrides.discount_id }
+  if (
+    typeof overrides.discount_id === "string" &&
+    !has(overrides, "discount")
+  ) {
+    order.discount = {
+      ...fixtureData("order.paid.discount").discount,
+      id: overrides.discount_id,
+    }
   }
 
   Object.assign(order, overrides)
   microFields(order, ["created_at", "modified_at"])
 
   // a test that only sets net_amount still gets coherent money fields
-  const moneyOverridden = ["subtotal_amount", "tax_amount", "total_amount"].some((k) => has(overrides, k))
+  const moneyOverridden = [
+    "subtotal_amount",
+    "tax_amount",
+    "total_amount",
+  ].some((k) => has(overrides, k))
   if (typeof overrides.net_amount === "number" && !moneyOverridden) {
     const net = overrides.net_amount
     const tax = Math.round(net * TAX_RATE)
@@ -58,7 +83,11 @@ export function buildOrder(overrides: Obj = {}) {
       refundable_amount: net - (order.refunded_amount ?? 0),
       refundable_tax_amount: tax,
     })
-    if (order.items?.[0]) Object.assign(order.items[0], { amount: order.subtotal_amount, tax_amount: tax })
+    if (order.items?.[0])
+      Object.assign(order.items[0], {
+        amount: order.subtotal_amount,
+        tax_amount: tax,
+      })
   }
   return order
 }
@@ -69,8 +98,15 @@ export function buildSubscription(overrides: Obj = {}) {
   const now = microNow()
   const customerId = randomUUID()
   Object.assign(sub, {
-    id: randomUUID(), checkout_id: randomUUID(), customer_id: customerId, created_at: now, modified_at: now,
-    status: "active", trial_start: null, trial_end: null, started_at: now,
+    id: randomUUID(),
+    checkout_id: randomUUID(),
+    customer_id: customerId,
+    created_at: now,
+    modified_at: now,
+    status: "active",
+    trial_start: null,
+    trial_end: null,
+    started_at: now,
   })
   sub.customer.id = customerId
 
@@ -79,11 +115,25 @@ export function buildSubscription(overrides: Obj = {}) {
     sub.trial_start = now
     sub.started_at = null
   }
-  if (typeof overrides.discount_id === "string" && !has(overrides, "discount")) {
-    sub.discount = { ...fixtureData("order.paid.discount").discount, id: overrides.discount_id }
+  if (
+    typeof overrides.discount_id === "string" &&
+    !has(overrides, "discount")
+  ) {
+    sub.discount = {
+      ...fixtureData("order.paid.discount").discount,
+      id: overrides.discount_id,
+    }
   }
   Object.assign(sub, overrides)
-  return microFields(sub, ["created_at", "modified_at", "trial_start", "trial_end", "started_at", "ends_at", "ended_at"])
+  return microFields(sub, [
+    "created_at",
+    "modified_at",
+    "trial_start",
+    "trial_end",
+    "started_at",
+    "ends_at",
+    "ended_at",
+  ])
 }
 
 /** A Polar Discount (webhook payload). Starts from "discount.created.percentage": 10% off, once. */
@@ -105,7 +155,8 @@ export const polarEvent = <T>(type: string, data: T) => ({
 export const orderPaid = <T>(o: T) => polarEvent("order.paid", o)
 export const orderCreated = <T>(o: T) => polarEvent("order.created", o)
 export const orderRefunded = <T>(o: T) => polarEvent("order.refunded", o)
-export const subscriptionCreated = <T>(s: T) => polarEvent("subscription.created", s)
+export const subscriptionCreated = <T>(s: T) =>
+  polarEvent("subscription.created", s)
 export const discountCreated = <T>(d: T) => polarEvent("discount.created", d)
 export const discountUpdated = <T>(d: T) => polarEvent("discount.updated", d)
 export const discountDeleted = <T>(d: T) => polarEvent("discount.deleted", d)
@@ -126,7 +177,12 @@ export function freshEvent(name: string, dataOverrides: Obj = {}) {
 
   if (ev.type.startsWith("order.")) {
     const customerId = randomUUID()
-    Object.assign(d, { id: randomUUID(), checkout_id: randomUUID(), customer_id: customerId, created_at: now })
+    Object.assign(d, {
+      id: randomUUID(),
+      checkout_id: randomUUID(),
+      customer_id: customerId,
+      created_at: now,
+    })
     d.customer.id = customerId
     if (d.subscription) {
       d.subscription_id = d.subscription.id = randomUUID()
@@ -135,7 +191,12 @@ export function freshEvent(name: string, dataOverrides: Obj = {}) {
     if (d.discount) d.discount_id = d.discount.id = randomUUID()
   } else if (ev.type.startsWith("subscription.")) {
     const customerId = randomUUID()
-    Object.assign(d, { id: randomUUID(), checkout_id: randomUUID(), customer_id: customerId, created_at: now })
+    Object.assign(d, {
+      id: randomUUID(),
+      checkout_id: randomUUID(),
+      customer_id: customerId,
+      created_at: now,
+    })
     d.customer.id = customerId
     if (d.trial_end) {
       // keep a trial in the future no matter when the fixture was written

@@ -11,6 +11,7 @@ BUNDLE_NAME=""
 GLOBAL_IMPORTS=""
 AUTO_CONFIRM=false
 POS_ARGS=()
+RAW_ARGS="$*"
 
 # Trim leading/trailing whitespace without spawning subshells
 trim() {
@@ -127,23 +128,11 @@ else
   SPECS=("${POS_ARGS[@]}")
 fi
 
-# Default bundle name if not explicitly provided
-if [ -z "$BUNDLE_NAME" ]; then
-  if [ ${#SPECS[@]} -eq 1 ]; then
-    FIRST_FILE="${SPECS[0]}"
-    if [[ "$FIRST_FILE" =~ ^(.+):[0-9]+(-[0-9]+)?$ ]]; then
-      FIRST_FILE="${BASH_REMATCH[1]}"
-    fi
-    BUNDLE_NAME=$(basename "$FIRST_FILE")
-    BUNDLE_NAME="${BUNDLE_NAME%.repomix.sh}"
-    BUNDLE_NAME="${BUNDLE_NAME%.sh}"
-  else
-    BUNDLE_NAME="merged"
-  fi
-fi
-
-# Read and merge all file/line specs into STREAM
+# Read and merge all file/line specs into STREAM, and track exact resolved sources
 STREAM=""
+RESOLVED_SOURCES=()
+UNIQUE_BASES=()
+
 for spec in "${SPECS[@]}"; do
   START=""
   END=""
@@ -170,14 +159,43 @@ for spec in "${SPECS[@]}"; do
       exit 1
     fi
     CHUNK=$(tr -d '\r' < "$FILE" | sed -n "${START},${END}p")
+    if [ "$START" = "$END" ]; then
+      RESOLVED_SOURCES+=("${FILE}:${START}")
+    else
+      RESOLVED_SOURCES+=("${FILE}:${START}-${END}")
+    fi
   else
     CHUNK=$(tr -d '\r' < "$FILE")
+    RESOLVED_SOURCES+=("$FILE")
   fi
+
+  BASE_STEM=$(basename "$FILE")
+  BASE_STEM="${BASE_STEM%.repomix.sh}"
+  BASE_STEM="${BASE_STEM%.sh}"
+  seen_base=false
+  for b in "${UNIQUE_BASES[@]}"; do
+    [ "$b" = "$BASE_STEM" ] && seen_base=true && break
+  done
+  [ "$seen_base" = false ] && UNIQUE_BASES+=("$BASE_STEM")
 
   if [ -n "$CHUNK" ]; then
     STREAM+="$CHUNK"$'\n'
   fi
 done
+
+# Smart default bundle name if -o/--out (or single bundle-name arg) wasn't provided
+if [ -z "$BUNDLE_NAME" ]; then
+  if [ ${#UNIQUE_BASES[@]} -eq 1 ]; then
+    BUNDLE_NAME="${UNIQUE_BASES[0]}"
+  elif [ ${#UNIQUE_BASES[@]} -le 3 ]; then
+    BUNDLE_NAME=$(IFS='+'; printf "%s" "${UNIQUE_BASES[*]}")
+  else
+    BUNDLE_NAME="merged"
+  fi
+fi
+
+RESOLVED_SPECS_DESC=$(printf ", %s" "${RESOLVED_SOURCES[@]}")
+RESOLVED_SPECS_DESC="${RESOLVED_SPECS_DESC:2}"
 
 OUTPUT_FILE="bundles/${BUNDLE_NAME}.xml"
 EXPANDED_ENTRIES=()
@@ -367,6 +385,50 @@ normalize_paths() {
     }'
 }
 
+finalize_bundle_metadata() {
+  local out_file="$1"
+  local file_count="$2"
+  local tmp_file="${out_file}.tmp"
+  local now
+  now=$(date +"%Y-%m-%d %H:%M:%S")
+  local imports_mode="off"
+  if [ "$HAS_IMPORTS" = true ]; then
+    imports_mode="${GLOBAL_IMPORTS:-per-line}"
+  fi
+  local cmd_str="pnpm run pack:custom${RAW_ARGS:+ $RAW_ARGS}"
+
+  # 1. Prepend metadata header to the generated XML file
+  {
+    local first_line=""
+    IFS= read -r first_line < "$out_file" || true
+    if [[ "$first_line" == "<?xml"* ]]; then
+      printf "%s\n" "$first_line"
+    fi
+
+    printf "<!--\n"
+    printf "  Generated: %s\n" "$now"
+    printf "  Command:   %s\n" "$cmd_str"
+    printf "  Sources:   %s\n" "$RESOLVED_SPECS_DESC"
+    printf "  Files:     %s\n" "$file_count"
+    printf "  Imports:   %s\n" "$imports_mode"
+    printf "  Tip:       Re-run the Command above to regenerate this bundle.\n"
+    printf "!-->\n"
+
+    if [[ "$first_line" == "<?xml"* ]]; then
+      tail -n +2 "$out_file"
+    else
+      cat "$out_file"
+    fi
+  } > "$tmp_file" && mv "$tmp_file" "$out_file"
+
+  # 2. Append 1-line summary to bundles/history.log
+  printf "%s | %s | %s file(s) | %s | %s\n" \
+    "$now" "$out_file" "$file_count" "$RESOLVED_SPECS_DESC" "$cmd_str" \
+    >> bundles/history.log
+}
+
+FINAL_FILES=()
+
 if [ "$HAS_IMPORTS" = true ]; then
   RAW_RESOLVED=$(printf "%s\n" "${EXPANDED_ENTRIES[@]}" \
     | normalize_paths 1 \
@@ -374,10 +436,9 @@ if [ "$HAS_IMPORTS" = true ]; then
 
   SEED_FILES=()
   IMPORTED_FILES=()
-  ALL_FILES=()
   while IFS=$'\t' read -r kind fpath; do
     [ -z "$fpath" ] && continue
-    ALL_FILES+=("$fpath")
+    FINAL_FILES+=("$fpath")
     if [ "$kind" = "seed" ]; then
       SEED_FILES+=("$fpath")
     else
@@ -397,7 +458,7 @@ if [ "$HAS_IMPORTS" = true ]; then
     echo "# Auto-imported via --imports (0):"
   fi
   echo "-------------------------------------------------------------------"
-  echo "Total: ${#ALL_FILES[@]} file(s) -> $OUTPUT_FILE"
+  echo "Total: ${#FINAL_FILES[@]} file(s) -> $OUTPUT_FILE"
 
   if [ "$AUTO_CONFIRM" = false ]; then
     COPIED=false
@@ -427,9 +488,9 @@ if [ "$HAS_IMPORTS" = true ]; then
           ;;
         [cC]|[cC][oO][pP][yY])
           if [ "$COPIED" = false ]; then
-            ALL_PATHS_TEXT=$(printf "%s\n" "${ALL_FILES[@]}")
+            ALL_PATHS_TEXT=$(printf "%s\n" "${FINAL_FILES[@]}")
             if copy_to_clipboard "$ALL_PATHS_TEXT"; then
-              echo "📋 Copied ${#ALL_FILES[@]} path(s) to clipboard!"
+              echo "📋 Copied ${#FINAL_FILES[@]} path(s) to clipboard!"
               COPIED=true
             fi
           else
@@ -442,25 +503,20 @@ if [ "$HAS_IMPORTS" = true ]; then
       esac
     done
   fi
-
-  # Append timestamp only if output file already exists
-  if [ -f "$OUTPUT_FILE" ]; then
-    TIMESTAMP=$(date +"%Y%m%d-%H%M%S")
-    OUTPUT_FILE="bundles/${BUNDLE_NAME}-${TIMESTAMP}.xml"
-    echo "ℹ️  File existed, saving as $OUTPUT_FILE"
-  fi
-
-  printf "%s\n" "${ALL_FILES[@]}" \
-    | pnpm dlx repomix -c repomix.custom.json -o "$OUTPUT_FILE" --stdin
 else
-  # Append timestamp only if output file already exists
-  if [ -f "$OUTPUT_FILE" ]; then
-    TIMESTAMP=$(date +"%Y%m%d-%H%M%S")
-    OUTPUT_FILE="bundles/${BUNDLE_NAME}-${TIMESTAMP}.xml"
-    echo "ℹ️  File existed, saving as $OUTPUT_FILE"
-  fi
-
-  printf "%s\n" "${EXPANDED_ENTRIES[@]}" \
-    | normalize_paths 0 \
-    | pnpm dlx repomix -c repomix.custom.json -o "$OUTPUT_FILE" --stdin
+  while IFS= read -r fpath; do
+    [ -n "$fpath" ] && FINAL_FILES+=("$fpath")
+  done < <(printf "%s\n" "${EXPANDED_ENTRIES[@]}" | normalize_paths 0)
 fi
+
+# Append timestamp only if output file already exists
+if [ -f "$OUTPUT_FILE" ]; then
+  TIMESTAMP=$(date +"%Y%m%d-%H%M%S")
+  OUTPUT_FILE="bundles/${BUNDLE_NAME}-${TIMESTAMP}.xml"
+  echo "ℹ️  File existed, saving as $OUTPUT_FILE"
+fi
+
+printf "%s\n" "${FINAL_FILES[@]}" \
+  | pnpm dlx repomix -c repomix.custom.json -o "$OUTPUT_FILE" --stdin
+
+finalize_bundle_metadata "$OUTPUT_FILE" "${#FINAL_FILES[@]}"

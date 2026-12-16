@@ -1,18 +1,40 @@
 import { and, eq } from "drizzle-orm"
 import { db } from "@/db/drizzle"
-import { affiliateInvoice, promotionCodes, referrals, subscriptionExpiration,PaymentProvider } from "@/db/schema"
+import {
+  affiliateInvoice,
+  promotionCodes,
+  referrals,
+  subscriptionExpiration,
+  PaymentProvider,
+} from "@/db/schema"
 
-export const invoicesByTx = (transactionId: string, provider: PaymentProvider = "polar") =>
+export const invoicesByTx = (
+  transactionId: string,
+  provider: PaymentProvider = "polar"
+) =>
   db
     .select()
     .from(affiliateInvoice)
-    .where(and(eq(affiliateInvoice.paymentProvider, provider), eq(affiliateInvoice.transactionId, transactionId)))
+    .where(
+      and(
+        eq(affiliateInvoice.paymentProvider, provider),
+        eq(affiliateInvoice.transactionId, transactionId)
+      )
+    )
 
-export const invoicesBySub = (subscriptionId: string, provider: PaymentProvider = "polar") =>
+export const invoicesBySub = (
+  subscriptionId: string,
+  provider: PaymentProvider = "polar"
+) =>
   db
     .select()
     .from(affiliateInvoice)
-    .where(and(eq(affiliateInvoice.paymentProvider, provider), eq(affiliateInvoice.subscriptionId, subscriptionId)))
+    .where(
+      and(
+        eq(affiliateInvoice.paymentProvider, provider),
+        eq(affiliateInvoice.subscriptionId, subscriptionId)
+      )
+    )
     .orderBy(affiliateInvoice.createdAt)
 
 export const referralsByOrg = (orgId: string) =>
@@ -30,18 +52,32 @@ export const promoByExternalId = async (orgId: string, externalId: string) => {
   const [row] = await db
     .select()
     .from(promotionCodes)
-    .where(and(eq(promotionCodes.organizationId, orgId), eq(promotionCodes.externalId, externalId)))
+    .where(
+      and(
+        eq(promotionCodes.organizationId, orgId),
+        eq(promotionCodes.externalId, externalId)
+      )
+    )
   return row ?? null
 }
 
 export const promoById = async (id: string) => {
-  const [row] = await db.select().from(promotionCodes).where(eq(promotionCodes.id, id))
+  const [row] = await db
+    .select()
+    .from(promotionCodes)
+    .where(eq(promotionCodes.id, id))
   return row ?? null
 }
 
-export const expectCloseTo = (actual: Date, expected: Date, toleranceMs = 120_000) => {
+export const expectCloseTo = (
+  actual: Date,
+  expected: Date,
+  toleranceMs = 120_000
+) => {
   const diff = Math.abs(actual.getTime() - expected.getTime())
   if (diff > toleranceMs) {
-    throw new Error(`Expected ${actual.toISOString()} to be within ${toleranceMs}ms of ${expected.toISOString()} (off by ${diff}ms)`)
+    throw new Error(
+      `Expected ${actual.toISOString()} to be within ${toleranceMs}ms of ${expected.toISOString()} (off by ${diff}ms)`
+    )
   }
 }

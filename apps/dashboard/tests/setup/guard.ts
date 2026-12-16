@@ -2,8 +2,13 @@
  * The test run TRUNCATES tables, so refuse to run against anything that
  * doesn't look like a dedicated test database.
  */
-export function assertTestDatabase(url: string | undefined = process.env.DATABASE_URL): string {
-  if (!url) throw new Error("DATABASE_URL is not set. Copy .env.test.example to .env.test.")
+export function assertTestDatabase(
+  url: string | undefined = process.env.DATABASE_URL
+): string {
+  if (!url)
+    throw new Error(
+      "DATABASE_URL is not set. Copy .env.test.example to .env.test."
+    )
 
   let dbName: string
   try {

@@ -7,10 +7,16 @@ import { Webhook } from "standardwebhooks"
  *  - any other secret is the legacy style: key = base64(utf8(secret))
  * Mirrors verifyPolarWebhook(), so it works for both formats.
  */
-export function signPolar(body: string, secret: string, opts: { timestamp?: Date; id?: string } = {}) {
+export function signPolar(
+  body: string,
+  secret: string,
+  opts: { timestamp?: Date; id?: string } = {}
+) {
   const id = opts.id ?? `msg_${crypto.randomUUID()}`
   const ts = opts.timestamp ?? new Date()
-  const key = secret.startsWith("whsec_") ? secret : Buffer.from(secret, "utf8").toString("base64")
+  const key = secret.startsWith("whsec_")
+    ? secret
+    : Buffer.from(secret, "utf8").toString("base64")
   return {
     "content-type": "application/json",
     "webhook-id": id,
@@ -19,5 +25,7 @@ export function signPolar(body: string, secret: string, opts: { timestamp?: Date
   }
 }
 
-export const newStandardSecret = () => "whsec_" + crypto.randomBytes(24).toString("base64")
-export const newLegacySecret = () => "polar_whs_" + crypto.randomBytes(16).toString("hex")
+export const newStandardSecret = () =>
+  "whsec_" + crypto.randomBytes(24).toString("base64")
+export const newLegacySecret = () =>
+  "polar_whs_" + crypto.randomBytes(16).toString("hex")

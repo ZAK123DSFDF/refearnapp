@@ -12,9 +12,14 @@ type Opts = {
 }
 
 /** Calls the real Polar webhook route handler in-process, like Polar's HTTP delivery would. */
-export async function sendPolarEvent(orgId: string, event: unknown, opts: Opts = {}) {
+export async function sendPolarEvent(
+  orgId: string,
+  event: unknown,
+  opts: Opts = {}
+) {
   const body = opts.rawBody ?? JSON.stringify(event)
-  const headers = opts.headers ?? (opts.secret ? signPolar(body, opts.secret) : {})
+  const headers =
+    opts.headers ?? (opts.secret ? signPolar(body, opts.secret) : {})
   const req = new NextRequest(`http://localhost/api/webhooks/polar/${orgId}`, {
     method: "POST",
     body,

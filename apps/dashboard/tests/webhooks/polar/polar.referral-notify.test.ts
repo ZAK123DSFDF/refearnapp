@@ -1,11 +1,16 @@
 import { describe, it, expect, beforeEach, vi } from "vitest"
 import { sendEmail } from "@/lib/sendEmail"
-import { createPolarScenario, createReferral, type Scenario } from "../../helpers/factories"
+import {
+  createPolarScenario,
+  createReferral,
+  type Scenario,
+} from "../../helpers/factories"
 import { buildOrder, orderPaid } from "../../helpers/polar/polarEvents"
 import { sendPolarEvent } from "../../helpers/polar/sendPolar"
 import { invoicesByTx, referralsByOrg } from "../../helpers/queries"
 
-const pay = (s: Scenario, order: Record<string, any>) => sendPolarEvent(s.orgId, orderPaid(order), { secret: s.secret })
+const pay = (s: Scenario, order: Record<string, any>) =>
+  sendPolarEvent(s.orgId, orderPaid(order), { secret: s.secret })
 const emails = () => vi.mocked(sendEmail).mock.calls.map(([m]) => m)
 
 describe("polar referral conversion", () => {
@@ -21,11 +26,21 @@ describe("polar referral conversion", () => {
       affiliateLinkId: s.link.id,
       signupEmail: "buyer@example.com",
     })
-    await pay(s, buildOrder({ net_amount: 10000, metadata: s.affiliateMetadata({ email: "Buyer@Example.com" }) }))
+    await pay(
+      s,
+      buildOrder({
+        net_amount: 10000,
+        metadata: s.affiliateMetadata({ email: "Buyer@Example.com" }),
+      })
+    )
 
     const refs = await referralsByOrg(s.orgId)
     expect(refs).toHaveLength(1)
-    expect(refs[0]).toMatchObject({ id: signup.id, totalRevenue: "100.00", commissionEarned: "50.00" })
+    expect(refs[0]).toMatchObject({
+      id: signup.id,
+      totalRevenue: "100.00",
+      commissionEarned: "50.00",
+    })
     expect(refs[0].convertedAt).not.toBeNull()
   })
 
@@ -41,12 +56,20 @@ describe("polar referral conversion", () => {
 
     const refs = await referralsByOrg(s.orgId)
     expect(refs).toHaveLength(2)
-    expect(refs.filter((r) => r.convertedAt).map((r) => r.affiliateId)).toEqual([s.affiliate.id])
+    expect(refs.filter((r) => r.convertedAt).map((r) => r.affiliateId)).toEqual(
+      [s.affiliate.id]
+    )
   })
 
   it("an already-converted referral is not overwritten by a later purchase", async () => {
-    await pay(s, buildOrder({ net_amount: 10000, metadata: s.affiliateMetadata() }))
-    await pay(s, buildOrder({ net_amount: 4000, metadata: s.affiliateMetadata() })) // same email, new customer order
+    await pay(
+      s,
+      buildOrder({ net_amount: 10000, metadata: s.affiliateMetadata() })
+    )
+    await pay(
+      s,
+      buildOrder({ net_amount: 4000, metadata: s.affiliateMetadata() })
+    ) // same email, new customer order
     const refs = await referralsByOrg(s.orgId)
     expect(refs).toHaveLength(2)
     expect(refs.map((r) => r.totalRevenue).sort()).toEqual(["100.00", "40.00"])
@@ -60,7 +83,10 @@ describe("polar sale notifications", () => {
   })
 
   it("emails the organization owner AND the affiliate about the commission", async () => {
-    await pay(s, buildOrder({ net_amount: 10000, metadata: s.affiliateMetadata() }))
+    await pay(
+      s,
+      buildOrder({ net_amount: 10000, metadata: s.affiliateMetadata() })
+    )
 
     const sent = emails()
     expect(sent.map((m) => m.to)).toEqual([s.owner.email, s.affiliate.email])
@@ -71,7 +97,10 @@ describe("polar sale notifications", () => {
   })
 
   it("no emails when the commission is 0 (the invoice is still recorded)", async () => {
-    const order = buildOrder({ net_amount: 10000, metadata: s.affiliateMetadata({ commissionValue: 0 }) })
+    const order = buildOrder({
+      net_amount: 10000,
+      metadata: s.affiliateMetadata({ commissionValue: 0 }),
+    })
     await pay(s, order)
     expect(emails()).toHaveLength(0)
     expect((await invoicesByTx(order.id))[0].commission).toBe("0.00")
@@ -87,8 +116,14 @@ describe("polar sale notifications", () => {
 
   it("renewals notify again (one pair of emails per paid commission)", async () => {
     const sub = "sub_notify_1"
-    await pay(s, buildOrder({ subscription_id: sub, metadata: s.affiliateMetadata() }))
-    await pay(s, buildOrder({ subscription_id: sub, metadata: s.affiliateMetadata() }))
+    await pay(
+      s,
+      buildOrder({ subscription_id: sub, metadata: s.affiliateMetadata() })
+    )
+    await pay(
+      s,
+      buildOrder({ subscription_id: sub, metadata: s.affiliateMetadata() })
+    )
     expect(emails()).toHaveLength(4)
   })
 })

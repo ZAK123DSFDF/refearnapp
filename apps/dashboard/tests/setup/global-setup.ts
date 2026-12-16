@@ -38,7 +38,11 @@ export default async function setup() {
     execSync("pnpm exec drizzle-kit migrate", {
       cwd: appRoot,
       stdio: "inherit",
-      env: { ...process.env, DATABASE_URL: url, NEXT_PUBLIC_SELF_HOSTED: "false" },
+      env: {
+        ...process.env,
+        DATABASE_URL: url,
+        NEXT_PUBLIC_SELF_HOSTED: "false",
+      },
     })
   }
 
@@ -47,10 +51,14 @@ export default async function setup() {
 
   // 3. Quick-rerun mode only: empty the tables. After a full reset they are already empty.
   if (process.env.SKIP_MIGRATE) {
-    const res: any = await db.execute(sql`SELECT tablename FROM pg_tables WHERE schemaname = 'public'`)
+    const res: any = await db.execute(
+      sql`SELECT tablename FROM pg_tables WHERE schemaname = 'public'`
+    )
     const names = (res.rows ?? res).map((r: any) => `"${r.tablename}"`)
     if (names.length) {
-      await db.execute(sql.raw(`TRUNCATE TABLE ${names.join(", ")} RESTART IDENTITY CASCADE`))
+      await db.execute(
+        sql.raw(`TRUNCATE TABLE ${names.join(", ")} RESTART IDENTITY CASCADE`)
+      )
     }
   }
 

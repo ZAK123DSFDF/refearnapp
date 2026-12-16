@@ -2,7 +2,8 @@
 type Entry = { value: string; expiresAt?: number }
 const store = new Map<string, Entry>()
 
-const alive = (e: Entry | undefined) => !!e && (!e.expiresAt || e.expiresAt > Date.now())
+const alive = (e: Entry | undefined) =>
+  !!e && (!e.expiresAt || e.expiresAt > Date.now())
 
 export const fakeRedis = {
   async set(key: string, value: unknown, opts?: { nx?: boolean; ex?: number }) {

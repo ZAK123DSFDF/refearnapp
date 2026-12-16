@@ -9,7 +9,10 @@ const r = (p: string) => fileURLToPath(new URL(p, import.meta.url))
 config({ path: r("./.env.test"), override: true })
 
 for (const key of ["DATABASE_URL", "ENCRYPTION_KEY"]) {
-  if (!process.env[key]) throw new Error(`${key} is missing. Copy .env.test.example to .env.test and fill it in.`)
+  if (!process.env[key])
+    throw new Error(
+      `${key} is missing. Copy .env.test.example to .env.test and fill it in.`
+    )
 }
 
 export default defineConfig({
@@ -27,14 +30,20 @@ export default defineConfig({
     setupFiles: ["./tests/setup/mocks.ts"],
     // The app logs expected errors via console.error (e.g. rejected signatures); keep test output readable.
     onConsoleLog(log) {
-      if (/Full error object|Skipping commission|Affiliate link not found|No organization found/.test(log)) return false
+      if (
+        /Full error object|Skipping commission|Affiliate link not found|No organization found/.test(
+          log
+        )
+      )
+        return false
     },
     testTimeout: 30_000,
     hookTimeout: 120_000,
     env: {
       DATABASE_URL: process.env.DATABASE_URL!,
       ENCRYPTION_KEY: process.env.ENCRYPTION_KEY!,
-      NEXT_PUBLIC_BASE_URL: process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000",
+      NEXT_PUBLIC_BASE_URL:
+        process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000",
     },
   },
 })

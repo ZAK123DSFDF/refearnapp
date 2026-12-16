@@ -3,17 +3,35 @@ import { sendEmail } from "@/lib/sendEmail"
 import { eq } from "drizzle-orm"
 import { db } from "@/db/drizzle"
 import { affiliateInvoice } from "@/db/schema"
-import { createPolarScenario, createPromo, newId, setSubscriptionExpiration, type Scenario } from "../../helpers/factories"
-import { buildOrder, daysFromNow, orderCreated, orderPaid, orderRefunded } from "../../helpers/polar/polarEvents"
+import {
+  createPolarScenario,
+  createPromo,
+  newId,
+  setSubscriptionExpiration,
+  type Scenario,
+} from "../../helpers/factories"
+import {
+  buildOrder,
+  daysFromNow,
+  orderCreated,
+  orderPaid,
+  orderRefunded,
+} from "../../helpers/polar/polarEvents"
 import { sendPolarEvent } from "../../helpers/polar/sendPolar"
-import { invoicesByTx, invoicesBySub, referralsByOrg } from "../../helpers/queries"
+import {
+  invoicesByTx,
+  invoicesBySub,
+  referralsByOrg,
+} from "../../helpers/queries"
 
-const send = (s: Scenario, event: unknown) => sendPolarEvent(s.orgId, event, { secret: s.secret })
+const send = (s: Scenario, event: unknown) =>
+  sendPolarEvent(s.orgId, event, { secret: s.secret })
 
 describe("polar order.refunded", () => {
   let s: Scenario
   let order: ReturnType<typeof buildOrder> // $100 order, 50% → $50.00 commission
-  const refund = (refundedCents: number) => send(s, orderRefunded({ ...order, refunded_amount: refundedCents }))
+  const refund = (refundedCents: number) =>
+    send(s, orderRefunded({ ...order, refunded_amount: refundedCents }))
 
   beforeEach(async () => {
     s = await createPolarScenario()
@@ -31,7 +49,11 @@ describe("polar order.refunded", () => {
   it("partial refund (25%): commission scales down, invoice is NOT marked refunded", async () => {
     await refund(2500)
     const [inv] = await invoicesByTx(order.id)
-    expect(inv).toMatchObject({ commission: "37.50", unpaidAmount: "37.50", refundedAt: null })
+    expect(inv).toMatchObject({
+      commission: "37.50",
+      unpaidAmount: "37.50",
+      refundedAt: null,
+    })
   })
 
   it("several partial refunds are cumulative and always computed from the ORIGINAL commission", async () => {
@@ -48,15 +70,28 @@ describe("polar order.refunded", () => {
   })
 
   it("unpaid amount = new commission − what was already paid out", async () => {
-    await db.update(affiliateInvoice).set({ paidAmount: "10.00" }).where(eq(affiliateInvoice.transactionId, order.id))
+    await db
+      .update(affiliateInvoice)
+      .set({ paidAmount: "10.00" })
+      .where(eq(affiliateInvoice.transactionId, order.id))
     await refund(5000) // commission 25.00, already paid 10.00
-    expect((await invoicesByTx(order.id))[0]).toMatchObject({ commission: "25.00", paidAmount: "10.00", unpaidAmount: "15.00" })
+    expect((await invoicesByTx(order.id))[0]).toMatchObject({
+      commission: "25.00",
+      paidAmount: "10.00",
+      unpaidAmount: "15.00",
+    })
   })
 
   it("unpaid amount never goes negative when more was paid than the new commission", async () => {
-    await db.update(affiliateInvoice).set({ paidAmount: "40.00" }).where(eq(affiliateInvoice.transactionId, order.id))
+    await db
+      .update(affiliateInvoice)
+      .set({ paidAmount: "40.00" })
+      .where(eq(affiliateInvoice.transactionId, order.id))
     await refund(5000) // new commission 25.00 < 40.00 paid
-    expect((await invoicesByTx(order.id))[0]).toMatchObject({ commission: "25.00", unpaidAmount: "0.00" })
+    expect((await invoicesByTx(order.id))[0]).toMatchObject({
+      commission: "25.00",
+      unpaidAmount: "0.00",
+    })
   })
 
   it("refund of an order we never recorded is a harmless no-op", async () => {
@@ -68,7 +103,10 @@ describe("polar order.refunded", () => {
 
   it("refunded_amount 0 changes nothing", async () => {
     await refund(0)
-    expect((await invoicesByTx(order.id))[0]).toMatchObject({ commission: "50.00", refundedAt: null })
+    expect((await invoicesByTx(order.id))[0]).toMatchObject({
+      commission: "50.00",
+      refundedAt: null,
+    })
   })
 
   it("refund does not create a second invoice or touch the referral", async () => {
@@ -78,8 +116,15 @@ describe("polar order.refunded", () => {
   })
 
   it("promo-attributed order: refund uses the promo's commission (20% → 10% of the order)", async () => {
-    await createPromo(s.orgId, { externalId: "disc_refund", affiliateId: s.affiliate.id, commissionValue: "20.00" })
-    const promoOrder = buildOrder({ net_amount: 10000, discount_id: "disc_refund" })
+    await createPromo(s.orgId, {
+      externalId: "disc_refund",
+      affiliateId: s.affiliate.id,
+      commissionValue: "20.00",
+    })
+    const promoOrder = buildOrder({
+      net_amount: 10000,
+      discount_id: "disc_refund",
+    })
     await send(s, orderPaid(promoOrder))
     expect((await invoicesByTx(promoOrder.id))[0].commission).toBe("20.00")
 
@@ -107,20 +152,37 @@ describe("polar downgrade credits (negative orders)", () => {
     s = await createPolarScenario()
     subId = newId("sub")
     // the original sale, so the subscription exists with a commission window
-    await send(s, orderPaid(buildOrder({ subscription_id: subId, net_amount: 10000, metadata: s.affiliateMetadata() })))
+    await send(
+      s,
+      orderPaid(
+        buildOrder({
+          subscription_id: subId,
+          net_amount: 10000,
+          metadata: s.affiliateMetadata(),
+        })
+      )
+    )
   })
 
   it("settled credit on order.created → negative invoice and negative commission (percentage plan)", async () => {
     const c = credit()
     await send(s, orderCreated(c))
     const [inv] = await invoicesByTx(c.id)
-    expect(inv).toMatchObject({ amount: "-20.00", commission: "-10.00", reason: "subscription_update", subscriptionId: subId })
+    expect(inv).toMatchObject({
+      amount: "-20.00",
+      commission: "-10.00",
+      reason: "subscription_update",
+      subscriptionId: subId,
+    })
   })
 
   it("the same credit on order.paid is recorded too (negative net)", async () => {
     const c = credit()
     await send(s, orderPaid(c))
-    expect((await invoicesByTx(c.id))[0]).toMatchObject({ amount: "-20.00", commission: "-10.00" })
+    expect((await invoicesByTx(c.id))[0]).toMatchObject({
+      amount: "-20.00",
+      commission: "-10.00",
+    })
   })
 
   it("order.created followed by order.paid for the same credit → exactly one row", async () => {
@@ -137,9 +199,17 @@ describe("polar downgrade credits (negative orders)", () => {
   })
 
   it("flat-fee affiliates get a 0 commission on credits", async () => {
-    const c = credit({ metadata: s.affiliateMetadata({ commissionType: "fixed", commissionValue: 10 }) })
+    const c = credit({
+      metadata: s.affiliateMetadata({
+        commissionType: "fixed",
+        commissionValue: 10,
+      }),
+    })
     await send(s, orderCreated(c))
-    expect((await invoicesByTx(c.id))[0]).toMatchObject({ amount: "-20.00", commission: "0.00" })
+    expect((await invoicesByTx(c.id))[0]).toMatchObject({
+      amount: "-20.00",
+      commission: "0.00",
+    })
   })
 
   it("credits don't add a referral or send commission emails", async () => {
@@ -157,7 +227,11 @@ describe("polar downgrade credits (negative orders)", () => {
   })
 
   it("a normal positive order.created is ignored (it is recorded on order.paid)", async () => {
-    const o = buildOrder({ net_amount: 5000, subscription_id: subId, metadata: s.affiliateMetadata() })
+    const o = buildOrder({
+      net_amount: 5000,
+      subscription_id: subId,
+      metadata: s.affiliateMetadata(),
+    })
     await send(s, orderCreated(o))
     expect(await invoicesByTx(o.id)).toHaveLength(0)
     await send(s, orderPaid(o))

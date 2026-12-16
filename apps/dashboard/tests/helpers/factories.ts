@@ -19,11 +19,16 @@ import { newStandardSecret, newLegacySecret } from "./polar/sign"
 export const uid = () => randomUUID().replace(/-/g, "").slice(0, 10)
 export const newId = (prefix: string) => `${prefix}_${uid()}`
 
-export async function createTestOrg(overrides: Partial<typeof organization.$inferInsert> = {}) {
+export async function createTestOrg(
+  overrides: Partial<typeof organization.$inferInsert> = {}
+) {
   const suffix = uid()
   const [owner] = await db
     .insert(user)
-    .values({ name: `Owner ${suffix}`, email: `owner-${suffix}@test.example.com` })
+    .values({
+      name: `Owner ${suffix}`,
+      email: `owner-${suffix}@test.example.com`,
+    })
     .returning()
 
   const [org] = await db
@@ -61,7 +66,10 @@ export async function createAffiliate(orgId: string) {
 }
 
 export async function createLink(orgId: string, affiliateId: string) {
-  const [link] = await db.insert(affiliateLink).values({ organizationId: orgId, affiliateId }).returning()
+  const [link] = await db
+    .insert(affiliateLink)
+    .values({ organizationId: orgId, affiliateId })
+    .returning()
   return link
 }
 
@@ -128,8 +136,13 @@ export async function createReferral(o: {
   return ref
 }
 
-export async function setSubscriptionExpiration(subscriptionId: string, expirationDate: Date) {
-  await db.insert(subscriptionExpiration).values({ subscriptionId, expirationDate })
+export async function setSubscriptionExpiration(
+  subscriptionId: string,
+  expirationDate: Date
+) {
+  await db
+    .insert(subscriptionExpiration)
+    .values({ subscriptionId, expirationDate })
 }
 
 export type Scenario = Awaited<ReturnType<typeof createPolarScenario>>
@@ -149,7 +162,8 @@ export async function createPolarScenario(
   const { org, owner } = await createTestOrg(opts.org)
   const affiliateRow = await createAffiliate(org.id)
   const link = await createLink(org.id, affiliateRow.id)
-  const secret = opts.secretStyle === "legacy" ? newLegacySecret() : newStandardSecret()
+  const secret =
+    opts.secretStyle === "legacy" ? newLegacySecret() : newStandardSecret()
   if (opts.withPolarAccount !== false) await createPolarAccount(org.id, secret)
 
   const affiliateMetadata = (overrides: Record<string, unknown> = {}) => ({
@@ -162,5 +176,13 @@ export async function createPolarScenario(
     }),
   })
 
-  return { orgId: org.id, org, owner, affiliate: affiliateRow, link, secret, affiliateMetadata }
+  return {
+    orgId: org.id,
+    org,
+    owner,
+    affiliate: affiliateRow,
+    link,
+    secret,
+    affiliateMetadata,
+  }
 }
