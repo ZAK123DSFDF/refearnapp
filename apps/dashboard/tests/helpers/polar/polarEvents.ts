@@ -137,6 +137,11 @@ export function freshEvent(name: string, dataOverrides: Obj = {}) {
     const customerId = randomUUID()
     Object.assign(d, { id: randomUUID(), checkout_id: randomUUID(), customer_id: customerId, created_at: now })
     d.customer.id = customerId
+    if (d.trial_end) {
+      // keep a trial in the future no matter when the fixture was written
+      d.trial_start = now
+      d.trial_end = microNow(daysFromNow(7))
+    }
   } else if (ev.type.startsWith("discount.")) {
     d.id = randomUUID()
   }

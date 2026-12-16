@@ -115,9 +115,7 @@ describe("polar idempotency (Polar retries failed deliveries)", () => {
   // which simultaneous deliveries can all pass → several invoices (and referrals) = commission paid several times.
   // Measured here: 8 parallel deliveries of one order created between 1 and 8 invoices.
   //
-  // `it.fails` keeps the suite green while the bug exists. After you fix it (unique index +
-  // ON CONFLICT DO NOTHING), this test starts "failing" → just change `it.fails` to `it`.
-  it.fails("8 identical deliveries AT THE SAME TIME → still exactly one invoice and one referral", async () => {
+  it("8 identical deliveries AT THE SAME TIME → still exactly one invoice and one referral", async () => {
     for (let round = 0; round < 4; round++) {
       const fresh = await createPolarScenario()
       const order = buildOrder({ metadata: fresh.affiliateMetadata() })

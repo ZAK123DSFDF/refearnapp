@@ -106,11 +106,11 @@ export function orderProblems(o: any, label = "order"): string[] {
   p.push(...discountProblems(o.discount, `${label}.discount`, false))
 
   for (const k of ["subtotal_amount", "discount_amount", "net_amount", "tax_amount", "total_amount", "refunded_amount", "refunded_tax_amount"])
-    if (!isInt(o[k])) p.push(`${label}.${k} must be an integer (cents)`)
+  if (!isInt(o[k])) p.push(`${label}.${k} must be an integer (cents)`)
   if (typeof o.currency !== "string" || o.currency !== o.currency.toLowerCase()) p.push(`${label}.currency must be lower-case, e.g. "usd"`)
   for (const k of ["id", "customer_id"]) if (!isUuid(o[k])) p.push(`${label}.${k} is not a uuid`)
-  for (const k of ["subscription_id", "discount_id"]) if (!isNullOr(o[k], isUuid)) p.push(`${label}.${k} must be a uuid or null`)
-  for (const k of ["created_at", "modified_at"]) if (!isTs(o[k])) p.push(`${label}.${k} is not a Polar timestamp (6 fractional digits)`)
+  for (const k of ["subscription_id", "discount_id"]) if (!isNullOr(o.modified_at, isTs)) p.push(`${label}.modified_at must be a Polar timestamp or null`)
+  for (const k of ["created_at", "modified_at"]) if (!isTs(o.created_at)) p.push(`${label}.created_at is not a Polar timestamp (6 fractional digits)`)
   if (typeof o.metadata !== "object" || o.metadata === null) p.push(`${label}.metadata must be an object`)
 
   // internal consistency

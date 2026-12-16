@@ -4,8 +4,11 @@ shopt -s globstar nullglob
 
 mkdir -p bundles
 
-DEFAULT_FILE="files.repomix.sh"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SPEC_DIR="repomix"
+DEFAULT_FILE="files"
 BUNDLE_NAME=""
+GLOBAL_IMPORTS=""
 POS_ARGS=()
 
 # Trim leading/trailing whitespace without spawning subshells
@@ -30,17 +33,20 @@ normalize_fragment() {
 # Resolve spec file with optional .repomix.sh suffix
 resolve_spec_file() {
   local raw="$1"
-  if [ -f "$raw" ]; then
-    printf "%s" "$raw"
-    return 0
-  elif [ -f "${raw}.repomix.sh" ]; then
-    printf "%s" "${raw}.repomix.sh"
-    return 0
-  fi
+  for candidate in \
+    "$raw" \
+    "${raw}.repomix.sh" \
+    "$SPEC_DIR/$raw" \
+    "$SPEC_DIR/${raw}.repomix.sh"; do
+    if [ -f "$candidate" ]; then
+      printf "%s" "$candidate"
+      return 0
+    fi
+  done
   return 1
 }
 
-# Parse -o / --out flag anywhere in arguments
+# Parse -o / --out and --imports / --import anywhere in arguments
 while [ $# -gt 0 ]; do
   case "$1" in
     -o|--out)
@@ -55,6 +61,18 @@ while [ $# -gt 0 ]; do
       BUNDLE_NAME="${1#*=}"
       if [ -z "$BUNDLE_NAME" ]; then
         echo "❌ Error: --out requires a non-empty bundle name." >&2
+        exit 1
+      fi
+      shift
+      ;;
+    --imports|--import)
+      GLOBAL_IMPORTS="all"
+      shift
+      ;;
+    --imports=*|--import=*)
+      GLOBAL_IMPORTS="${1#*=}"
+      if [[ ! "$GLOBAL_IMPORTS" =~ ^([0-9]+|all)$ ]]; then
+        echo "❌ Error: Invalid --imports value '$GLOBAL_IMPORTS' (expected a number or 'all')." >&2
         exit 1
       fi
       shift
@@ -137,10 +155,14 @@ for spec in "${SPECS[@]}"; do
 done
 
 OUTPUT_FILE="bundles/${BUNDLE_NAME}.xml"
-EXPANDED_FILES=()
+EXPANDED_ENTRIES=()
+HAS_IMPORTS=false
 
 INC_RE='--include[[:space:]]*\(([^)]*)\)'
 EXC_RE='--exclude[[:space:]]*\(([^)]*)\)'
+IMP_PAREN_RE='--imports?[[:space:]]*\(([^)]*)\)'
+IMP_EQ_RE='--imports?=([0-9]+|all)'
+IMP_BARE_RE='(^|[[:space:]])--imports?([[:space:]]|$)'
 
 while IFS= read -r line; do
   # Skip blank/whitespace-only lines and # comments
@@ -156,8 +178,31 @@ while IFS= read -r line; do
     EXC_RAW="${BASH_REMATCH[1]}"
   fi
 
+  # Extract per-line --imports / --import (optional depth)
+  LINE_IMPORTS=""
+  if [[ "$line" =~ $IMP_PAREN_RE ]]; then
+    LINE_IMPORTS=$(trim "${BASH_REMATCH[1]}")
+    [ -z "$LINE_IMPORTS" ] && LINE_IMPORTS="all"
+  elif [[ "$line" =~ $IMP_EQ_RE ]]; then
+    LINE_IMPORTS="${BASH_REMATCH[1]}"
+  elif [[ "$line" =~ $IMP_BARE_RE ]]; then
+    LINE_IMPORTS="all"
+  fi
+
+  if [ -n "$LINE_IMPORTS" ] && [[ ! "$LINE_IMPORTS" =~ ^([0-9]+|all)$ ]]; then
+    echo "❌ Error: Invalid --imports value '$LINE_IMPORTS' on line: $line" >&2
+    exit 1
+  fi
+
+  EFFECTIVE_IMPORTS="${LINE_IMPORTS:-${GLOBAL_IMPORTS:-0}}"
+  [ "$EFFECTIVE_IMPORTS" != "0" ] && HAS_IMPORTS=true
+
   # Strip flags to get the clean base path
-  BASE_PATH=$(printf "%s" "$line" | sed -E 's/[[:space:]]*--(include|exclude)[[:space:]]*\([^)]*\)//g')
+  BASE_PATH=$(printf "%s" "$line" | sed -E \
+    -e 's/[[:space:]]*--(include|exclude)[[:space:]]*\([^)]*\)//g' \
+    -e 's/[[:space:]]*--imports?[[:space:]]*\([^)]*\)//g' \
+    -e 's/[[:space:]]*--imports?=([0-9]+|all)//g' \
+    -e 's/(^|[[:space:]])--imports?([[:space:]]|$)/ /g')
   BASE_PATH=$(normalize_fragment "$BASE_PATH")
 
   # Validate base path exists
@@ -236,14 +281,14 @@ while IFS= read -r line; do
       fi
     done
     if [ "$skip" = false ]; then
-      EXPANDED_FILES+=("$f")
+      EXPANDED_ENTRIES+=("${EFFECTIVE_IMPORTS}"$'\t'"${f}")
     fi
   done
 
 done <<< "$STREAM"
 
 # Ensure we actually have files to pack
-if [ ${#EXPANDED_FILES[@]} -eq 0 ]; then
+if [ ${#EXPANDED_ENTRIES[@]} -eq 0 ]; then
   echo "❌ Error: No files matched your selection." >&2
   exit 1
 fi
@@ -262,40 +307,55 @@ case "$(uname -s 2>/dev/null || true)" in
 esac
 [ "${OS:-}" = "Windows_NT" ] && ICASE=1
 
-# Canonicalize paths (collapse //, resolve . and ..) and deduplicate
-printf "%s\n" "${EXPANDED_FILES[@]}" \
-  | awk -v icase="$ICASE" '
+normalize_paths() {
+  local emit_depth="$1"
+  awk -F'\t' -v icase="$ICASE" -v emit_depth="$emit_depth" '
     {
-      if ($0 ~ /^[[:space:]]*$/) next
-      p = $0
+      if ($2 ~ /^[[:space:]]*$/) next
+      depth = $1
+      p = $2
       gsub(/\\/, "/", p)
       is_abs = (substr(p, 1, 1) == "/")
       n = split(p, parts, "/")
-      depth = 0
+      d = 0
       for (i = 1; i <= n; i++) {
         seg = parts[i]
         if (seg == "" || seg == ".") continue
         if (seg == "..") {
-          if (depth > 0 && stack[depth] != "..") {
-            depth--
+          if (d > 0 && stack[d] != "..") {
+            d--
           } else if (!is_abs) {
-            depth++
-            stack[depth] = ".."
+            d++
+            stack[d] = ".."
           }
         } else {
-          depth++
-          stack[depth] = seg
+          d++
+          stack[d] = seg
         }
       }
       norm = ""
-      for (i = 1; i <= depth; i++) {
+      for (i = 1; i <= d; i++) {
         norm = (i == 1 ? stack[i] : norm "/" stack[i])
       }
       if (is_abs) norm = "/" norm
       if (norm == "") norm = "."
-      key = icase ? tolower(norm) : norm
-      if (!seen[key]++) {
-        print norm
+
+      if (emit_depth) {
+        print depth "\t" norm
+      } else {
+        key = icase ? tolower(norm) : norm
+        if (!seen[key]++) print norm
       }
-    }' \
-  | pnpm dlx repomix -c repomix.custom.json -o "$OUTPUT_FILE" --stdin
+    }'
+}
+
+if [ "$HAS_IMPORTS" = true ]; then
+  printf "%s\n" "${EXPANDED_ENTRIES[@]}" \
+    | normalize_paths 1 \
+    | node "$SCRIPT_DIR/resolve-imports.mjs" \
+    | pnpm dlx repomix -c repomix.custom.json -o "$OUTPUT_FILE" --stdin
+else
+  printf "%s\n" "${EXPANDED_ENTRIES[@]}" \
+    | normalize_paths 0 \
+    | pnpm dlx repomix -c repomix.custom.json -o "$OUTPUT_FILE" --stdin
+fi

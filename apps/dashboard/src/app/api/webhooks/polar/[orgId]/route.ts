@@ -179,7 +179,7 @@ async function handleOrderPaid(orgId: string, order: any) {
         ? "subscription_create"
         : "subscription_update"
 
-  await db.insert(affiliateInvoice).values({
+ const [created] =  await db.insert(affiliateInvoice).values({
     paymentProvider: "polar",
     transactionId: order.id,
     subscriptionId,
@@ -194,7 +194,10 @@ async function handleOrderPaid(orgId: string, order: any) {
     promotionCodeId: attribution.promo?.id ?? null,
     affiliateLinkId: attribution.linkId,
     reason,
-  })
+  }).onConflictDoNothing().returning({ id: affiliateInvoice.id })
+
+   // Another delivery of this order won the race. It handles the referral, promo stats and emails.
+   if (!created) return
 
   // Only the first invoice converts the referral; renewals must not create another row
   if (isFirstInvoice) {
@@ -281,7 +284,7 @@ async function handleOrderCredit(orgId: string, order: any) {
           100
         : 0
 
-    await db.insert(affiliateInvoice).values({
+    const [created] = await db.insert(affiliateInvoice).values({
       paymentProvider: "polar",
       transactionId: order.id,
       subscriptionId,
@@ -296,7 +299,10 @@ async function handleOrderCredit(orgId: string, order: any) {
       promotionCodeId: attribution.promo?.id ?? null,
       affiliateLinkId: attribution.linkId,
       reason: "subscription_update",
-    })
+    }).onConflictDoNothing().returning({ id: affiliateInvoice.id })
+
+
+    if (!created) return
 
     if (attribution.promo) {
       await updatePromoStats(attribution.promo.id, amountUSD)

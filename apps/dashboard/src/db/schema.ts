@@ -25,6 +25,7 @@ import {
 } from "@/util/idGenerators"
 import { AuthCustomization } from "@/customization/Auth/defaultAuthCustomization"
 import { DashboardCustomization } from "@/customization/Dashboard/defaultDashboardCustomization"
+import { sql } from "drizzle-orm"
 // --- 1. CORE AUTH & ACCESS ---
 export const ROLES = ["OWNER", "ADMIN", "TEAM"] as const
 export type Role = (typeof ROLES)[number]
@@ -703,6 +704,9 @@ export const affiliateInvoice = pgTable(
     ),
     index("affiliate_invoice_transaction_id_idx").on(table.transactionId),
     index("affiliate_invoice_created_at_idx").on(table.createdAt),
+    uniqueIndex("affiliate_invoice_polar_transaction_uidx")
+          .on(table.transactionId)
+          .where(sql`${table.paymentProvider} = 'polar'`),
   ]
 )
 export const promotionCodes = pgTable(
