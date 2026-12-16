@@ -37,6 +37,21 @@ export const invoicesBySub = (
     )
     .orderBy(affiliateInvoice.createdAt)
 
+export const invoicesByCustomer = (
+  customerId: string,
+  provider: PaymentProvider = "stripe"
+) =>
+  db
+    .select()
+    .from(affiliateInvoice)
+    .where(
+      and(
+        eq(affiliateInvoice.paymentProvider, provider),
+        eq(affiliateInvoice.customerId, customerId)
+      )
+    )
+    .orderBy(affiliateInvoice.createdAt)
+
 export const referralsByOrg = (orgId: string) =>
   db.select().from(referrals).where(eq(referrals.organizationId, orgId))
 

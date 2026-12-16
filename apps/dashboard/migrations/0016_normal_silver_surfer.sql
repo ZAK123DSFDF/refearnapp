@@ -1,0 +1,1 @@
+ALTER TABLE "affiliate_invoice" ADD COLUMN "original_commission" numeric(10, 2);

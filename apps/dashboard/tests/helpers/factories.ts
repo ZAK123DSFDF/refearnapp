@@ -11,6 +11,7 @@ import {
   subscriptionExpiration,
   DurationUnit,
   ValueType,
+  PaymentProvider,
 } from "@/db/schema"
 import { encrypt } from "@/lib/server/encryption"
 import { newStandardSecret, newLegacySecret } from "./polar/sign"
@@ -95,6 +96,7 @@ export async function createPromo(
     durationValue?: number
     durationUnit?: DurationUnit
     isActive?: boolean
+    provider?: PaymentProvider
   }
 ) {
   const [promo] = await db
@@ -102,7 +104,7 @@ export async function createPromo(
     .values({
       code: o.code ?? `CODE_${uid()}`.toUpperCase(),
       externalId: o.externalId,
-      provider: "polar",
+      provider: o.provider ?? "polar",
       isActive: o.isActive ?? true,
       discountType: "PERCENTAGE",
       discountValue: "10.00",
@@ -186,3 +188,7 @@ export async function createPolarScenario(
     affiliateMetadata,
   }
 }
+
+/** org + affiliate + link, with no payment account (the Stripe route uses env secrets). */
+export const createStripeScenario = () =>
+  createPolarScenario({ withPolarAccount: false })

@@ -695,6 +695,10 @@ export const affiliateInvoice = pgTable(
     suspicionReasons: text("suspicion_reasons").array(),
     holdUntil: timestamp("hold_until"),
     refundedAt: timestamp("refunded_at"),
+    originalCommission: numeric("original_commission", {
+      precision: 10,
+      scale: 2,
+    }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -708,6 +712,9 @@ export const affiliateInvoice = pgTable(
     uniqueIndex("affiliate_invoice_polar_transaction_uidx")
       .on(table.transactionId)
       .where(sql`${table.paymentProvider} = 'polar'`),
+    uniqueIndex("affiliate_invoice_stripe_transaction_uidx")
+      .on(table.transactionId)
+      .where(sql`${table.paymentProvider} = 'stripe'`),
   ]
 )
 export const promotionCodes = pgTable(
@@ -945,5 +952,23 @@ export const organizationAuthCustomization = pgTable(
   },
   (table) => [
     index("organization_auth_customization_created_at_idx").on(table.createdAt),
+  ]
+)
+
+export const processedWebhookEvents = pgTable(
+  "processed_webhook_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    provider: text("provider").$type<PaymentProvider>().notNull(),
+    eventId: text("event_id").notNull(),
+    claimedAt: timestamp("claimed_at").defaultNow().notNull(),
+    completedAt: timestamp("completed_at"),
+  },
+  (table) => [
+    uniqueIndex("processed_webhook_events_provider_event_uidx").on(
+      table.provider,
+      table.eventId
+    ),
+    index("processed_webhook_events_claimed_at_idx").on(table.claimedAt),
   ]
 )
