@@ -4,8 +4,7 @@ import {
 } from "@/lib/types/affiliate/affiliateReferrerStat"
 
 export const dummySourceData: (
-  | AffiliateReferrerStat
-  | OrganizationReferrerStat
+  AffiliateReferrerStat | OrganizationReferrerStat
 )[] = [
   { referrer: "unknown", clicks: 2 },
   { referrer: "google.com", clicks: 5 },

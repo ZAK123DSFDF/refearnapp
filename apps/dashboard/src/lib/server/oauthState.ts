@@ -4,8 +4,6 @@ import { AppError } from "@/lib/exceptions"
 
 const TTL_MS = 10 * 60 * 1000 // link is valid for 10 minutes
 
-
-
 function sign(payload: string) {
   // Reuses INTERNAL_SECRET (already required for the tracking worker),
   // so self-hosted installs need no new env var. OAUTH_STATE_SECRET is an optional override.

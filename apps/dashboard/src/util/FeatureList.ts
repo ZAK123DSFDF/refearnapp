@@ -7,7 +7,11 @@ const COMMON_FEATURES: FeatureList[] = [
   { name: "PayPal mass payout", pro: true, ultimate: true },
   { name: "Custom domain", pro: true, ultimate: true },
   { name: "Affiliate page customization", pro: true, ultimate: true },
-  { name: "Integrate with Stripe, Paddle and Polar", pro: true, ultimate: true },
+  {
+    name: "Integrate with Stripe, Paddle and Polar",
+    pro: true,
+    ultimate: true,
+  },
   { name: "Advanced analytics & reports", pro: true, ultimate: true },
   {
     name: "First-time & last-time cookie attribution customization",

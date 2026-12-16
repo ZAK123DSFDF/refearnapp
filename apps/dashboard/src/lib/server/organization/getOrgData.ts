@@ -55,24 +55,14 @@ export const getOrgData = async (
       referralParam: org.referralParam as "ref" | "via" | "aff",
       cookieLifetimeValue: org.cookieLifetimeValue,
       cookieLifetimeUnit: org.cookieLifetimeUnit as
-        | "day"
-        | "week"
-        | "month"
-        | "year",
+        "day" | "week" | "month" | "year",
       commissionType: org.commissionType as "PERCENTAGE" | "FLAT_FEE",
       commissionValue: String(org.commissionValue ?? "0.00"),
       commissionDurationValue: org.commissionDurationValue,
       commissionDurationUnit: org.commissionDurationUnit as
-        | "day"
-        | "week"
-        | "month"
-        | "year",
+        "day" | "week" | "month" | "year",
       currency: (org.currency ?? "USD") as
-        | "USD"
-        | "EUR"
-        | "GBP"
-        | "CAD"
-        | "AUD",
+        "USD" | "EUR" | "GBP" | "CAD" | "AUD",
       attributionModel: org.attributionModel,
       isPrivate: org.isPrivate,
       showBranding: org.showBranding,

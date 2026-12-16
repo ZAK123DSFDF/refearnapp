@@ -19,7 +19,10 @@ export async function assignPolarPurchase(userId: string, checkoutId: string) {
     }
 
     // Reject refunded orders (the refund webhook may have arrived before this claim)
-    const { items } = await polar.orders.list({ checkout_id: checkoutId, limit: 1 })
+    const { items } = await polar.orders.list({
+      checkout_id: checkoutId,
+      limit: 1,
+    })
     const order = items[0]
     if (!order || !order.paid || order.status === "refunded") {
       console.error("Polar order missing or refunded for checkout", checkoutId)
@@ -31,7 +34,11 @@ export async function assignPolarPurchase(userId: string, checkoutId: string) {
       where: (s, { eq }) => eq(s.userId, userId),
     })
     let isActive = true
-    if (currentSub && currentSub.plan === "ULTIMATE" && product.plan === "PRO") {
+    if (
+      currentSub &&
+      currentSub.plan === "ULTIMATE" &&
+      product.plan === "PRO"
+    ) {
       const isSubActive = currentSub.expiresAt
         ? currentSub.expiresAt.getTime() > Date.now()
         : true
@@ -49,7 +56,9 @@ export async function assignPolarPurchase(userId: string, checkoutId: string) {
       isActive,
     })
 
-    console.log(`💾 Assigned ${product.plan} (Active: ${isActive}) to user ${userId}`)
+    console.log(
+      `💾 Assigned ${product.plan} (Active: ${isActive}) to user ${userId}`
+    )
   } catch (error) {
     console.error("Polar checkout claim error:", error)
   }

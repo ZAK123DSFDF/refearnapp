@@ -19,23 +19,48 @@ export const polarConfig = {
   productIds: {
     SUBSCRIPTION: {
       MONTHLY: {
-        PRO: pick(process.env.POLAR_SUB_PRO_MONTHLY_PRODUCTION, process.env.POLAR_SUB_PRO_MONTHLY_SANDBOX),
-        ULTIMATE: pick(process.env.POLAR_SUB_ULTIMATE_MONTHLY_PRODUCTION, process.env.POLAR_SUB_ULTIMATE_MONTHLY_SANDBOX),
+        PRO: pick(
+          process.env.POLAR_SUB_PRO_MONTHLY_PRODUCTION,
+          process.env.POLAR_SUB_PRO_MONTHLY_SANDBOX
+        ),
+        ULTIMATE: pick(
+          process.env.POLAR_SUB_ULTIMATE_MONTHLY_PRODUCTION,
+          process.env.POLAR_SUB_ULTIMATE_MONTHLY_SANDBOX
+        ),
       },
       YEARLY: {
-        PRO: pick(process.env.POLAR_SUB_PRO_YEARLY_PRODUCTION, process.env.POLAR_SUB_PRO_YEARLY_SANDBOX),
-        ULTIMATE: pick(process.env.POLAR_SUB_ULTIMATE_YEARLY_PRODUCTION, process.env.POLAR_SUB_ULTIMATE_YEARLY_SANDBOX),
+        PRO: pick(
+          process.env.POLAR_SUB_PRO_YEARLY_PRODUCTION,
+          process.env.POLAR_SUB_PRO_YEARLY_SANDBOX
+        ),
+        ULTIMATE: pick(
+          process.env.POLAR_SUB_ULTIMATE_YEARLY_PRODUCTION,
+          process.env.POLAR_SUB_ULTIMATE_YEARLY_SANDBOX
+        ),
       },
     },
     PURCHASE: {
-      PRO: pick(process.env.POLAR_BUY_PRO_PRODUCTION, process.env.POLAR_BUY_PRO_SANDBOX),
-      ULTIMATE: pick(process.env.POLAR_BUY_ULTIMATE_PRODUCTION, process.env.POLAR_BUY_ULTIMATE_SANDBOX),
-      ULTIMATE_UPGRADE_FROM_PRO: pick(process.env.POLAR_BUY_ULTIMATE_UPGRADE_PRODUCTION, process.env.POLAR_BUY_ULTIMATE_UPGRADE_SANDBOX),
+      PRO: pick(
+        process.env.POLAR_BUY_PRO_PRODUCTION,
+        process.env.POLAR_BUY_PRO_SANDBOX
+      ),
+      ULTIMATE: pick(
+        process.env.POLAR_BUY_ULTIMATE_PRODUCTION,
+        process.env.POLAR_BUY_ULTIMATE_SANDBOX
+      ),
+      ULTIMATE_UPGRADE_FROM_PRO: pick(
+        process.env.POLAR_BUY_ULTIMATE_UPGRADE_PRODUCTION,
+        process.env.POLAR_BUY_ULTIMATE_UPGRADE_SANDBOX
+      ),
     },
   },
 }
 export type PolarProductInfo =
-  | { kind: "SUBSCRIPTION"; plan: "PRO" | "ULTIMATE"; interval: "MONTHLY" | "YEARLY" }
+  | {
+      kind: "SUBSCRIPTION"
+      plan: "PRO" | "ULTIMATE"
+      interval: "MONTHLY" | "YEARLY"
+    }
   | { kind: "PURCHASE"; plan: "PRO" | "ULTIMATE" }
 
 export function resolvePolarProduct(
@@ -52,9 +77,17 @@ export function resolvePolarProduct(
     }
   }
   add(s.MONTHLY.PRO, { kind: "SUBSCRIPTION", plan: "PRO", interval: "MONTHLY" })
-  add(s.MONTHLY.ULTIMATE, { kind: "SUBSCRIPTION", plan: "ULTIMATE", interval: "MONTHLY" })
+  add(s.MONTHLY.ULTIMATE, {
+    kind: "SUBSCRIPTION",
+    plan: "ULTIMATE",
+    interval: "MONTHLY",
+  })
   add(s.YEARLY.PRO, { kind: "SUBSCRIPTION", plan: "PRO", interval: "YEARLY" })
-  add(s.YEARLY.ULTIMATE, { kind: "SUBSCRIPTION", plan: "ULTIMATE", interval: "YEARLY" })
+  add(s.YEARLY.ULTIMATE, {
+    kind: "SUBSCRIPTION",
+    plan: "ULTIMATE",
+    interval: "YEARLY",
+  })
   add(p.PRO, { kind: "PURCHASE", plan: "PRO" })
   add(p.ULTIMATE, { kind: "PURCHASE", plan: "ULTIMATE" })
   add(p.ULTIMATE_UPGRADE_FROM_PRO, { kind: "PURCHASE", plan: "ULTIMATE" })

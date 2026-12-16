@@ -6,12 +6,25 @@ import { PlanInfo } from "@/lib/types/organization/planInfo"
 import { createPolarCheckoutAction } from "@/app/(organization)/organization/[orgId]/dashboard/pricing/polarActions"
 
 type CheckoutParams =
-  | { type: "PURCHASE"; plan: "PRO" | "ULTIMATE"; currentPlan?: PlanInfo | null; quantity?: number; initial?: boolean }
-  | { type: "SUBSCRIPTION"; plan: "PRO" | "ULTIMATE"; cycle: "MONTHLY" | "YEARLY"; quantity?: number; initial?: boolean }
+  | {
+      type: "PURCHASE"
+      plan: "PRO" | "ULTIMATE"
+      currentPlan?: PlanInfo | null
+      quantity?: number
+      initial?: boolean
+    }
+  | {
+      type: "SUBSCRIPTION"
+      plan: "PRO" | "ULTIMATE"
+      cycle: "MONTHLY" | "YEARLY"
+      quantity?: number
+      initial?: boolean
+    }
 type ApplyingReason = "PURCHASE" | "CANCEL" | "UPGRADE"
 
 export default function usePolarCheckout() {
-  const [showApplyingDialog, setShowApplyingDialog] = useState<null | ApplyingReason>(null)
+  const [showApplyingDialog, setShowApplyingDialog] =
+    useState<null | ApplyingReason>(null)
   const completed = useRef(false)
 
   const openCheckout = async (params: CheckoutParams) => {

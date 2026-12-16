@@ -59,7 +59,9 @@ function parseAffiliateMetadata(
   if (!raw) return null
   try {
     const parsed = typeof raw === "string" ? JSON.parse(raw) : raw
-    return parsed && typeof parsed === "object" ? (parsed as AffiliateMeta) : null
+    return parsed && typeof parsed === "object"
+      ? (parsed as AffiliateMeta)
+      : null
   } catch {
     return null
   }
@@ -91,7 +93,8 @@ export async function resolvePolarAttribution(
     commissionType: (organization.commissionType ?? "PERCENTAGE") as ValueType,
     commissionValue: safeValue(organization.commissionValue),
     durationValue: organization.commissionDurationValue ?? 1,
-    durationUnit: (organization.commissionDurationUnit ?? "day") as DurationUnit,
+    durationUnit: (organization.commissionDurationUnit ??
+      "day") as DurationUnit,
   }
 
   const fromPromo = (promo: PromoRecord): PolarAttribution | null =>
@@ -113,10 +116,7 @@ export async function resolvePolarAttribution(
   if (input.discountId) {
     const promo = await db.query.promotionCodes.findFirst({
       where: (t, { eq, and }) =>
-        and(
-          eq(t.externalId, input.discountId!),
-          eq(t.organizationId, orgId)
-        ),
+        and(eq(t.externalId, input.discountId!), eq(t.organizationId, orgId)),
     })
     const result = promo ? fromPromo(promo) : null
     if (result) return result
@@ -161,10 +161,7 @@ export async function resolvePolarAttribution(
     if (earlier?.promotionCodeId) {
       const promo = await db.query.promotionCodes.findFirst({
         where: (t, { eq, and }) =>
-          and(
-            eq(t.id, earlier.promotionCodeId!),
-            eq(t.organizationId, orgId)
-          ),
+          and(eq(t.id, earlier.promotionCodeId!), eq(t.organizationId, orgId)),
       })
       const result = promo ? fromPromo(promo) : null
       if (result) return result

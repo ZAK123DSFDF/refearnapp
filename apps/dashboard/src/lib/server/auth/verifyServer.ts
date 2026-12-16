@@ -51,8 +51,7 @@ export const VerifyServer = async ({ token, mode }: VerifyServerProps) => {
     const transactionId = decoded.transactionId
     const polarCheckoutId = decoded.polarCheckoutId
     tokenType = (decoded.type as string).toLowerCase() as
-      | "organization"
-      | "affiliate"
+      "organization" | "affiliate"
 
     if (decoded.role) {
       tokenRole = decoded.role.toLowerCase() as "owner" | "team"

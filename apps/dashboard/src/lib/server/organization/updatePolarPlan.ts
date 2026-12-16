@@ -23,9 +23,13 @@ export async function updatePolarPlan({
   modeType: "SUB_TO_SUB" | "SUB_TO_ONE_TIME"
 }) {
   if (modeType === "SUB_TO_SUB") {
-    const productId = polarConfig.productIds.SUBSCRIPTION[targetCycle!]?.[targetPlan]
+    const productId =
+      polarConfig.productIds.SUBSCRIPTION[targetCycle!]?.[targetPlan]
     if (!productId) {
-      throw new AppError({ status: 400, toast: `Missing product for ${targetPlan} ${targetCycle}` })
+      throw new AppError({
+        status: 400,
+        toast: `Missing product for ${targetPlan} ${targetCycle}`,
+      })
     }
     await polar.subscriptions.update(subscriptionId, {
       product_id: productId,
@@ -36,7 +40,10 @@ export async function updatePolarPlan({
 
   if (modeType === "SUB_TO_ONE_TIME") {
     if (!polarConfig.productIds.PURCHASE[targetPlan]) {
-      throw new AppError({ status: 400, toast: `Missing one-time product for ${targetPlan}` })
+      throw new AppError({
+        status: 400,
+        toast: `Missing one-time product for ${targetPlan}`,
+      })
     }
     await polar.subscriptions.update(
       subscriptionId,

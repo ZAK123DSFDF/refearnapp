@@ -96,15 +96,15 @@ export async function assertPolarToken(token: string) {
   )
 
   if (denied.length === results.length) {
-     throw new AppError({
-       error: "INVALID_POLAR_TOKEN",
-       toast:
-         process.env.NODE_ENV === "production"
-           ? "This access token is invalid or expired. Make sure it is a production token, not a Sandbox one."
-           : "This access token is invalid or expired. In development, use a Polar Sandbox token.",
-       status: 400,
-     })
-   }
+    throw new AppError({
+      error: "INVALID_POLAR_TOKEN",
+      toast:
+        process.env.NODE_ENV === "production"
+          ? "This access token is invalid or expired. Make sure it is a production token, not a Sandbox one."
+          : "This access token is invalid or expired. In development, use a Polar Sandbox token.",
+      status: 400,
+    })
+  }
   if (denied.length > 0) {
     throw new AppError({
       error: "MISSING_POLAR_SCOPES",

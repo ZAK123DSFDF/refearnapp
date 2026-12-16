@@ -11,7 +11,10 @@ export async function saveOrgPaddleWebhookKey({
   webhookPublicKey: string
 }) {
   if (!orgId || !webhookPublicKey) {
-    throw new AppError({ status: 400, toast: "Missing orgId or webhookPublicKey" })
+    throw new AppError({
+      status: 400,
+      toast: "Missing orgId or webhookPublicKey",
+    })
   }
 
   // 🧩 Ensure webhook key is globally unique

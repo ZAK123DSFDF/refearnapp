@@ -113,10 +113,7 @@ export async function softDeletePolarDiscount(
 /** Imports the discounts that already exist in Polar. Safe to run repeatedly. */
 export async function syncPolarDiscounts(orgId: string, token: string) {
   for (let page = 1; page <= 20; page++) {
-    const res = await polarFetch(
-      token,
-      `/v1/discounts/?limit=100&page=${page}`
-    )
+    const res = await polarFetch(token, `/v1/discounts/?limit=100&page=${page}`)
     if (!res.ok) {
       console.warn("Polar discount sync stopped:", res.status, res.message)
       return

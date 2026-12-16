@@ -4,7 +4,6 @@ import { BillingProvider, purchase, subscription } from "@/db/schema"
 import { eq } from "drizzle-orm"
 import { db } from "@/db/drizzle"
 
-
 export function getActiveBillingProvider(): BillingProvider {
   // Fail-safe: unset or typo keeps today's behavior (Paddle)
   return process.env.ACTIVE_BILLING_PROVIDER === "polar" ? "polar" : "paddle"

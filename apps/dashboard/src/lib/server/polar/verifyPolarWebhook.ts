@@ -23,10 +23,7 @@ export function verifyPolarWebhook(
     return false
   }
 
-  const candidateKeys = [
-    secret,
-    Buffer.from(secret, "utf8").toString("base64"),
-  ]
+  const candidateKeys = [secret, Buffer.from(secret, "utf8").toString("base64")]
 
   for (const key of candidateKeys) {
     try {
