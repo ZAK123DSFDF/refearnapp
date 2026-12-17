@@ -7,6 +7,7 @@ import {
   affiliateLink,
   promotionCodes,
   organizationPolarAccount,
+  organizationPaddleAccount,
   referrals,
   subscriptionExpiration,
   DurationUnit,
@@ -192,3 +193,56 @@ export async function createPolarScenario(
 /** org + affiliate + link, with no payment account (the Stripe route uses env secrets). */
 export const createStripeScenario = () =>
   createPolarScenario({ withPolarAccount: false })
+
+export const newPaddleSecret = () =>
+  `pdl_ntfset_${randomUUID().replace(/-/g, "")}`
+
+export async function createPaddleAccount(orgId: string, secret: string) {
+  await db
+    .insert(organizationPaddleAccount)
+    .values({ webhookPublicKey: secret, orgId })
+}
+
+export type PaddleScenario = Awaited<ReturnType<typeof createPaddleScenario>>
+
+/**
+ * org + affiliate + link + connected Paddle account.
+ * `customData()` builds the transaction/subscription custom_data the checkout sends
+ * (the value is the affiliate cookie JSON).
+ */
+export async function createPaddleScenario(
+  opts: {
+    org?: Partial<typeof organization.$inferInsert>
+    withPaddleAccount?: boolean
+  } = {}
+) {
+  const { org, owner } = await createTestOrg(opts.org)
+  const affiliateRow = await createAffiliate(org.id)
+  const link = await createLink(org.id, affiliateRow.id)
+  const secret = newPaddleSecret()
+  if (opts.withPaddleAccount !== false) await createPaddleAccount(org.id, secret)
+
+  const customData = (overrides: Record<string, unknown> = {}) => ({
+    refearnapp_affiliate_code: JSON.stringify({
+      code: link.id,
+      commissionType: "PERCENTAGE",
+      commissionValue: 50,
+      commissionDurationValue: 30,
+      commissionDurationUnit: "day",
+      attributionModel: "LAST_CLICK",
+      expiresAt: Date.now() + 30 * 86_400_000,
+      email: "buyer@example.com",
+      ...overrides,
+    }),
+  })
+
+  return {
+    orgId: org.id,
+    org,
+    owner,
+    affiliate: affiliateRow,
+    link,
+    secret,
+    customData,
+  }
+}

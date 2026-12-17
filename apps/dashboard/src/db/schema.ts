@@ -715,6 +715,9 @@ export const affiliateInvoice = pgTable(
     uniqueIndex("affiliate_invoice_stripe_transaction_uidx")
       .on(table.transactionId)
       .where(sql`${table.paymentProvider} = 'stripe'`),
+    uniqueIndex("affiliate_invoice_paddle_transaction_uidx")
+      .on(table.transactionId)
+      .where(sql`${table.paymentProvider} = 'paddle'`),
   ]
 )
 export const promotionCodes = pgTable(

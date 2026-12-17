@@ -120,6 +120,13 @@
       "when": 1797457640842,
       "tag": "0016_normal_silver_surfer",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797494196342,
+      "tag": "0017_bouncy_madelyne_pryor",
+      "breakpoints": true
     }
   ]
 }
