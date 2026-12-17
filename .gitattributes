@@ -1,0 +1,2 @@
+# Shell scripts must stay LF so bash/sh on Linux/macOS/WSL can run them.
+*.sh text eol=lf
