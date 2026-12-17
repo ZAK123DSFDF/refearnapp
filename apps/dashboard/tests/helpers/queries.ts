@@ -6,6 +6,7 @@ import {
   referrals,
   subscriptionExpiration,
   PaymentProvider,
+  affiliateClick,
 } from "@/db/schema"
 
 export const invoicesByTx = (
@@ -96,3 +97,10 @@ export const expectCloseTo = (
     )
   }
 }
+
+export const clicksByLink = (affiliateLinkId: string) =>
+  db
+    .select()
+    .from(affiliateClick)
+    .where(eq(affiliateClick.affiliateLinkId, affiliateLinkId))
+    .orderBy(affiliateClick.createdAt)
