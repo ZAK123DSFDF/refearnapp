@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
+    "typecheck": "tsc --noEmit",
     "build": "next build",
     "build:tracker-dev": "cross-env NODE_ENV=development rollup -c",
     "build:tracker-prod": "cross-env NODE_ENV=production rollup -c",

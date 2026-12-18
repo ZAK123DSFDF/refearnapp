@@ -10,7 +10,8 @@
     "simulate:cycle": "bun src/lib/subscriptionCycle.ts",
     "simulate:refund": "bun src/lib/mimic-refund.ts",
     "simulate:renew": "bun src/lib/subscriptionRenew.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.0.1",

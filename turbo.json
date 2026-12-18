@@ -111,6 +111,9 @@
     "//#ngrok": {
        "cache": false,
        "persistent": true
+    },
+    "typecheck": {
+       "dependsOn": ["^build"]
     }
   }
 }

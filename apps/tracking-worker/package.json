@@ -10,7 +10,8 @@
 		"logs:tracker": "bun tail-tracker.js",
 		"test": "vitest run",
 		"test:watch": "vitest",
-		"cf-typegen": "wrangler types"
+		"cf-typegen": "wrangler types",
+		"typecheck": "tsc --noEmit"
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-pool-workers": "^0.8.19",
