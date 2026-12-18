@@ -33,10 +33,10 @@ export function buildCheckoutSession(o: Obj = {}) {
     currency: "usd",
     customer: rid("cus"),
     customer_details: { email: "buyer@example.com" },
-    payment_intent: rid("pi"),
-    subscription: null,
-    discounts: [],
-    metadata: {},
+    payment_intent: rid("pi") as string | null,
+    subscription: null as string | null,
+    discounts: [] as any[],
+    metadata: {} as Record<string, any>,
     created: nowSec(),
     livemode: false,
     ...o,
@@ -44,12 +44,15 @@ export function buildCheckoutSession(o: Obj = {}) {
 }
 
 export function buildSubscriptionSession(o: Obj = {}) {
-  return buildCheckoutSession({
-    mode: "subscription",
-    payment_intent: null,
-    subscription: rid("sub"),
-    ...o,
-  })
+  const subscription = (o.subscription as string | undefined) ?? rid("sub")
+  return {
+    ...buildCheckoutSession({
+      mode: "subscription",
+      payment_intent: null,
+      ...o,
+    }),
+    subscription,
+  }
 }
 
 /** A subscription invoice. Pass `subscription` (an id) to attach it to a subscription. */

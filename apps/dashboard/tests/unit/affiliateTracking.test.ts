@@ -33,8 +33,10 @@ async function runScript(opts: {
   const pageUrl = new URL(
     opts.pageUrl ?? "https://acme.test/pricing?ref=aff_123"
   )
-  const sendBeacon = vi.fn(() => opts.sendBeaconResult ?? true)
-  const fetchMock = vi.fn(async (input: string) => {
+  const sendBeacon = vi.fn(
+    (_url: string, _data: string) => opts.sendBeaconResult ?? true
+  )
+  const fetchMock = vi.fn(async (input: string, _init?: RequestInit) => {
     if (String(input).includes("/org?")) {
       return {
         ok: opts.orgOk ?? opts.orgResponse !== null,
@@ -43,7 +45,6 @@ async function runScript(opts: {
     }
     return { ok: true, json: async () => ({ success: true }) }
   })
-
   const documentMock = {
     currentScript: {
       src:
