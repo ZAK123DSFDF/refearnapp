@@ -163,4 +163,36 @@ describe("POST /api/internal/sync-batch", () => {
     expect(await referralsByOrg(orgA.id)).toHaveLength(0)
     expect(await referralsByOrg(orgB.id)).toHaveLength(0)
   })
+  it("skips malformed lead entries and creates unconverted referrals with zeroed totals", async () => {
+    const { org } = await createTestOrg()
+    const aff = await createAffiliate(org.id)
+    const link = await createLink(org.id, aff.id)
+
+    const res = await postSyncBatch({
+      batch: {},
+      leads: {
+        [org.id]: [
+          "malformed-no-separator",
+          ":::" + link.id,
+          "missing-code:::",
+          `Valid.Lead@Example.COM:::${link.id}`,
+        ],
+      },
+      syncId: newId("sync"),
+    })
+
+    expect(res.status).toBe(200)
+    const refs = await referralsByOrg(org.id)
+    expect(refs).toHaveLength(1)
+    expect(refs[0]).toMatchObject({
+      organizationId: org.id,
+      affiliateId: aff.id,
+      affiliateLinkId: link.id,
+      signupEmail: "valid.lead@example.com",
+      totalRevenue: "0.00",
+      commissionEarned: "0.00",
+      convertedAt: null,
+      isSeenByAffiliate: false,
+    })
+  })
 })

@@ -200,4 +200,88 @@ describe('tracking-worker fetch handler', () => {
 		const dateStr = new Date().toISOString().slice(0, 10);
 		expect([...(sets.get(`sync:leads:org_lead:${dateStr}`) ?? [])]).toEqual([`newuser@example.com:::${code}`]);
 	});
+
+	it('OPTIONS /track-signup returns credentialed CORS headers', async () => {
+		const res = await worker.fetch(
+			new Request('https://track.test/track-signup', {
+				method: 'OPTIONS',
+				headers: { Origin: 'https://acme.test' },
+			}),
+			env,
+			makeCtx(),
+		);
+
+		expect(res.status).toBe(200);
+		expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://acme.test');
+		expect(res.headers.get('Access-Control-Allow-Credentials')).toBe('true');
+	});
+
+	it('POST /track-signup validates payload, org existence, and increments Redis counters', async () => {
+		// 400 when email or manualCookieData is missing
+		const missing = await worker.fetch(
+			new Request('https://track.test/track-signup', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ email: 'a@b.com' }),
+			}),
+			env,
+			makeCtx(),
+		);
+		expect(missing.status).toBe(400);
+
+		// 404 when affiliate code is not in Redis
+		const notFound = await worker.fetch(
+			new Request('https://track.test/track-signup', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({
+					email: 'a@b.com',
+					manualCookieData: JSON.stringify({ code: uniqueCode() }),
+				}),
+			}),
+			env,
+			makeCtx(),
+		);
+		expect(notFound.status).toBe(404);
+
+		// 500 when manualCookieData is invalid JSON
+		const badJson = await worker.fetch(
+			new Request('https://track.test/track-signup', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ email: 'a@b.com', manualCookieData: '{bad' }),
+			}),
+			env,
+			makeCtx(),
+		);
+		expect(badJson.status).toBe(500);
+
+		// Valid signup increments usage:total_signups and stats:<orgId>:<date>
+		const code = uniqueCode();
+		kv.set(`ref:${code}`, JSON.stringify(makeOrg({ orgId: 'org_s', ownerId: 'owner_s' })));
+
+		const ctx = makeCtx();
+		const ok = await worker.fetch(
+			new Request('https://track.test/track-signup', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json', Origin: 'https://acme.test' },
+				body: JSON.stringify({
+					email: 'Lead@Example.COM',
+					manualCookieData: JSON.stringify({ code }),
+				}),
+			}),
+			env,
+			ctx,
+		);
+		await ctx.flush();
+
+		expect(ok.status).toBe(200);
+		const now = new Date();
+		const dateStr = now.toISOString().slice(0, 10);
+		const monthStr = now.toISOString().slice(0, 7);
+
+		expect(kv.get(`usage:total_signups:owner_s:${monthStr}`)).toBe('1');
+		expect(hashes.get(`stats:org_s:${dateStr}`)?.get('signups')).toBe(1);
+		expect([...(sets.get(`sync:leads:org_s:${dateStr}`) ?? [])]).toEqual([`lead@example.com:::${code}`]);
+	});
 });

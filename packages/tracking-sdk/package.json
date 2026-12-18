@@ -9,13 +9,15 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsup index.ts --format cjs,esm --dts --clean"
+    "build": "tsup index.ts --format cjs,esm --dts --clean",
+    "test": "vitest run"
   },
   "publishConfig": {
     "access": "public"
   },
   "devDependencies": {
     "tsup": "^8.5.1",
-    "typescript": "^5.0.0"
+    "typescript": "^5.0.0",
+    "vitest": "^5.1.2"
   }
 }

@@ -8,7 +8,8 @@
 		"start": "wrangler dev",
 		"deploy:self": "bun self-host.js",
 		"logs:tracker": "bun tail-tracker.js",
-		"test": "vitest",
+		"test": "vitest run",
+		"test:watch": "vitest",
 		"cf-typegen": "wrangler types"
 	},
 	"devDependencies": {
