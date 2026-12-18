@@ -31,7 +31,7 @@ export const invoicePaidUpdate = async (
   if (commissionType === "percentage") {
     addedCommission =
       (parseFloat(invoiceAmount) * parseFloat(commissionValue)) / 100
-  } else if (commissionType === "fixed") {
+  } else if (commissionType === "flat_fee" || commissionType === "fixed") {
     addedCommission =
       parseFloat(invoiceAmount) < 0 ? 0 : parseFloat(commissionValue)
   }

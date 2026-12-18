@@ -17,6 +17,8 @@ import { updatePromoStats } from "@/util/updatePromoStats"
 import { getSubscriptionExpiration } from "@/services/getSubscriptionExpiration"
 import { getLink } from "@/util/getOrgFromLink"
 import { notifyAffiliateSale } from "@/services/notifyAffiliateSale"
+import { withWebhookDedupe } from "@/lib/server/webhooks/withWebhookDedupe"
+import { applyCumulativeRefund } from "@/util/applyCumulativeRefund"
 
 export const POST = handleRoute("Stripe Affiliate Webhook", async (req) => {
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
@@ -35,469 +37,480 @@ export const POST = handleRoute("Stripe Affiliate Webhook", async (req) => {
     })
   }
 
-  // 1. Verify Event
-  const event = stripe.webhooks.constructEvent(body, sig, endpointSecret)
-  // 2. Handle Events
-  switch (event.type) {
-    case "checkout.session.completed": {
-      const session = event.data.object as Stripe.Checkout.Session
-      const discounts = session.discounts || []
+  // 1. Verify Event (a bad signature is a 400, not a 500 that Stripe retries)
+  let event: Stripe.Event
+  try {
+    event = stripe.webhooks.constructEvent(body, sig, endpointSecret)
+  } catch {
+    throw new AppError({
+      error: "INVALID_SIGNATURE",
+      toast: "Signature verification failed",
+      status: 400,
+    })
+  }
 
-      let affiliateLinkRecord = null
-      let promoRecord = null
+  // 2. Handle Events (each Stripe event id is processed once)
+  return withWebhookDedupe("stripe", event.id, async () => {
+    switch (event.type) {
+      case "checkout.session.completed": {
+        const session = event.data.object as Stripe.Checkout.Session
+        const discounts = session.discounts || []
 
-      // Commission settings (defaulting to null, will resolve later)
-      let commissionType = null
-      let commissionValue = null
+        let affiliateLinkRecord = null
+        let promoRecord = null
 
-      // 1. TRY PROMO CODE FIRST
-      if (discounts.length > 0) {
-        // Note: Stripe SDK types might need casting depending on your version
-        const stripePromoId = discounts[0].promotion_code as string
-        promoRecord = await db.query.promotionCodes.findFirst({
-          where: (t, { eq }) => eq(t.externalId, stripePromoId),
-        })
+        // Commission settings (defaulting to null, will resolve later)
+        let commissionType = null
+        let commissionValue = null
 
-        if (promoRecord?.affiliateId) {
-          affiliateLinkRecord = await db.query.affiliateLink.findFirst({
-            where: (t, { eq }) => eq(t.affiliateId, promoRecord!.affiliateId!),
+        // 1. TRY PROMO CODE FIRST
+        if (discounts.length > 0) {
+          // Note: Stripe SDK types might need casting depending on your version
+          const stripePromoId = discounts[0].promotion_code as string
+          promoRecord = await db.query.promotionCodes.findFirst({
+            where: (t, { eq }) => eq(t.externalId, stripePromoId),
           })
-          commissionType = promoRecord.commissionType?.toLowerCase()
-          commissionValue = promoRecord.commissionValue
+
+          if (promoRecord?.affiliateId) {
+            affiliateLinkRecord = await db.query.affiliateLink.findFirst({
+              where: (t, { eq }) =>
+                eq(t.affiliateId, promoRecord!.affiliateId!),
+            })
+            commissionType = promoRecord.commissionType?.toLowerCase()
+            commissionValue = promoRecord.commissionValue
+          }
         }
-      }
 
-      // 2. FALLBACK TO METADATA
-      if (!affiliateLinkRecord) {
-        const refDataRaw = session.metadata?.refearnapp_affiliate_code
-        if (refDataRaw) {
-          const {
-            code,
-            commissionType: metaType,
-            commissionValue: metaValue,
-          } = JSON.parse(refDataRaw)
-          affiliateLinkRecord = await getAffiliateLinkRecord(code)
-          commissionType = metaType?.toLowerCase()
-          commissionValue = metaValue
+        // 2. FALLBACK TO METADATA
+        if (!affiliateLinkRecord) {
+          const refDataRaw = session.metadata?.refearnapp_affiliate_code
+          if (refDataRaw) {
+            const {
+              code,
+              commissionType: metaType,
+              commissionValue: metaValue,
+            } = JSON.parse(refDataRaw)
+            affiliateLinkRecord = await getAffiliateLinkRecord(code)
+            commissionType = metaType?.toLowerCase()
+            commissionValue = metaValue
+          }
         }
-      }
 
-      // If no attribution found, exit
-      if (!affiliateLinkRecord || !commissionType || !commissionValue) break
+        // If no attribution found, exit
+        if (!affiliateLinkRecord || !commissionType || !commissionValue) break
 
-      const organizationRecord = await getOrganizationById(
-        affiliateLinkRecord.organizationId
-      )
-      if (!organizationRecord) break
+        const organizationRecord = await getOrganizationById(
+          affiliateLinkRecord.organizationId
+        )
+        if (!organizationRecord) break
 
-      // 3. REMAINING LOGIC (Using the resolved variables above)
-      const mode = session.mode
-      const isSubscription = mode === "subscription"
-      const isTrial = isSubscription && session.amount_total === 0
-      const finalReason = isSubscription
-        ? isTrial
-          ? "trial_start"
-          : "subscription_create"
-        : "one_time"
+        // 3. REMAINING LOGIC (Using the resolved variables above)
+        const mode = session.mode
+        const isSubscription = mode === "subscription"
+        const isTrial = isSubscription && session.amount_total === 0
+        const finalReason = isSubscription
+          ? isTrial
+            ? "trial_start"
+            : "subscription_create"
+          : "one_time"
 
-      const availableId =
-        (session.customer as string) ?? (session.payment_intent as string)
-      const subscriptionId = isSubscription
-        ? (session.subscription as string)
-        : null
+        const availableId =
+          (session.customer as string) ?? (session.payment_intent as string)
+        const subscriptionId = isSubscription
+          ? (session.subscription as string)
+          : null
 
-      // Calculate Commission
-      const rawAmount = safeFormatAmount(session.amount_total || 0)
-      const rawCurrency = session.currency ?? "usd"
-      const { amount } = await convertToUSD(
-        parseFloat(rawAmount),
-        rawCurrency,
-        getCurrencyDecimals(rawCurrency)
-      )
+        // Calculate Commission
+        const rawAmount = safeFormatAmount(session.amount_total || 0)
+        const rawCurrency = session.currency ?? "usd"
+        const { amount } = await convertToUSD(
+          parseFloat(rawAmount),
+          rawCurrency,
+          getCurrencyDecimals(rawCurrency)
+        )
 
-      let commission = 0
-      if (commissionType === "percentage") {
-        commission = (parseFloat(amount) * parseFloat(commissionValue)) / 100
-      } else if (commissionType === "fixed") {
-        commission = parseFloat(commissionValue)
-      }
+        let commission = 0
+        if (commissionType === "percentage") {
+          commission = (parseFloat(amount) * parseFloat(commissionValue)) / 100
+        } else if (
+          commissionType === "flat_fee" ||
+          commissionType === "fixed"
+        ) {
+          commission = parseFloat(commissionValue)
+        }
 
-      // 1. CHECK FOR PLACEHOLDER
-      const placeholder = await db.query.affiliateInvoice.findFirst({
-        where: (table, { eq, and, or }) =>
-          and(
-            eq(table.customerId, availableId),
-            or(eq(table.reason, "placeholder_from_charge"))
-          ),
-        orderBy: (table, { desc }) => [desc(table.createdAt)],
-      })
-      const affiliateLinkId = promoRecord ? null : affiliateLinkRecord?.id
-      const promotionCodeId = promoRecord?.id ?? null
-      // 2. UPDATE OR INSERT
-      if (placeholder) {
-        await db
-          .update(affiliateInvoice)
-          .set({
+        // 1. CHECK FOR PLACEHOLDER
+        const placeholder = await db.query.affiliateInvoice.findFirst({
+          where: (table, { eq, and, or }) =>
+            and(
+              eq(table.customerId, availableId),
+              or(eq(table.reason, "placeholder_from_charge"))
+            ),
+          orderBy: (table, { desc }) => [desc(table.createdAt)],
+        })
+        const affiliateLinkId = promoRecord ? null : affiliateLinkRecord?.id
+        const promotionCodeId = promoRecord?.id ?? null
+        // 2. UPDATE OR INSERT
+        if (placeholder) {
+          await db
+            .update(affiliateInvoice)
+            .set({
+              subscriptionId,
+              amount: amount.toString(),
+              currency: "USD",
+              rawAmount,
+              rawCurrency,
+              commission: commission.toString(),
+              unpaidAmount: commission.toFixed(2),
+              affiliateLinkId: affiliateLinkId,
+              promotionCodeId: promotionCodeId,
+              reason: finalReason,
+              updatedAt: new Date(),
+            })
+            .where(eq(affiliateInvoice.id, placeholder.id))
+        } else {
+          await db.insert(affiliateInvoice).values({
+            paymentProvider: "stripe",
             subscriptionId,
+            customerId: availableId,
             amount: amount.toString(),
             currency: "USD",
             rawAmount,
             rawCurrency,
             commission: commission.toString(),
+            paidAmount: "0.00",
             unpaidAmount: commission.toFixed(2),
             affiliateLinkId: affiliateLinkId,
             promotionCodeId: promotionCodeId,
             reason: finalReason,
-            updatedAt: new Date(),
           })
-          .where(eq(affiliateInvoice.id, placeholder.id))
-      } else {
-        await db.insert(affiliateInvoice).values({
-          paymentProvider: "stripe",
-          subscriptionId,
-          customerId: availableId,
-          amount: amount.toString(),
-          currency: "USD",
-          rawAmount,
-          rawCurrency,
-          commission: commission.toString(),
-          paidAmount: "0.00",
-          unpaidAmount: commission.toFixed(2),
-          affiliateLinkId: affiliateLinkId,
-          promotionCodeId: promotionCodeId,
-          reason: finalReason,
-        })
-      }
-      if (promoRecord) {
-        await updatePromoStats(promoRecord.id, amount)
-      }
-      const winningAffiliateId =
-        promoRecord?.affiliateId ?? affiliateLinkRecord?.affiliateId
-      if (winningAffiliateId) {
-        await convertReferral(
-          session,
-          organizationRecord.id,
-          winningAffiliateId,
-          promoRecord ? null : affiliateLinkRecord?.id,
-          amount,
-          commission,
-          promoRecord?.id
-        )
-      }
-
-      // 3. EXPIRATION LOGIC
-      if (subscriptionId) {
-        const stripeAccountRecord =
-          await db.query.organizationStripeAccount.findFirst({
-            where: (table, { eq }) => eq(table.orgId, organizationRecord.id),
-          })
-        const sub = await stripe.subscriptions.retrieve(subscriptionId, {
-          stripeAccount: stripeAccountRecord?.stripeAccountId,
-        })
-        let trialDays = 0
-        if (sub.trial_end && sub.trial_start) {
-          trialDays = Math.round((sub.trial_end - sub.trial_start) / 86400)
+        }
+        if (promoRecord) {
+          await updatePromoStats(promoRecord.id, amount)
+        }
+        const winningAffiliateId =
+          promoRecord?.affiliateId ?? affiliateLinkRecord?.affiliateId
+        if (winningAffiliateId) {
+          await convertReferral(
+            session,
+            organizationRecord.id,
+            winningAffiliateId,
+            promoRecord ? null : affiliateLinkRecord?.id,
+            amount,
+            commission,
+            promoRecord?.id
+          )
         }
 
-        await handleSubscriptionExpiration(
-          subscriptionId,
-          organizationRecord,
-          promoRecord,
-          trialDays
-        )
-      }
-      await notifyAffiliateSale({
-        orgId: organizationRecord.id,
-        affiliateId: winningAffiliateId,
-        saleAmount: amount.toString(),
-        commissionAmount: commission.toString(),
-        currency: "USD",
-      })
-      break
-    }
-
-    case "invoice.paid": {
-      const invoice = event.data.object as Stripe.Invoice
-      const invoiceCreatedDate = new Date(invoice.created * 1000)
-      const subscriptionId = invoice.parent?.subscription_details
-        ?.subscription as string
-      const customerId = invoice.customer as string
-      const reason = invoice.billing_reason
-      const rawAmount = String(invoice.total_excluding_tax ?? 0)
-      const rawCurrency = invoice.currency
-      const { amount: convertedAmount } = await convertToUSD(
-        parseFloat(rawAmount),
-        rawCurrency,
-        getCurrencyDecimals(rawCurrency)
-      )
-      if (reason === "subscription_update" || reason === "subscription_cycle") {
-        let promoRecord = null
+        // 3. EXPIRATION LOGIC
         if (subscriptionId) {
-          const expirationRecord =
-            await getSubscriptionExpiration(subscriptionId)
+          const stripeAccountRecord =
+            await db.query.organizationStripeAccount.findFirst({
+              where: (table, { eq }) => eq(table.orgId, organizationRecord.id),
+            })
+          const sub = await stripe.subscriptions.retrieve(subscriptionId, {
+            stripeAccount: stripeAccountRecord?.stripeAccountId,
+          })
+          let trialDays = 0
+          if (sub.trial_end && sub.trial_start) {
+            trialDays = Math.round((sub.trial_end - sub.trial_start) / 86400)
+          }
 
-          // Check expiration
-          if (
-            expirationRecord &&
-            invoiceCreatedDate > expirationRecord.expirationDate
-          ) {
+          await handleSubscriptionExpiration(
+            subscriptionId,
+            organizationRecord,
+            promoRecord,
+            trialDays
+          )
+        }
+        if (commission > 0) {
+          await notifyAffiliateSale({
+            orgId: organizationRecord.id,
+            affiliateId: winningAffiliateId,
+            saleAmount: amount.toString(),
+            commissionAmount: commission.toString(),
+            currency: "USD",
+          })
+        }
+        break
+      }
+
+      case "invoice.paid": {
+        const invoice = event.data.object as Stripe.Invoice
+        const invoiceCreatedDate = new Date(invoice.created * 1000)
+        const subscriptionId = invoice.parent?.subscription_details
+          ?.subscription as string
+        const customerId = invoice.customer as string
+        const reason = invoice.billing_reason
+        const rawAmount = String(invoice.total_excluding_tax ?? 0)
+        const rawCurrency = invoice.currency
+        const { amount: convertedAmount } = await convertToUSD(
+          parseFloat(rawAmount),
+          rawCurrency,
+          getCurrencyDecimals(rawCurrency)
+        )
+        if (
+          reason === "subscription_update" ||
+          reason === "subscription_cycle"
+        ) {
+          let promoRecord = null
+          if (subscriptionId) {
+            const expirationRecord =
+              await getSubscriptionExpiration(subscriptionId)
+
+            // Check expiration
+            if (
+              expirationRecord &&
+              invoiceCreatedDate > expirationRecord.expirationDate
+            ) {
+              break
+            }
+            if (expirationRecord?.promotionCodeId) {
+              promoRecord = await db.query.promotionCodes.findFirst({
+                where: (t, { eq }) =>
+                  eq(t.id, expirationRecord.promotionCodeId!),
+              })
+            }
+          }
+
+          const historicalRecord = await db.query.affiliateInvoice.findFirst({
+            where: (table, { eq, and, ne }) =>
+              and(
+                eq(table.subscriptionId, subscriptionId),
+                eq(table.customerId, customerId),
+                ne(table.reason, "placeholder_from_charge")
+              ),
+          })
+
+          if (!historicalRecord?.affiliateLinkId && !promoRecord?.id) {
+            console.log(
+              "⚠️ No attribution found in history or expiration record."
+            )
+            return NextResponse.json({ ok: true })
+          }
+          const linkRecord = await getLink(historicalRecord?.affiliateLinkId)
+          const placeholder = await db.query.affiliateInvoice.findFirst({
+            where: (table, { eq, and }) =>
+              and(
+                eq(table.customerId, customerId),
+                eq(table.reason, "placeholder_from_charge")
+              ),
+            orderBy: (table, { desc }) => [desc(table.createdAt)],
+          })
+
+          const resolvedOrgId =
+            promoRecord?.organizationId ?? linkRecord?.organizationId
+
+          if (!resolvedOrgId) {
+            console.log("⚠️ No organization ID found, skipping.")
             break
           }
-          if (expirationRecord?.promotionCodeId) {
-            promoRecord = await db.query.promotionCodes.findFirst({
-              where: (t, { eq }) => eq(t.id, expirationRecord.promotionCodeId!),
-            })
+
+          const organizationRecord = await getOrganizationById(resolvedOrgId)
+          if (!organizationRecord) {
+            console.log("⚠️ Organization not found, skipping.")
+            break
+          }
+          const finalAffiliateId =
+            promoRecord?.affiliateId ?? linkRecord?.affiliateId
+          const affiliateLinkId: string | null = promoRecord
+            ? null
+            : (historicalRecord?.affiliateLinkId ?? null)
+          if (promoRecord) {
+            await updatePromoStats(promoRecord.id, convertedAmount)
+          }
+          await invoicePaidUpdate(
+            String(invoice.total_excluding_tax ?? 0),
+            invoice.currency,
+            customerId,
+            subscriptionId || "",
+            affiliateLinkId,
+            (
+              promoRecord?.commissionType ??
+              organizationRecord.commissionType ??
+              "percentage"
+            ).toLowerCase(),
+            promoRecord?.commissionValue ??
+              organizationRecord.commissionValue ??
+              "0.00",
+            placeholder?.id || null,
+            promoRecord?.id || null
+          )
+          if (finalAffiliateId) {
+            const commValue =
+              promoRecord?.commissionValue ??
+              organizationRecord.commissionValue ??
+              "0"
+            const commType = (
+              promoRecord?.commissionType ??
+              organizationRecord.commissionType ??
+              "percentage"
+            ).toLowerCase()
+
+            let calculatedCommission = 0
+            if (commType === "percentage") {
+              calculatedCommission =
+                (parseFloat(convertedAmount) * parseFloat(commValue)) / 100
+            } else {
+              calculatedCommission = parseFloat(commValue)
+            }
+            if (calculatedCommission > 0) {
+              await notifyAffiliateSale({
+                orgId: resolvedOrgId,
+                affiliateId: finalAffiliateId,
+                saleAmount: convertedAmount.toString(),
+                commissionAmount: calculatedCommission.toFixed(2),
+                currency: "USD",
+              })
+            } else {
+              console.log("ℹ️ Commission is 0.00, skipping email notification.")
+            }
           }
         }
+        break
+      }
 
-        const historicalRecord = await db.query.affiliateInvoice.findFirst({
-          where: (table, { eq, and, ne }) =>
-            and(
-              eq(table.subscriptionId, subscriptionId),
-              eq(table.customerId, customerId),
-              ne(table.reason, "placeholder_from_charge")
-            ),
-        })
+      case "charge.succeeded": {
+        const charge = event.data.object as Stripe.Charge
+        const availableId =
+          (charge.customer as string) ?? (charge.payment_intent as string)
 
-        if (!historicalRecord?.affiliateLinkId && !promoRecord?.id) {
-          console.log(
-            "⚠️ No attribution found in history or expiration record."
-          )
-          return NextResponse.json({ ok: true })
-        }
-        const linkRecord = await getLink(historicalRecord?.affiliateLinkId)
-        const placeholder = await db.query.affiliateInvoice.findFirst({
+        // A charge is recorded once, whichever event delivered it
+        const alreadyRecorded = await db.query.affiliateInvoice.findFirst({
           where: (table, { eq, and }) =>
             and(
-              eq(table.customerId, customerId),
-              eq(table.reason, "placeholder_from_charge")
+              eq(table.paymentProvider, "stripe"),
+              eq(table.transactionId, charge.id)
+            ),
+        })
+        if (alreadyRecorded) break
+
+        const existingInvoice = await db.query.affiliateInvoice.findFirst({
+          where: (table, { eq, and, isNull, ne }) =>
+            and(
+              eq(table.customerId, availableId),
+              isNull(table.transactionId),
+              ne(table.reason, "trial_start")
             ),
           orderBy: (table, { desc }) => [desc(table.createdAt)],
         })
 
-        const resolvedOrgId =
-          promoRecord?.organizationId ?? linkRecord?.organizationId
-
-        if (!resolvedOrgId) {
-          console.log("⚠️ No organization ID found, skipping.")
-          break
-        }
-
-        const organizationRecord = await getOrganizationById(resolvedOrgId)
-        if (!organizationRecord) {
-          console.log("⚠️ Organization not found, skipping.")
-          break
-        }
-        const finalAffiliateId =
-          promoRecord?.affiliateId ?? linkRecord?.affiliateId
-        const affiliateLinkId: string | null = promoRecord
-          ? null
-          : (historicalRecord?.affiliateLinkId ?? null)
-        if (promoRecord) {
-          await updatePromoStats(promoRecord.id, convertedAmount)
-        }
-        await invoicePaidUpdate(
-          String(invoice.total_excluding_tax ?? 0),
-          invoice.currency,
-          customerId,
-          subscriptionId || "",
-          affiliateLinkId,
-          (
-            promoRecord?.commissionType ??
-            organizationRecord.commissionType ??
-            "percentage"
-          ).toLowerCase(),
-          promoRecord?.commissionValue ??
-            organizationRecord.commissionValue ??
-            "0.00",
-          placeholder?.id || null,
-          promoRecord?.id || null
-        )
-        if (finalAffiliateId) {
-          const commValue =
-            promoRecord?.commissionValue ??
-            organizationRecord.commissionValue ??
-            "0"
-          const commType = (
-            promoRecord?.commissionType ??
-            organizationRecord.commissionType ??
-            "percentage"
-          ).toLowerCase()
-
-          let calculatedCommission = 0
-          if (commType === "percentage") {
-            calculatedCommission =
-              (parseFloat(convertedAmount) * parseFloat(commValue)) / 100
-          } else {
-            calculatedCommission = parseFloat(commValue)
-          }
-          if (calculatedCommission > 0) {
-            await notifyAffiliateSale({
-              orgId: resolvedOrgId,
-              affiliateId: finalAffiliateId,
-              saleAmount: convertedAmount.toString(),
-              commissionAmount: calculatedCommission.toFixed(2),
-              currency: "USD",
+        if (existingInvoice) {
+          await db
+            .update(affiliateInvoice)
+            .set({
+              transactionId: charge.id,
+              updatedAt: new Date(),
             })
-          } else {
-            console.log("ℹ️ Commission is 0.00, skipping email notification.")
-          }
+            .where(eq(affiliateInvoice.id, existingInvoice.id))
+        } else {
+          await db
+            .insert(affiliateInvoice)
+            .values({
+              paymentProvider: "stripe",
+              transactionId: charge.id,
+              customerId: availableId,
+              amount: "0.00",
+              currency: "USD",
+              commission: "0.00",
+              paidAmount: "0.00",
+              unpaidAmount: "0.00",
+              reason: "placeholder_from_charge",
+            })
+            .onConflictDoNothing()
         }
+        break
       }
-      break
-    }
 
-    case "charge.succeeded": {
-      const charge = event.data.object as Stripe.Charge
-      const availableId =
-        (charge.customer as string) ?? (charge.payment_intent as string)
+      case "charge.refunded": {
+        const charge = event.data.object as Stripe.Charge
+        const invoice = await db.query.affiliateInvoice.findFirst({
+          where: (table, { eq, and }) =>
+            and(
+              eq(table.paymentProvider, "stripe"),
+              eq(table.transactionId, charge.id)
+            ),
+        })
+        if (!invoice || !(charge.amount > 0)) break
 
-      const existingInvoice = await db.query.affiliateInvoice.findFirst({
-        where: (table, { eq, and, isNull, ne }) =>
-          and(
-            eq(table.customerId, availableId),
-            isNull(table.transactionId),
-            ne(table.reason, "trial_start")
-          ),
-        orderBy: (table, { desc }) => [desc(table.createdAt)],
-      })
+        // amount_refunded = ALL refunds so far, amount = the original charge
+        const refundRatio = charge.refunded
+          ? 1
+          : charge.amount_refunded / charge.amount
+        await applyCumulativeRefund(invoice, refundRatio)
+        break
+      }
+      case "promotion_code.created": {
+        const promo = event.data.object as Stripe.PromotionCode
+        const connectedAccountId = event.account
 
-      if (existingInvoice) {
+        if (!connectedAccountId) break
+        const linkedOrgs = await db.query.organizationStripeAccount.findMany({
+          where: (table, { eq }) =>
+            eq(table.stripeAccountId, connectedAccountId),
+        })
+
+        if (linkedOrgs.length === 0) break
+        const promoInserts = linkedOrgs.map((link) => ({
+          code: promo.code,
+          externalId: promo.id,
+          stripeCouponId: promo.coupon.id,
+          provider: "stripe" as const,
+          isActive: promo.active,
+          discountType: promo.coupon.amount_off
+            ? ("FLAT_FEE" as const)
+            : ("PERCENTAGE" as const),
+          discountValue:
+            promo.coupon.percent_off?.toString() ||
+            (promo.coupon.amount_off! / 100).toString(),
+          commissionValue: "0.00",
+          organizationId: link.orgId,
+        }))
         await db
-          .update(affiliateInvoice)
+          .insert(promotionCodes)
+          .values(promoInserts)
+          .onConflictDoUpdate({
+            target: [promotionCodes.externalId, promotionCodes.organizationId],
+            set: {
+              isActive: promo.active,
+              updatedAt: new Date(),
+            },
+          })
+
+        break
+      }
+      case "promotion_code.updated": {
+        const promo = event.data.object as Stripe.PromotionCode
+        const connectedAccountId = event.account
+
+        if (!connectedAccountId) break
+        await db
+          .update(promotionCodes)
           .set({
-            transactionId: charge.id,
+            isActive: promo.active,
+            code: promo.code,
             updatedAt: new Date(),
           })
-          .where(eq(affiliateInvoice.id, existingInvoice.id))
-      } else {
-        await db.insert(affiliateInvoice).values({
-          paymentProvider: "stripe",
-          transactionId: charge.id,
-          customerId: availableId,
-          amount: "0.00",
-          currency: "USD",
-          commission: "0.00",
-          paidAmount: "0.00",
-          unpaidAmount: "0.00",
-          reason: "placeholder_from_charge",
-        })
+          .where(eq(promotionCodes.externalId, promo.id))
+
+        break
       }
-      break
-    }
-
-    case "charge.refunded": {
-      const charge = event.data.object as Stripe.Charge
-      const invoice = await db.query.affiliateInvoice.findFirst({
-        where: (table, { eq }) => eq(table.transactionId, charge.id),
-      })
-
-      if (!invoice) break
-
-      const refundDecimals = getCurrencyDecimals(charge.currency)
-      const { amount: refundAmountInUSD } = await convertToUSD(
-        charge.amount_refunded,
-        charge.currency,
-        refundDecimals
-      )
-
-      const originalAmountUSD = parseFloat(invoice.amount || "0")
-      const originalCommissionUSD = parseFloat(invoice.commission || "0")
-
-      let newCommission = originalCommissionUSD
-      if (originalAmountUSD > 0) {
-        const refundRatio = parseFloat(refundAmountInUSD) / originalAmountUSD
-        newCommission = Math.max(
-          0,
-          originalCommissionUSD - originalCommissionUSD * refundRatio
-        )
-      }
-
-      const isFullRefund =
-        charge.refunded ||
-        (originalAmountUSD > 0 &&
-          parseFloat(refundAmountInUSD) >= originalAmountUSD - 0.01)
-
-      await db
-        .update(affiliateInvoice)
-        .set({
-          refundedAt: isFullRefund ? new Date() : null,
-          commission: newCommission.toFixed(2),
-          unpaidAmount: newCommission.toFixed(2),
-          updatedAt: new Date(),
-        })
-        .where(eq(affiliateInvoice.id, invoice.id))
-      break
-    }
-    case "promotion_code.created": {
-      const promo = event.data.object as Stripe.PromotionCode
-      const connectedAccountId = event.account
-
-      if (!connectedAccountId) break
-      const linkedOrgs = await db.query.organizationStripeAccount.findMany({
-        where: (table, { eq }) => eq(table.stripeAccountId, connectedAccountId),
-      })
-
-      if (linkedOrgs.length === 0) break
-      const promoInserts = linkedOrgs.map((link) => ({
-        code: promo.code,
-        externalId: promo.id,
-        stripeCouponId: promo.coupon.id,
-        provider: "stripe" as const,
-        isActive: promo.active,
-        discountType: promo.coupon.amount_off
-          ? ("FLAT_FEE" as const)
-          : ("PERCENTAGE" as const),
-        discountValue:
-          promo.coupon.percent_off?.toString() ||
-          (promo.coupon.amount_off! / 100).toString(),
-        commissionValue: "0.00",
-        organizationId: link.orgId,
-      }))
-      await db
-        .insert(promotionCodes)
-        .values(promoInserts)
-        .onConflictDoUpdate({
-          target: [promotionCodes.externalId, promotionCodes.organizationId],
-          set: {
-            isActive: promo.active,
+      case "coupon.deleted": {
+        const coupon = event.data.object as Stripe.Coupon
+        await db
+          .update(promotionCodes)
+          .set({
+            isActive: false,
+            deletedAt: new Date(),
             updatedAt: new Date(),
-          },
-        })
+          })
+          .where(eq(promotionCodes.stripeCouponId, coupon.id))
 
-      break
+        console.log(`✅ Soft-deleted all promo codes for coupon: ${coupon.id}`)
+        break
+      }
     }
-    case "promotion_code.updated": {
-      const promo = event.data.object as Stripe.PromotionCode
-      const connectedAccountId = event.account
 
-      if (!connectedAccountId) break
-      await db
-        .update(promotionCodes)
-        .set({
-          isActive: promo.active,
-          code: promo.code,
-          updatedAt: new Date(),
-        })
-        .where(eq(promotionCodes.externalId, promo.id))
-
-      break
-    }
-    case "coupon.deleted": {
-      const coupon = event.data.object as Stripe.Coupon
-      await db
-        .update(promotionCodes)
-        .set({
-          isActive: false,
-          deletedAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .where(eq(promotionCodes.stripeCouponId, coupon.id))
-
-      console.log(`✅ Soft-deleted all promo codes for coupon: ${coupon.id}`)
-      break
-    }
-  }
-
-  return NextResponse.json({ ok: true, received: true })
+    return NextResponse.json({ ok: true, received: true })
+  })
 })

@@ -1,33 +1,70 @@
 #!/usr/bin/env node
-import fs from 'node:fs';
-import path from 'node:path';
-import process from 'node:process';
+import fs from "node:fs";
+import path from "node:path";
+import process from "node:process";
 
 const ROOT = process.cwd();
-const IS_WIN = process.platform === 'win32';
-const TAGGED = process.argv.includes('--tagged');
+const IS_WIN = process.platform === "win32";
+const TAGGED = process.argv.includes("--tagged");
 
 const CODE_EXTS = [
-  '.ts', '.tsx', '.mts', '.cts',
-  '.js', '.jsx', '.mjs', '.cjs',
-  '.json', '.css', '.scss', '.sass', '.less', '.vue', '.svelte',
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".cts",
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+  ".json",
+  ".css",
+  ".scss",
+  ".sass",
+  ".less",
+  ".vue",
+  ".svelte",
 ];
-const INDEX_EXTS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'];
-const JS_TS_EXTS = new Set(['.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.mts', '.cts', '.vue', '.svelte']);
-const STYLE_EXTS = new Set(['.css', '.scss', '.sass', '.less']);
+const INDEX_EXTS = [
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".cts",
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+];
+const JS_TS_EXTS = new Set([
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".cts",
+  ".vue",
+  ".svelte",
+]);
+const STYLE_EXTS = new Set([".css", ".scss", ".sass", ".less"]);
 const JS_FROM_TS_MAP = {
-  '.js': ['.ts', '.tsx', '.js'],
-  '.jsx': ['.tsx', '.jsx'],
-  '.mjs': ['.mts', '.mjs'],
-  '.cjs': ['.cts', '.cjs'],
+  ".js": [".ts", ".tsx", ".js"],
+  ".jsx": [".tsx", ".jsx"],
+  ".mjs": [".mts", ".mjs"],
+  ".cjs": [".cts", ".cjs"],
 };
 
-const toPosix = (p) => p.replace(/\\/g, '/');
+const IMPORT_MODE_ARG = process.argv.find((a) =>
+  a.startsWith("--import-mode="),
+);
+const IMPORT_MODE = IMPORT_MODE_ARG ? IMPORT_MODE_ARG.split("=")[1] : "full";
+
+const toPosix = (p) => p.replace(/\\/g, "/");
 const toKey = (p) => (IS_WIN ? p.toLowerCase() : p);
 
 function isInsideRoot(absPath) {
   const rel = path.relative(ROOT, absPath);
-  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+  return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
 }
 
 function isFile(p) {
@@ -39,7 +76,7 @@ function isFile(p) {
 }
 
 function stripJsonCommentsAndTrailingCommas(raw) {
-  let out = '';
+  let out = "";
   let i = 0;
   let inStr = false;
   while (i < raw.length) {
@@ -47,7 +84,7 @@ function stripJsonCommentsAndTrailingCommas(raw) {
     const next = raw[i + 1];
     if (inStr) {
       out += ch;
-      if (ch === '\\' && i + 1 < raw.length) {
+      if (ch === "\\" && i + 1 < raw.length) {
         out += next;
         i += 2;
         continue;
@@ -62,31 +99,38 @@ function stripJsonCommentsAndTrailingCommas(raw) {
       i++;
       continue;
     }
-    if (ch === '/' && next === '/') {
-      while (i < raw.length && raw[i] !== '\n') i++;
+    if (ch === "/" && next === "/") {
+      while (i < raw.length && raw[i] !== "\n") i++;
       continue;
     }
-    if (ch === '/' && next === '*') {
+    if (ch === "/" && next === "*") {
       i += 2;
-      while (i < raw.length && !(raw[i] === '*' && raw[i + 1] === '/')) i++;
+      while (i < raw.length && !(raw[i] === "*" && raw[i + 1] === "/")) i++;
       i += 2;
       continue;
     }
     out += ch;
     i++;
   }
-  return out.replace(/,\s*([}\]])/g, '$1');
+  return out.replace(/,\s*([}\]])/g, "$1");
 }
 
 function loadAliasConfig() {
-  for (const name of ['tsconfig.json', 'jsconfig.json']) {
+  for (const name of ["tsconfig.json", "jsconfig.json"]) {
     const cfgPath = path.join(ROOT, name);
     if (!isFile(cfgPath)) continue;
     try {
-      const parsed = JSON.parse(stripJsonCommentsAndTrailingCommas(fs.readFileSync(cfgPath, 'utf8')));
+      const parsed = JSON.parse(
+        stripJsonCommentsAndTrailingCommas(fs.readFileSync(cfgPath, "utf8")),
+      );
       const compiler = parsed?.compilerOptions ?? {};
-      const baseUrl = compiler.baseUrl ? path.resolve(ROOT, compiler.baseUrl) : ROOT;
-      const paths = compiler.paths && typeof compiler.paths === 'object' ? compiler.paths : {};
+      const baseUrl = compiler.baseUrl
+        ? path.resolve(ROOT, compiler.baseUrl)
+        : ROOT;
+      const paths =
+        compiler.paths && typeof compiler.paths === "object"
+          ? compiler.paths
+          : {};
       return { baseUrl, paths, hasBaseUrl: Boolean(compiler.baseUrl) };
     } catch {
       return { baseUrl: ROOT, paths: {}, hasBaseUrl: false };
@@ -98,7 +142,7 @@ function loadAliasConfig() {
 const ALIAS_CFG = loadAliasConfig();
 
 function stripCodeComments(code) {
-  let out = '';
+  let out = "";
   let i = 0;
   let quote = null;
   while (i < code.length) {
@@ -106,7 +150,7 @@ function stripCodeComments(code) {
     const next = code[i + 1];
     if (quote) {
       out += ch;
-      if (ch === '\\' && i + 1 < code.length) {
+      if (ch === "\\" && i + 1 < code.length) {
         out += next;
         i += 2;
         continue;
@@ -115,20 +159,20 @@ function stripCodeComments(code) {
       i++;
       continue;
     }
-    if (ch === '"' || ch === "'" || ch === '`') {
+    if (ch === '"' || ch === "'" || ch === "`") {
       quote = ch;
       out += ch;
       i++;
       continue;
     }
-    if (ch === '/' && next === '/') {
-      while (i < code.length && code[i] !== '\n') i++;
+    if (ch === "/" && next === "/") {
+      while (i < code.length && code[i] !== "\n") i++;
       continue;
     }
-    if (ch === '/' && next === '*') {
+    if (ch === "/" && next === "*") {
       i += 2;
-      while (i < code.length && !(code[i] === '*' && code[i + 1] === '/')) {
-        if (code[i] === '\n') out += '\n';
+      while (i < code.length && !(code[i] === "*" && code[i + 1] === "/")) {
+        if (code[i] === "\n") out += "\n";
         i++;
       }
       i += 2;
@@ -146,7 +190,7 @@ function extractSpecifiers(filePath) {
 
   let raw;
   try {
-    raw = fs.readFileSync(filePath, 'utf8');
+    raw = fs.readFileSync(filePath, "utf8");
   } catch {
     return [];
   }
@@ -161,7 +205,8 @@ function extractSpecifiers(filePath) {
   }
 
   // 1. import/export ... from '...'
-  const fromRe = /(?:^|[;}\n])\s*(?:import|export)\s+(?:type\s+)?(?:[^;={}]|\{[^}]*\})*?\bfrom\s*(['"])([^'"\n]+)\1/g;
+  const fromRe =
+    /(?:^|[;}\n])\s*(?:import|export)\s+(?:type\s+)?(?:[^;={}]|\{[^}]*\})*?\bfrom\s*(['"])([^'"\n]+)\1/g;
   for (const m of code.matchAll(fromRe)) specs.push(m[2]);
 
   // 2. Side-effect import '...'
@@ -178,7 +223,7 @@ function extractSpecifiers(filePath) {
 function resolveCandidateFile(candidateAbs) {
   if (!isInsideRoot(candidateAbs)) return null;
   const normalized = toPosix(candidateAbs);
-  if (normalized.includes('/node_modules/')) return null;
+  if (normalized.includes("/node_modules/")) return null;
 
   if (isFile(candidateAbs)) return candidateAbs;
 
@@ -206,18 +251,25 @@ function matchTsconfigPaths(spec) {
   const candidates = [];
   for (const [pattern, targets] of Object.entries(ALIAS_CFG.paths)) {
     if (!Array.isArray(targets)) continue;
-    const starIdx = pattern.indexOf('*');
+    const starIdx = pattern.indexOf("*");
     if (starIdx === -1) {
       if (spec === pattern) {
-        for (const t of targets) candidates.push(path.resolve(ALIAS_CFG.baseUrl, t));
+        for (const t of targets)
+          candidates.push(path.resolve(ALIAS_CFG.baseUrl, t));
       }
     } else {
       const prefix = pattern.slice(0, starIdx);
       const suffix = pattern.slice(starIdx + 1);
-      if (spec.startsWith(prefix) && spec.endsWith(suffix) && spec.length >= prefix.length + suffix.length) {
+      if (
+        spec.startsWith(prefix) &&
+        spec.endsWith(suffix) &&
+        spec.length >= prefix.length + suffix.length
+      ) {
         const wildcard = spec.slice(prefix.length, spec.length - suffix.length);
         for (const t of targets) {
-          candidates.push(path.resolve(ALIAS_CFG.baseUrl, t.replace('*', wildcard)));
+          candidates.push(
+            path.resolve(ALIAS_CFG.baseUrl, t.replace("*", wildcard)),
+          );
         }
       }
     }
@@ -229,11 +281,11 @@ function resolveSpecifier(rawSpec, fromAbs) {
   const spec = rawSpec.split(/[?#]/)[0].trim();
   if (!spec || /^(https?:|data:|node:|bun:)/i.test(spec)) return null;
 
-  if (spec.startsWith('./') || spec.startsWith('../')) {
+  if (spec.startsWith("./") || spec.startsWith("../")) {
     return resolveCandidateFile(path.resolve(path.dirname(fromAbs), spec));
   }
 
-  if (spec.startsWith('/')) {
+  if (spec.startsWith("/")) {
     return resolveCandidateFile(path.resolve(ROOT, spec.slice(1)));
   }
 
@@ -242,16 +294,18 @@ function resolveSpecifier(rawSpec, fromAbs) {
     if (resolved) return resolved;
   }
 
-  if (spec.startsWith('@/') || spec.startsWith('~/')) {
+  if (spec.startsWith("@/") || spec.startsWith("~/")) {
     const sub = spec.slice(2);
     return (
-      resolveCandidateFile(path.resolve(ROOT, 'src', sub)) ||
+      resolveCandidateFile(path.resolve(ROOT, "src", sub)) ||
       resolveCandidateFile(path.resolve(ROOT, sub))
     );
   }
 
   if (ALIAS_CFG.hasBaseUrl) {
-    const resolved = resolveCandidateFile(path.resolve(ALIAS_CFG.baseUrl, spec));
+    const resolved = resolveCandidateFile(
+      path.resolve(ALIAS_CFG.baseUrl, spec),
+    );
     if (resolved) return resolved;
   }
 
@@ -259,26 +313,30 @@ function resolveSpecifier(rawSpec, fromAbs) {
 }
 
 function parseDepth(raw) {
-  if (raw === 'all') return Infinity;
+  if (raw === "all") return Infinity;
   const n = Number.parseInt(raw, 10);
   return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 
 function main() {
-  const input = fs.readFileSync(0, 'utf8');
+  const input = fs.readFileSync(0, "utf8");
   const lines = input.split(/\r?\n/).filter(Boolean);
 
   const emitted = new Set();
-  const orderedOut = [];
+  const orderedKeys = [];
+  const entries = new Map(); // key -> { kind, mode, rel }
   const bestDepth = new Map();
   const queue = [];
   let seedCount = 0;
 
   for (const line of lines) {
-    const tabIdx = line.indexOf('\t');
-    if (tabIdx === -1) continue;
-    const depth = parseDepth(line.slice(0, tabIdx).trim());
-    const relInput = line.slice(tabIdx + 1).trim();
+    // Expected: depth \t mode \t relPath
+    const parts = line.split("\t");
+    if (parts.length < 3) continue;
+
+    const depth = parseDepth(parts[0].trim());
+    const mode = parts[1].trim() || "full";
+    const relInput = parts.slice(2).join("\t").trim();
     if (!relInput) continue;
 
     const abs = path.resolve(ROOT, relInput);
@@ -288,9 +346,11 @@ function main() {
 
     if (!emitted.has(key)) {
       emitted.add(key);
-      orderedOut.push(TAGGED ? `seed\t${relPosix}` : relPosix);
+      orderedKeys.push(key);
       seedCount++;
     }
+    // Last-match-wins for explicit seed lines
+    entries.set(key, { kind: "seed", mode, rel: relPosix });
 
     const prevBest = bestDepth.get(key) ?? -1;
     if (depth > prevBest) {
@@ -314,23 +374,32 @@ function main() {
 
       if (!emitted.has(depKey)) {
         emitted.add(depKey);
-        orderedOut.push(TAGGED ? `import\t${depRel}` : depRel);
+        orderedKeys.push(depKey);
+        entries.set(depKey, { kind: "import", mode: IMPORT_MODE, rel: depRel });
       }
 
       const prevBest = bestDepth.get(depKey) ?? -1;
       if (nextRemaining > prevBest) {
         bestDepth.set(depKey, nextRemaining);
-        if (nextRemaining > 0) queue.push({ abs: depAbs, remaining: nextRemaining });
+        if (nextRemaining > 0)
+          queue.push({ abs: depAbs, remaining: nextRemaining });
       }
     }
   }
 
+  const orderedOut = orderedKeys.map((k) => {
+    const e = entries.get(k);
+    return TAGGED ? `${e.kind}\t${e.mode}\t${e.rel}` : `${e.mode}\t${e.rel}`;
+  });
+
   const addedCount = orderedOut.length - seedCount;
   if (!TAGGED && addedCount > 0) {
-    process.stderr.write(`ℹ️  Resolved imports: +${addedCount} file(s) (total: ${orderedOut.length})\n`);
+    process.stderr.write(
+      `ℹ️  Resolved imports: +${addedCount} file(s) (total: ${orderedOut.length})\n`,
+    );
   }
 
-  process.stdout.write(orderedOut.join('\n') + (orderedOut.length ? '\n' : ''));
+  process.stdout.write(orderedOut.join("\n") + (orderedOut.length ? "\n" : ""));
 }
 
 main();

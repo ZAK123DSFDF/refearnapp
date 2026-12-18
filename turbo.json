@@ -1,5 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "ui": "tui",
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
@@ -44,7 +45,6 @@
         "REDIS_URL",
         "KV_REST_API_TOKEN",
         "KV_REST_API_URL",
-        "DATABASE_URL",
         "STRIPE_CLIENT_ID",
         "STRIPE_SECRET_KEY",
         "STRIPE_WEBHOOK_SECRET",
@@ -99,6 +99,18 @@
     },
     "clean": {
       "cache": false
+    },
+    "//#caddy": {
+      "cache": false,
+      "persistent": true
+    },
+    "//#mailpit": {
+      "cache": false,
+      "persistent": true
+    },
+    "//#ngrok": {
+       "cache": false,
+       "persistent": true
     }
   }
 }

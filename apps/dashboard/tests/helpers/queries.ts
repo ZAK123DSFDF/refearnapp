@@ -6,6 +6,7 @@ import {
   referrals,
   subscriptionExpiration,
   PaymentProvider,
+  affiliateClick,
 } from "@/db/schema"
 
 export const invoicesByTx = (
@@ -33,6 +34,21 @@ export const invoicesBySub = (
       and(
         eq(affiliateInvoice.paymentProvider, provider),
         eq(affiliateInvoice.subscriptionId, subscriptionId)
+      )
+    )
+    .orderBy(affiliateInvoice.createdAt)
+
+export const invoicesByCustomer = (
+  customerId: string,
+  provider: PaymentProvider = "stripe"
+) =>
+  db
+    .select()
+    .from(affiliateInvoice)
+    .where(
+      and(
+        eq(affiliateInvoice.paymentProvider, provider),
+        eq(affiliateInvoice.customerId, customerId)
       )
     )
     .orderBy(affiliateInvoice.createdAt)
@@ -81,3 +97,10 @@ export const expectCloseTo = (
     )
   }
 }
+
+export const clicksByLink = (affiliateLinkId: string) =>
+  db
+    .select()
+    .from(affiliateClick)
+    .where(eq(affiliateClick.affiliateLinkId, affiliateLinkId))
+    .orderBy(affiliateClick.createdAt)

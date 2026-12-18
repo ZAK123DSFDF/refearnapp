@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX IF NOT EXISTS "affiliate_invoice_paddle_transaction_uidx" ON "affiliate_invoice" USING btree ("transaction_id") WHERE "affiliate_invoice"."payment_provider" = 'paddle';

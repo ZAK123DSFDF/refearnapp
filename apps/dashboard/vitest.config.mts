@@ -27,7 +27,7 @@ export default defineConfig({
     environment: "node",
     include: ["tests/**/*.test.ts"],
     globalSetup: ["./tests/setup/global-setup.ts"],
-    setupFiles: ["./tests/setup/mocks.ts"],
+    setupFiles: ["./tests/setup/mocks.ts", "./tests/setup/stripeMock.ts"],
     // The app logs expected errors via console.error (e.g. rejected signatures); keep test output readable.
     onConsoleLog(log) {
       if (
@@ -44,6 +44,8 @@ export default defineConfig({
       ENCRYPTION_KEY: process.env.ENCRYPTION_KEY!,
       NEXT_PUBLIC_BASE_URL:
         process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000",
+      STRIPE_SECRET_KEY: "sk_test_vitest_dummy",
+      STRIPE_WEBHOOK_SECRET: "whsec_vitest_secret",
     },
   },
 })
