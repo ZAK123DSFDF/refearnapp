@@ -10,7 +10,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "astro sync && tsc --noEmit"
   },
   "devDependencies": {
     "@astrojs/cloudflare": "^13.5.1",
@@ -22,7 +22,9 @@
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "tailwindcss": "^4.0.0",
-    "vue": "^3.5.34"
+    "vue": "^3.5.34",
+    "typescript": "^7.1.2",
+    "@astrojs/check": "^0.9.12"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.2"
