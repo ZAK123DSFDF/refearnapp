@@ -115,9 +115,30 @@ function stripJsonCommentsAndTrailingCommas(raw) {
   return out.replace(/,\s*([}\]])/g, "$1");
 }
 
-function loadAliasConfig() {
+const aliasCache = new Map();
+
+function getAncestorDirs(fromAbs) {
+  const dirs = [];
+  const rootKey = toKey(ROOT);
+  let dir = path.dirname(fromAbs);
+  while (true) {
+    if (!isInsideRoot(dir) && toKey(dir) !== rootKey) break;
+    dirs.push(dir);
+    if (toKey(dir) === rootKey) break;
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return dirs;
+}
+
+function loadAliasConfigForDir(dir) {
+  const key = toKey(dir);
+  if (aliasCache.has(key)) return aliasCache.get(key);
+
+  let result = null;
   for (const name of ["tsconfig.json", "jsconfig.json"]) {
-    const cfgPath = path.join(ROOT, name);
+    const cfgPath = path.join(dir, name);
     if (!isFile(cfgPath)) continue;
     try {
       const parsed = JSON.parse(
@@ -125,21 +146,40 @@ function loadAliasConfig() {
       );
       const compiler = parsed?.compilerOptions ?? {};
       const baseUrl = compiler.baseUrl
-        ? path.resolve(ROOT, compiler.baseUrl)
-        : ROOT;
+        ? path.resolve(dir, compiler.baseUrl)
+        : dir;
       const paths =
         compiler.paths && typeof compiler.paths === "object"
           ? compiler.paths
           : {};
-      return { baseUrl, paths, hasBaseUrl: Boolean(compiler.baseUrl) };
+      result = { baseUrl, paths, hasBaseUrl: Boolean(compiler.baseUrl) };
+      break;
     } catch {
-      return { baseUrl: ROOT, paths: {}, hasBaseUrl: false };
+      result = null;
     }
   }
-  return { baseUrl: ROOT, paths: {}, hasBaseUrl: false };
+
+  aliasCache.set(key, result);
+  return result;
 }
 
-const ALIAS_CFG = loadAliasConfig();
+function getAliasConfigs(fromAbs) {
+  const configs = [];
+  for (const dir of getAncestorDirs(fromAbs)) {
+    const cfg = loadAliasConfigForDir(dir);
+    if (cfg) configs.push(cfg);
+  }
+  return configs;
+}
+
+function isProjectRoot(dir) {
+  if (toKey(dir) === toKey(ROOT)) return true;
+  return (
+    isFile(path.join(dir, "package.json")) ||
+    isFile(path.join(dir, "tsconfig.json")) ||
+    isFile(path.join(dir, "jsconfig.json"))
+  );
+}
 
 function stripCodeComments(code) {
   let out = "";
@@ -247,15 +287,16 @@ function resolveCandidateFile(candidateAbs) {
   return null;
 }
 
-function matchTsconfigPaths(spec) {
+function matchTsconfigPaths(spec, cfg) {
   const candidates = [];
-  for (const [pattern, targets] of Object.entries(ALIAS_CFG.paths)) {
+  for (const [pattern, targets] of Object.entries(cfg.paths)) {
     if (!Array.isArray(targets)) continue;
     const starIdx = pattern.indexOf("*");
     if (starIdx === -1) {
       if (spec === pattern) {
-        for (const t of targets)
-          candidates.push(path.resolve(ALIAS_CFG.baseUrl, t));
+        for (const t of targets) {
+          candidates.push(path.resolve(cfg.baseUrl, t));
+        }
       }
     } else {
       const prefix = pattern.slice(0, starIdx);
@@ -267,9 +308,7 @@ function matchTsconfigPaths(spec) {
       ) {
         const wildcard = spec.slice(prefix.length, spec.length - suffix.length);
         for (const t of targets) {
-          candidates.push(
-            path.resolve(ALIAS_CFG.baseUrl, t.replace("*", wildcard)),
-          );
+          candidates.push(path.resolve(cfg.baseUrl, t.replace("*", wildcard)));
         }
       }
     }
@@ -289,24 +328,31 @@ function resolveSpecifier(rawSpec, fromAbs) {
     return resolveCandidateFile(path.resolve(ROOT, spec.slice(1)));
   }
 
-  for (const candidate of matchTsconfigPaths(spec)) {
-    const resolved = resolveCandidateFile(candidate);
-    if (resolved) return resolved;
+  const aliasConfigs = getAliasConfigs(fromAbs);
+
+  for (const cfg of aliasConfigs) {
+    for (const candidate of matchTsconfigPaths(spec, cfg)) {
+      const resolved = resolveCandidateFile(candidate);
+      if (resolved) return resolved;
+    }
   }
 
   if (spec.startsWith("@/") || spec.startsWith("~/")) {
     const sub = spec.slice(2);
-    return (
-      resolveCandidateFile(path.resolve(ROOT, "src", sub)) ||
-      resolveCandidateFile(path.resolve(ROOT, sub))
-    );
+    for (const dir of getAncestorDirs(fromAbs)) {
+      if (!isProjectRoot(dir)) continue;
+      const resolved =
+        resolveCandidateFile(path.resolve(dir, "src", sub)) ||
+        resolveCandidateFile(path.resolve(dir, sub));
+      if (resolved) return resolved;
+    }
   }
 
-  if (ALIAS_CFG.hasBaseUrl) {
-    const resolved = resolveCandidateFile(
-      path.resolve(ALIAS_CFG.baseUrl, spec),
-    );
-    if (resolved) return resolved;
+  for (const cfg of aliasConfigs) {
+    if (cfg.hasBaseUrl) {
+      const resolved = resolveCandidateFile(path.resolve(cfg.baseUrl, spec));
+      if (resolved) return resolved;
+    }
   }
 
   return null;
