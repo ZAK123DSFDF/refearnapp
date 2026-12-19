@@ -13,6 +13,9 @@ import { handleAction } from "@/lib/handleAction"
 import { AppError } from "@/lib/exceptions"
 import { headers } from "next/headers"
 import { eq } from "drizzle-orm"
+import { getClientIp } from "@/lib/server/fraud/getClientIp"
+import { isDisposableEmail } from "@/lib/server/fraud/isDisposableEmail"
+import { verifyTurnstile } from "@/lib/server/fraud/verifyTurnstile"
 
 type CreateAffiliatePayload = {
   name: string
@@ -30,8 +33,10 @@ export const SignupAffiliateServer = async ({
   password,
   organizationId,
   inviteToken,
+  turnstileToken,
 }: CreateAffiliatePayload & {
   inviteToken?: string
+  turnstileToken?: string
 }): Promise<MutationData> => {
   return handleAction("Signup Affiliate Server", async () => {
     if (!email || !password || !name || !organizationId) {
@@ -41,8 +46,35 @@ export const SignupAffiliateServer = async ({
         toast: "Please fill in all required fields.",
       })
     }
+
     const headerList = await headers()
-    const ip = headerList.get("x-forwarded-for") || "unknown"
+    const ip = getClientIp(headerList) ?? "unknown"
+
+    // 1. Verify Cloudflare Turnstile token
+    const turnstile = await verifyTurnstile(
+      turnstileToken,
+      ip === "unknown" ? null : ip
+    )
+    if (!turnstile.ok) {
+      throw new AppError({
+        status: 400,
+        error: "TURNSTILE_FAILED",
+        toast: "Captcha verification failed. Please try again.",
+      })
+    }
+
+    const normalizedEmail = email.trim().toLowerCase()
+
+    // 2. Block disposable emails (email/password signup only)
+    if (isDisposableEmail(normalizedEmail)) {
+      throw new AppError({
+        status: 400,
+        error: "DISPOSABLE_EMAIL",
+        toast: "Disposable email addresses are not allowed.",
+        fields: { email: "Please use a permanent email address" },
+      })
+    }
+
     const [org] = await db
       .select()
       .from(organization)
@@ -51,7 +83,6 @@ export const SignupAffiliateServer = async ({
     if (!org) throw new AppError({ status: 404, error: "Org not found" })
     const initialStatus =
       org.programType === "application" ? "pending" : "active"
-    const normalizedEmail = email.trim().toLowerCase()
     const existingAffiliate = await db.query.affiliate.findFirst({
       where: (a, { and, eq }) =>
         and(eq(a.email, normalizedEmail), eq(a.organizationId, organizationId)),

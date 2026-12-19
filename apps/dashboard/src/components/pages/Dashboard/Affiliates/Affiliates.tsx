@@ -33,11 +33,15 @@ import { AppDialog } from "@/components/ui-custom/AppDialog"
 import { InputField, TextareaField } from "@/components/Auth/FormFields"
 import { AffiliateUpdateDialog } from "@/components/ui-custom/AffiliateUpdateDialog"
 import { AffiliateDetails } from "./AffiliateDetails"
+import { AffiliateAnalysisDialog } from "./AffiliateAnalysisDialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useQueryClient } from "@tanstack/react-query"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { AffiliateStatus } from "@/db/schema"
 import { SyncNotice } from "@/components/ui-custom/SyncNotice"
+import { ShieldAlert } from "lucide-react"
+import { cn } from "@/lib/utils"
+import { AffiliateTableView } from "@/components/pages/Dashboard/Affiliates/AffiliatesColumns"
 
 interface AffiliatesTableProps {
   orgId: string
@@ -66,6 +70,12 @@ export default function AffiliatesTable({
   const [selectedAffiliateId, setSelectedAffiliateId] = useState<string | null>(
     null
   )
+
+  const [viewMode, setViewMode] = useState<AffiliateTableView>("performance")
+  const [analysisAffiliateId, setAnalysisAffiliateId] = useState<string | null>(
+    null
+  )
+  const excludeFlagged = mode === "top"
   const [status, setStatus] = useState<AffiliateStatus>("active")
   const queryClient = useQueryClient()
 
@@ -116,15 +126,15 @@ export default function AffiliatesTable({
   const columns = useMemo(
     () =>
       AffiliatesColumns(
-        (id) => {
-          setSelectedAffiliateId(id)
-        },
+        (id) => setSelectedAffiliateId(id),
         (id, newStatus) => {
           statusMutation.mutate({ orgId, affiliateId: id, status: newStatus })
         },
-        status
+        status,
+        (id) => setAnalysisAffiliateId(id),
+        mode === "top" ? "performance" : viewMode
       ),
-    [orgId, status, statusMutation]
+    [orgId, status, statusMutation, mode, viewMode]
   )
 
   const { filters, setFilters } = useQueryFilter()
@@ -137,6 +147,7 @@ export default function AffiliatesTable({
       isTeam ? "team-affiliates" : "org-affiliates",
       orgId,
       status,
+      excludeFlagged,
       filters.year,
       filters.month,
       filters.orderBy,
@@ -144,14 +155,16 @@ export default function AffiliatesTable({
       filters.offset,
       filters.email,
     ],
-    // The fetch function logic switches based on isTeam
     (id, query) =>
       isTeam
         ? api.organization.teams.dashboard.affiliates([
             id,
-            { ...query, status },
+            { ...query, status, excludeFlagged: excludeFlagged || undefined },
           ])
-        : api.organization.dashboard.affiliates([id, { ...query, status }]),
+        : api.organization.dashboard.affiliates([
+            id,
+            { ...query, status, excludeFlagged: excludeFlagged || undefined },
+          ]),
     [
       orgId,
       {
@@ -167,7 +180,12 @@ export default function AffiliatesTable({
       enabled: !!(!affiliate && orgId),
     }
   )
+
   const tableData = searchData?.rows ?? []
+  const flaggedOnPage = tableData.filter(
+    (r) => (r.flaggedCount ?? 0) > 0 || (r.maxSuspicionScore ?? 0) >= 70
+  ).length
+
   const hasNext = searchData?.hasNext ?? false
   const { table } = useAppTable({
     data: tableData,
@@ -205,14 +223,14 @@ export default function AffiliatesTable({
         </CardHeader>
         <CardContent>
           {mode === "default" && (
-            <div className="border-b border-slate-100 mb-2">
+            <div className="border-b border-slate-100 mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <Tabs
                 value={status}
                 onValueChange={(v) => {
                   setStatus(v as AffiliateStatus)
                   setFilters({ offset: 1 })
                 }}
-                className="w-full"
+                className="w-full sm:w-auto"
               >
                 <TabsList className="h-auto p-0 bg-transparent gap-6">
                   <TabsTrigger
@@ -241,8 +259,42 @@ export default function AffiliatesTable({
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
+
+              <div className="inline-flex items-center rounded-lg border bg-muted/50 p-0.5 shrink-0 w-fit mb-2 sm:mb-1.5">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("performance")}
+                  className={cn(
+                    "rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap",
+                    viewMode === "performance"
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  Performance
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("fraud")}
+                  className={cn(
+                    "rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1.5",
+                    viewMode === "fraud"
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+                  Fraud & Risk
+                  {flaggedOnPage > 0 && (
+                    <span className="rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-700 leading-none">
+                      {flaggedOnPage}
+                    </span>
+                  )}
+                </button>
+              </div>
             </div>
           )}
+
           <TableTop
             filters={{
               orderBy: filters.orderBy,
@@ -360,6 +412,13 @@ export default function AffiliatesTable({
         onOpenChange={setOpenUpdate}
         orgId={orgId}
         isTeam={isTeam}
+      />
+      <AffiliateAnalysisDialog
+        orgId={orgId}
+        affiliateId={analysisAffiliateId}
+        isTeam={isTeam}
+        currency={tableData[0]?.currency ?? "USD"}
+        onOpenChange={(open) => !open && setAnalysisAffiliateId(null)}
       />
     </div>
   )

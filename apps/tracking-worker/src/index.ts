@@ -236,7 +236,11 @@ export default {
 			}
 
 			try {
+				const buyerIp = request.headers.get('CF-Connecting-IP') || undefined;
 				const affiliateData = JSON.parse(manualCookieData);
+				if (buyerIp) {
+					affiliateData.buyerIp = buyerIp;
+				}
 				const code = affiliateData.code;
 
 				// Verify org exists
@@ -261,7 +265,7 @@ export default {
 				);
 
 				// Just return success, no Set-Cookie header needed!
-				return new Response(JSON.stringify({ success: true }), {
+				return new Response(JSON.stringify({ success: true, ...(buyerIp ? { buyerIp } : {}) }), {
 					headers: { ...credentialedCorsHeaders, 'Content-Type': 'application/json' },
 				});
 			} catch (e) {

@@ -19,6 +19,7 @@ import { getLink } from "@/util/getOrgFromLink"
 import { notifyAffiliateSale } from "@/services/notifyAffiliateSale"
 import { withWebhookDedupe } from "@/lib/server/webhooks/withWebhookDedupe"
 import { applyCumulativeRefund } from "@/util/applyCumulativeRefund"
+import { evaluateFraud } from "@/lib/server/fraud/evaluateFraud"
 
 export const POST = handleRoute("Stripe Affiliate Webhook", async (req) => {
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
@@ -150,6 +151,46 @@ export const POST = handleRoute("Stripe Affiliate Webhook", async (req) => {
         })
         const affiliateLinkId = promoRecord ? null : affiliateLinkRecord?.id
         const promotionCodeId = promoRecord?.id ?? null
+
+        let refMeta: any = null
+        if (session.metadata?.refearnapp_affiliate_code) {
+          try {
+            refMeta = JSON.parse(session.metadata.refearnapp_affiliate_code)
+          } catch {
+            refMeta = null
+          }
+        }
+        const buyerEmail =
+          refMeta?.email ??
+          session.customer_details?.email ??
+          session.customer_email ??
+          null
+        const buyerIp = refMeta?.buyerIp ?? refMeta?.ip ?? null
+        const winningAffiliateId =
+          promoRecord?.affiliateId ?? affiliateLinkRecord?.affiliateId
+
+        const fraud = winningAffiliateId
+          ? await evaluateFraud({
+              orgId: organizationRecord.id,
+              affiliateId: winningAffiliateId,
+              buyerEmail,
+              buyerIp,
+              holdPeriodDays: organizationRecord.holdPeriodDays,
+              isRenewal: false,
+            })
+          : null
+
+        const fraudFields = fraud
+          ? {
+              status: fraud.status,
+              suspicionScore: fraud.suspicionScore,
+              suspicionReasons: fraud.suspicionReasons,
+              holdUntil: fraud.holdUntil,
+              buyerEmail: fraud.buyerEmail,
+              buyerIp: fraud.buyerIp,
+            }
+          : {}
+
         // 2. UPDATE OR INSERT
         if (placeholder) {
           await db
@@ -166,6 +207,7 @@ export const POST = handleRoute("Stripe Affiliate Webhook", async (req) => {
               promotionCodeId: promotionCodeId,
               reason: finalReason,
               updatedAt: new Date(),
+              ...fraudFields,
             })
             .where(eq(affiliateInvoice.id, placeholder.id))
         } else {
@@ -183,13 +225,12 @@ export const POST = handleRoute("Stripe Affiliate Webhook", async (req) => {
             affiliateLinkId: affiliateLinkId,
             promotionCodeId: promotionCodeId,
             reason: finalReason,
+            ...fraudFields,
           })
         }
         if (promoRecord) {
           await updatePromoStats(promoRecord.id, amount)
         }
-        const winningAffiliateId =
-          promoRecord?.affiliateId ?? affiliateLinkRecord?.affiliateId
         if (winningAffiliateId) {
           await convertReferral(
             session,
@@ -319,6 +360,17 @@ export const POST = handleRoute("Stripe Affiliate Webhook", async (req) => {
           if (promoRecord) {
             await updatePromoStats(promoRecord.id, convertedAmount)
           }
+          const fraud = finalAffiliateId
+            ? await evaluateFraud({
+                orgId: resolvedOrgId,
+                affiliateId: finalAffiliateId,
+                buyerEmail: invoice.customer_email ?? null,
+                buyerIp: null,
+                holdPeriodDays: organizationRecord.holdPeriodDays,
+                isRenewal: true,
+              })
+            : undefined
+
           await invoicePaidUpdate(
             String(invoice.total_excluding_tax ?? 0),
             invoice.currency,
@@ -334,7 +386,8 @@ export const POST = handleRoute("Stripe Affiliate Webhook", async (req) => {
               organizationRecord.commissionValue ??
               "0.00",
             placeholder?.id || null,
-            promoRecord?.id || null
+            promoRecord?.id || null,
+            fraud
           )
           if (finalAffiliateId) {
             const commValue =

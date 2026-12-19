@@ -8,6 +8,7 @@ import {
   BroadcastPayload,
 } from "@/lib/server/internal/broadcastAffiliateService"
 import { AffiliateStatus } from "@/db/schema"
+import { updateInvoiceStatusService } from "@/services/updateInvoiceStatusService"
 
 export const inviteAffiliateAction = async (data: {
   email: string
@@ -40,5 +41,17 @@ export const updateAffiliateStatusAction = async (data: {
     await getOrgAuth(data.orgId)
     await updateAffiliateStatusService(data)
     return { ok: true, toast: `Affiliate status updated to ${data.status}!` }
+  })
+}
+
+export const updateInvoiceStatusAction = async (data: {
+  orgId: string
+  invoiceId: string
+  status: "approved" | "rejected"
+}) => {
+  return handleAction("updateInvoiceStatusAction", async () => {
+    await getOrgAuth(data.orgId)
+    await updateInvoiceStatusService(data)
+    return { ok: true, toast: `Invoice marked as ${data.status}!` }
   })
 }

@@ -1,6 +1,7 @@
 "use client"
-import React, { useState } from "react"
+import React, { useRef, useState } from "react"
 import { Mail, Lock, User, ArrowRight, Loader2 } from "lucide-react"
+import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Button } from "@/components/ui/button"
@@ -107,12 +108,22 @@ const Signup = ({
       : "This email is already registered",
     maxCacheSize: 10,
   })
+  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+  const showTurnstile =
+    affiliate && !isTeam && !isPreview && Boolean(turnstileSiteKey)
+  const turnstileRef = useRef<TurnstileInstance | null>(null)
+  const [turnstileToken, setTurnstileToken] = useState<string>("")
   const affiliateMutation = useAppMutation(SignupAffiliateServer, {
     affiliate,
     disableSuccessToast: true,
     onSuccess: (res: any) => {
       if (!res.ok) {
-        emailCache.addFailedValue(res.data)
+        if (res.data) {
+          emailCache.addFailedValue(res.data)
+        }
+        // Reset single-use Turnstile token on any failed signup
+        turnstileRef.current?.reset()
+        setTurnstileToken("")
       }
     },
   })
@@ -159,6 +170,7 @@ const Signup = ({
   )
   const hasAcceptedTos = form.watch("acceptTos")
   const isBlockedByTos = isTosRequired && !hasAcceptedTos
+  const isBlockedByTurnstile = showTurnstile && !turnstileToken
   const onSubmit = async (data: any) => {
     if (isBlockedByTos) return
     if (isPreview) {
@@ -189,9 +201,23 @@ const Signup = ({
       if (emailCache.shouldSkip(email)) return
       teamMutation.mutate({ ...data, organizationId: orgId })
     } else if (orgId && affiliate) {
+      if (isBlockedByTurnstile) {
+        showCustomToast({
+          type: "error",
+          title: "Verification Required",
+          description: "Please complete the security check before signing up.",
+          affiliate,
+        })
+        return
+      }
       const email = data.email.trim().toLowerCase()
       if (emailCache.shouldSkip(email)) return
-      affiliateMutation.mutate({ ...data, organizationId: orgId, inviteToken })
+      affiliateMutation.mutate({
+        ...data,
+        organizationId: orgId,
+        inviteToken,
+        turnstileToken,
+      })
     } else if (appsumoKey) {
       const email = data.email.trim().toLowerCase()
       if (emailCache.shouldSkip(email)) return
@@ -350,10 +376,22 @@ const Signup = ({
                     </div>
                   </div>
                 )}
+                {showTurnstile && (
+                  <div className="flex justify-center pt-1">
+                    <Turnstile
+                      ref={turnstileRef}
+                      siteKey={turnstileSiteKey!}
+                      onSuccess={(token) => setTurnstileToken(token)}
+                      onExpire={() => setTurnstileToken("")}
+                      onError={() => setTurnstileToken("")}
+                      options={{ theme: "auto" }}
+                    />
+                  </div>
+                )}
                 <Button
                   type="submit"
                   className="w-full"
-                  disabled={isLoading || isBlockedByTos}
+                  disabled={isLoading || isBlockedByTos || isBlockedByTurnstile}
                   style={{
                     backgroundColor: isLoading
                       ? (affiliate && buttonDisabledBackgroundColor) ||

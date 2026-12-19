@@ -39,6 +39,7 @@ export default function OrderSelect<T extends string>({
     name: "Name",
     commissionPaid: "Commission Paid",
     commissionUnpaid: "Commission Unpaid",
+    suspicionScore: "Risk Score",
     email: "Email",
     code: "Coupon Code",
     createdAt: "Date Created",
@@ -57,6 +58,7 @@ export default function OrderSelect<T extends string>({
         "email",
         "commissionPaid",
         "commissionUnpaid",
+        "suspicionScore",
       ]
       return defaultKeys.map((key) => ({ value: key, label: ALL_OPTIONS[key] }))
     }

@@ -12,6 +12,7 @@ import {
   Calendar,
   Clock,
   Coins,
+  DollarSign,
   Globe,
   Link2,
   Percent,
@@ -346,24 +347,36 @@ export default function Settings({ orgData, plan, isTeam = false }: Props) {
                     }
                     affiliate={false}
                   />
-                  {/*<InputField*/}
-                  {/*  control={form.control}*/}
-                  {/*  name="holdPeriodDays"*/}
-                  {/*  label="Hold Period (Days)"*/}
-                  {/*  placeholder="Hold Period (Days)"*/}
-                  {/*  type="number"*/}
-                  {/*  icon={Clock}*/}
-                  {/*  affiliate={false}*/}
-                  {/*/>*/}
-                  {/*<InputField*/}
-                  {/*  control={form.control}*/}
-                  {/*  name="minimumPayoutThreshold"*/}
-                  {/*  label="Min Payout Threshold"*/}
-                  {/*  placeholder="Minimum Payout Threshold"*/}
-                  {/*  type="number"*/}
-                  {/*  icon={DollarSign}*/}
-                  {/*  affiliate={false}*/}
-                  {/*/>*/}
+                  <div className="space-y-1">
+                    <InputField
+                      control={form.control}
+                      name="holdPeriodDays"
+                      label="Hold Period (Days)"
+                      placeholder="45"
+                      type="number"
+                      icon={Clock}
+                      affiliate={false}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Cooldown before new commissions become eligible for payout
+                      (applies to future invoices).
+                    </p>
+                  </div>
+                  <div className="space-y-1">
+                    <InputField
+                      control={form.control}
+                      name="minimumPayoutThreshold"
+                      label={`Min Payout Threshold (${form.watch("currency")})`}
+                      placeholder="0"
+                      type="number"
+                      icon={DollarSign}
+                      affiliate={false}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Affiliates below this eligible unpaid amount are excluded
+                      from payout CSV exports.
+                    </p>
+                  </div>
                 </div>
               </FormSection>
               <FormSection title="Commission Duration" borderTop borderBottom>

@@ -17,6 +17,8 @@ export async function getOrgAuth(orgId: string): Promise<OrgAuthResult> {
       domain: organization.websiteUrl,
       param: organization.referralParam,
       currency: organization.currency,
+      minimumPayoutThreshold: organization.minimumPayoutThreshold,
+      holdPeriodDays: organization.holdPeriodDays,
       userId: organization.userId,
       email: user.email,
     })

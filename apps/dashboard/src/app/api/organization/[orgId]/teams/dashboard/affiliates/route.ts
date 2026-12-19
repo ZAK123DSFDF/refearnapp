@@ -29,6 +29,7 @@ export const GET = handleRoute(
     const status = (searchParams.get("status") as AffiliateStatus) || "active"
     const PAGE_SIZE = 10
     const ordered = orderBy === "none" ? undefined : orderBy
+    const excludeFlagged = searchParams.get("excludeFlagged") === "true"
 
     // 2. 🔐 Team Authorization (The only logic change!)
     const org = await getTeamAuthAction(orgId)
@@ -47,6 +48,7 @@ export const GET = handleRoute(
         offset: (offset - 1) * PAGE_SIZE,
         email,
         status,
+        excludeFlagged,
       }
     )) as AffiliateBasePayout[]
 

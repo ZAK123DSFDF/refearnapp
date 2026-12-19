@@ -9,6 +9,7 @@ export type OrderBy =
   | "name"
   | "commissionPaid"
   | "commissionUnpaid"
+  | "suspicionScore"
   | "none"
   | "code"
   | "createdAt"

@@ -33,5 +33,9 @@ export const orgSettingsSchema = z.object({
   holdPeriodDays: z
     .string()
     .regex(/^\d+$/, "Must be a whole number")
+    .refine(
+      (v) => Number(v) >= 0 && Number(v) <= 365,
+      "Must be between 0 and 365 days"
+    )
     .default("45"),
 })

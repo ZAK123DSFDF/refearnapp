@@ -127,6 +127,13 @@
       "when": 1797494196342,
       "tag": "0017_bouncy_madelyne_pryor",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797694397754,
+      "tag": "0018_tranquil_stick",
+      "breakpoints": true
     }
   ]
 }

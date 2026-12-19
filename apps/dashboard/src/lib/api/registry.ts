@@ -61,7 +61,10 @@ import {
   GET_TEAM_WEBHOOK_KEY_PATH,
   GET_TEAM_AFFILIATE_DETAIL_PATH,
   GET_ORG_BRANDING_PATH,
+  GET_ORG_AFFILIATE_ANALYSIS_PATH,
+  GET_TEAM_AFFILIATE_ANALYSIS_PATH,
 } from "@/lib/api/paths"
+import { AffiliateFraudAnalysis } from "@/lib/types/affiliate/affiliateFraudAnalysis"
 import { AffiliateLinkWithStats } from "@/lib/types/affiliate/affiliateLinkWithStats"
 import { AffiliatePaymentRow } from "@/lib/types/affiliate/affiliatePaymentRow"
 import { DomainRow } from "@/lib/types/organization/domainRow"
@@ -172,6 +175,10 @@ export const API_CONFIG = {
         path: GET_ORG_AFFILIATE_DETAIL_PATH,
         response: {} as ActionResult<AffiliateDetail>,
       },
+      affiliateAnalysis: {
+        path: GET_ORG_AFFILIATE_ANALYSIS_PATH,
+        response: {} as ActionResult<AffiliateFraudAnalysis>,
+      },
       referrals: {
         path: GET_ORG_REFERRALS_TABLE_PATH,
         response: {} as ActionResult<{
@@ -264,6 +271,10 @@ export const API_CONFIG = {
         affiliateDetail: {
           path: GET_TEAM_AFFILIATE_DETAIL_PATH,
           response: {} as ActionResult<AffiliateDetail>,
+        },
+        affiliateAnalysis: {
+          path: GET_TEAM_AFFILIATE_ANALYSIS_PATH,
+          response: {} as ActionResult<AffiliateFraudAnalysis>,
         },
         referrals: {
           path: GET_TEAM_REFERRALS_TABLE_PATH,
