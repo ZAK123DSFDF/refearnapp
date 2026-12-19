@@ -20,6 +20,7 @@ export type PolarAttribution = {
   durationValue: number
   durationUnit: DurationUnit
   email: string | null
+  buyerIp: string | null
   organization: OrganizationRecord
 }
 
@@ -48,6 +49,8 @@ type AffiliateMeta = {
   commissionType?: unknown
   commissionValue?: unknown
   email?: string
+  buyerIp?: string
+  ip?: string
 }
 
 // The checkout metadata value is the JSON string stored in the affiliate cookie:
@@ -88,6 +91,12 @@ export async function resolvePolarAttribution(
     parseAffiliateMetadata(input.metadata) ??
     parseAffiliateMetadata(input.subscriptionMetadata)
   const email = typeof meta?.email === "string" ? meta.email : null
+  const buyerIp =
+    typeof meta?.buyerIp === "string"
+      ? meta.buyerIp
+      : typeof meta?.ip === "string"
+        ? meta.ip
+        : null
 
   const orgDefaults = {
     commissionType: (organization.commissionType ?? "PERCENTAGE") as ValueType,
@@ -108,6 +117,7 @@ export async function resolvePolarAttribution(
           durationValue: promo.commissionDurationValue,
           durationUnit: promo.commissionDurationUnit,
           email,
+          buyerIp,
           organization,
         }
       : null
@@ -141,6 +151,7 @@ export async function resolvePolarAttribution(
         durationValue: orgDefaults.durationValue,
         durationUnit: orgDefaults.durationUnit,
         email,
+        buyerIp,
         organization,
       }
     }
@@ -176,6 +187,7 @@ export async function resolvePolarAttribution(
           affiliateId: link.affiliateId,
           ...orgDefaults,
           email,
+          buyerIp,
           organization,
         }
       }

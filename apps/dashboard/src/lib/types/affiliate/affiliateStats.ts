@@ -6,6 +6,12 @@ export interface AffiliateStats {
   commission: number
   paid: number
   unpaid: number
+  eligibleUnpaid?: number
+  heldUnpaid?: number
+  flaggedUnpaid?: number
+  maxSuspicionScore?: number
+  avgSuspicionScore?: number
+  flaggedCount?: number
   links: string[]
   clickToSignupRate: number
   signupToPaidRate: number
@@ -19,6 +25,7 @@ export interface AffiliatePayout extends Omit<
 > {
   paypalEmail?: string
 }
+
 export interface AffiliateBasePayout extends Omit<AffiliateStats, "currency"> {
   paypalEmail?: string | null
 }

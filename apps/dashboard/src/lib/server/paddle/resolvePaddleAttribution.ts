@@ -21,6 +21,7 @@ export type PaddleAttribution = {
   durationValue: number
   durationUnit: DurationUnit
   email: string | null
+  buyerIp: string | null
   organization: OrganizationRecord
 }
 
@@ -34,6 +35,8 @@ type AffiliateMeta = {
   commissionType?: unknown
   commissionValue?: unknown
   email?: string
+  buyerIp?: string
+  ip?: string
 }
 
 // custom_data.refearnapp_affiliate_code is the JSON string of the affiliate cookie
@@ -70,6 +73,12 @@ export async function resolvePaddleAttribution(
 
   const meta = parseAffiliateMeta(input.customData)
   const email = typeof meta?.email === "string" ? meta.email : null
+  const buyerIp =
+    typeof meta?.buyerIp === "string"
+      ? meta.buyerIp
+      : typeof meta?.ip === "string"
+        ? meta.ip
+        : null
 
   const orgDefaults = {
     commissionType: (organization.commissionType ?? "PERCENTAGE") as ValueType,
@@ -90,6 +99,7 @@ export async function resolvePaddleAttribution(
           durationValue: promo.commissionDurationValue,
           durationUnit: promo.commissionDurationUnit,
           email,
+          buyerIp,
           organization,
         }
       : null
@@ -123,6 +133,7 @@ export async function resolvePaddleAttribution(
         durationValue: orgDefaults.durationValue,
         durationUnit: orgDefaults.durationUnit,
         email,
+        buyerIp,
         organization,
       }
     }
@@ -158,6 +169,7 @@ export async function resolvePaddleAttribution(
           affiliateId: link.affiliateId,
           ...orgDefaults,
           email,
+          buyerIp,
           organization,
         }
       }

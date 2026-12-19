@@ -12,4 +12,5 @@ export type PayoutSortKeys = Extract<
   | "email"
   | "commissionPaid"
   | "commissionUnpaid"
+  | "suspicionScore"
 >

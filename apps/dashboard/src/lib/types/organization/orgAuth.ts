@@ -6,6 +6,8 @@ export type OrgAuthResult = {
   domain: Organization["websiteUrl"]
   param: Organization["referralParam"]
   currency: Organization["currency"]
+  minimumPayoutThreshold: Organization["minimumPayoutThreshold"]
+  holdPeriodDays: Organization["holdPeriodDays"]
   userId: string
   email: string
 }

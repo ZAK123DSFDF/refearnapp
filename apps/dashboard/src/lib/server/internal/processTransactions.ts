@@ -1,4 +1,13 @@
-import { sql, inArray, eq, and, or } from "drizzle-orm"
+import {
+  sql,
+  inArray,
+  eq,
+  and,
+  or,
+  isNull,
+  lte,
+  notInArray,
+} from "drizzle-orm"
 import { db } from "@/db/drizzle"
 import {
   affiliateInvoice,
@@ -50,16 +59,28 @@ async function bulkUpdateInvoices(refIds: string[]) {
 
     const linkIds = links.map((l) => l.id)
     const codeIds = codes.map((c) => c.id)
+
+    if (linkIds.length === 0 && codeIds.length === 0) {
+      return { rowCount: 0 }
+    }
+
     const result = await tx
       .update(affiliateInvoice)
       .set({
         paidAmount: sql`${affiliateInvoice.paidAmount} + ${affiliateInvoice.unpaidAmount}`,
         unpaidAmount: "0.00",
+        status: "paid",
         updatedAt: new Date(),
       })
       .where(
         and(
           sql`${affiliateInvoice.unpaidAmount} > 0`,
+          isNull(affiliateInvoice.refundedAt),
+          notInArray(affiliateInvoice.status, ["flagged", "rejected"]),
+          or(
+            isNull(affiliateInvoice.holdUntil),
+            lte(affiliateInvoice.holdUntil, new Date())
+          ),
           or(
             linkIds.length > 0
               ? inArray(affiliateInvoice.affiliateLinkId, linkIds)

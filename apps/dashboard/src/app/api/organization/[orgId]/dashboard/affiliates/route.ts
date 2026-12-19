@@ -27,6 +27,7 @@ export const GET = handleRoute(
       : 1
     const email = searchParams.get("email") || undefined
     const status = (searchParams.get("status") as AffiliateStatus) || "active"
+    const excludeFlagged = searchParams.get("excludeFlagged") === "true"
 
     const PAGE_SIZE = 10
     const ordered = orderBy === "none" ? undefined : orderBy
@@ -48,6 +49,7 @@ export const GET = handleRoute(
         offset: (offset - 1) * PAGE_SIZE,
         email,
         status,
+        excludeFlagged,
       }
     )) as AffiliateBasePayout[]
 

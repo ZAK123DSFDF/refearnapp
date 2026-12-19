@@ -25,6 +25,7 @@ import {
   upsertPolarDiscount,
 } from "@/lib/server/polar/syncPolarDiscounts"
 import { redis } from "@/lib/redis"
+import { evaluateFraud } from "@/lib/server/fraud/evaluateFraud"
 
 type Params = { orgId: string }
 
@@ -181,6 +182,18 @@ async function handleOrderPaid(orgId: string, order: any) {
         ? "subscription_create"
         : "subscription_update"
 
+  const isRenewal = reason === "subscription_update"
+  const buyerEmail = attribution.email ?? order.customer?.email ?? null
+
+  const fraud = await evaluateFraud({
+    orgId,
+    affiliateId: attribution.affiliateId,
+    buyerEmail,
+    buyerIp: attribution.buyerIp,
+    holdPeriodDays: attribution.organization.holdPeriodDays,
+    isRenewal,
+  })
+
   const [created] = await db
     .insert(affiliateInvoice)
     .values({
@@ -198,6 +211,12 @@ async function handleOrderPaid(orgId: string, order: any) {
       promotionCodeId: attribution.promo?.id ?? null,
       affiliateLinkId: attribution.linkId,
       reason,
+      status: fraud.status,
+      suspicionScore: fraud.suspicionScore,
+      suspicionReasons: fraud.suspicionReasons,
+      holdUntil: fraud.holdUntil,
+      buyerEmail: fraud.buyerEmail,
+      buyerIp: fraud.buyerIp,
     })
     .onConflictDoNothing()
     .returning({ id: affiliateInvoice.id })

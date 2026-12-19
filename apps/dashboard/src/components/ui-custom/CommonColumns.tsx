@@ -1,8 +1,13 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
 import { LinksDialog } from "@/components/ui-custom/LinksDialog"
+import {
+  RiskScoreBadge,
+  RiskStatusDot,
+} from "@/components/ui-custom/RiskScoreBadge"
+import { ShieldAlert } from "lucide-react"
 
-// 💰 Helper to format currency safely
 const formatCurrency = (value: any, currency: string = "USD") => {
   const amount = parseFloat(value)
   if (isNaN(amount)) return "-"
@@ -15,26 +20,42 @@ const formatCurrency = (value: any, currency: string = "USD") => {
 const INTERACTIVE_CLASS =
   "p-0 h-auto font-medium text-slate-900 underline decoration-dashed decoration-slate-300 underline-offset-4 cursor-help hover:text-slate-600 transition-colors text-left"
 
-// 📦 Common columns shared between affiliate & payout tables
 export const getCommonAffiliateColumns = (
-  onEmailClick?: (id: string) => void
+  onEmailClick?: (id: string) => void,
+  onAnalyzeClick?: (id: string) => void
 ) => ({
   email: {
     accessorKey: "email",
     header: "Email",
     cell: ({ row }: any) => {
       const email = row.getValue("email")
+      const dot = (
+        <RiskStatusDot
+          score={row.original.maxSuspicionScore ?? 0}
+          flaggedCount={row.original.flaggedCount ?? 0}
+          heldUnpaid={row.original.heldUnpaid ?? 0}
+        />
+      )
+
       if (onEmailClick) {
         return (
-          <button
-            onClick={() => onEmailClick(row.original.id)}
-            className={INTERACTIVE_CLASS}
-          >
-            {email}
-          </button>
+          <div className="flex items-center gap-2 min-w-0">
+            {dot}
+            <button
+              onClick={() => onEmailClick(row.original.id)}
+              className={`${INTERACTIVE_CLASS} truncate`}
+            >
+              {email}
+            </button>
+          </div>
         )
       }
-      return <div className="lowercase text-sm">{email}</div>
+      return (
+        <div className="flex items-center gap-2 min-w-0">
+          {dot}
+          <span className="lowercase text-sm truncate">{email}</span>
+        </div>
+      )
     },
   } as any,
   links: {
@@ -65,7 +86,7 @@ export const getCommonAffiliateColumns = (
     cell: ({ row }: any) => {
       const currency = row.original.currency || "USD"
       return (
-        <div className="text-right font-medium">
+        <div className="text-right font-medium whitespace-nowrap">
           {formatCurrency(row.getValue("commission"), currency)}
         </div>
       )
@@ -77,7 +98,7 @@ export const getCommonAffiliateColumns = (
     cell: ({ row }: any) => {
       const currency = row.original.currency || "USD"
       return (
-        <div className="text-right font-medium">
+        <div className="text-right font-medium whitespace-nowrap">
           {formatCurrency(row.getValue("paid"), currency)}
         </div>
       )
@@ -89,13 +110,37 @@ export const getCommonAffiliateColumns = (
     cell: ({ row }: any) => {
       const currency = row.original.currency || "USD"
       return (
-        <div className="text-right font-medium">
+        <div className="text-right font-medium whitespace-nowrap">
           {formatCurrency(row.getValue("unpaid"), currency)}
         </div>
       )
     },
   },
+  riskScore: {
+    id: "riskScore",
+    header: "Risk Score",
+    cell: ({ row }: any) => (
+      <RiskScoreBadge
+        score={row.original.maxSuspicionScore ?? 0}
+        flaggedCount={row.original.flaggedCount ?? 0}
+      />
+    ),
+  },
+  analysis: {
+    id: "analysis",
+    header: "Analysis",
+    cell: ({ row }: any) => (
+      <Button
+        variant="outline"
+        size="sm"
+        className="h-7 text-xs gap-1.5 whitespace-nowrap shrink-0"
+        onClick={() => onAnalyzeClick?.(row.original.id)}
+      >
+        <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+        Show Analysis
+      </Button>
+    ),
+  },
 })
 
-// 🚀 Instance for standard use (like Payout table) to prevent import errors
 export const commonAffiliateColumns = getCommonAffiliateColumns()

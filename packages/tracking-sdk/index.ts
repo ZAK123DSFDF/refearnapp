@@ -56,7 +56,13 @@ export async function trackSignup(email: string) {
       credentials: "include",
     });
 
-    return await res.json();
+    const result = await res.json();
+    if (result?.buyerIp) {
+      const enrichedData = { ...updatedData, buyerIp: result.buyerIp };
+      document.cookie = `${cookieName}=${encodeURIComponent(JSON.stringify(enrichedData))}; Path=/; Max-Age=${maxAge}; SameSite=Lax`;
+    }
+
+    return result;
   } catch (err) {
     console.error("Refearnapp Tracking Error:", err);
     return { success: false, error: "Network or Configuration Error" };

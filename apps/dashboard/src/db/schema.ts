@@ -699,6 +699,8 @@ export const affiliateInvoice = pgTable(
       precision: 10,
       scale: 2,
     }),
+    buyerEmail: text("buyer_email"),
+    buyerIp: text("buyer_ip"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },

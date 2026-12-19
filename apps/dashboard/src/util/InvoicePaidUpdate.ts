@@ -5,6 +5,7 @@ import { convertToUSD } from "@/util/CurrencyConvert"
 import { affiliateInvoice } from "@/db/schema"
 import { db } from "@/db/drizzle"
 import { eq } from "drizzle-orm"
+import type { FraudEvaluationResult } from "@/lib/server/fraud/evaluateFraud"
 
 export const invoicePaidUpdate = async (
   total: string,
@@ -15,7 +16,8 @@ export const invoicePaidUpdate = async (
   commissionType: string,
   commissionValue: string,
   placeholderId?: string | null,
-  promotionCodeId?: string | null
+  promotionCodeId?: string | null,
+  fraud?: FraudEvaluationResult
 ) => {
   const rawAmount = safeFormatAmount(total)
   const rawCurrency = currency ?? "usd"
@@ -49,6 +51,16 @@ export const invoicePaidUpdate = async (
     subscriptionId,
     affiliateLinkId,
     promotionCodeId,
+    ...(fraud
+      ? {
+          status: fraud.status,
+          suspicionScore: fraud.suspicionScore,
+          suspicionReasons: fraud.suspicionReasons,
+          holdUntil: fraud.holdUntil,
+          buyerEmail: fraud.buyerEmail,
+          buyerIp: fraud.buyerIp,
+        }
+      : {}),
   }
 
   if (placeholderId) {

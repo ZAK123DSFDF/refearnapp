@@ -48,6 +48,7 @@ export async function getAffiliatesWithStatsAction(
     offset?: number
     email?: string
     status?: AffiliateStatus
+    excludeFlagged?: boolean
   }
 ) {
   const targetStatus = opts?.status ?? "active"
@@ -127,6 +128,9 @@ export async function getAffiliatesWithStatsAction(
       paidAmount: affiliateInvoice.paidAmount,
       unpaidAmount: affiliateInvoice.unpaidAmount,
       refundedAt: affiliateInvoice.refundedAt,
+      status: affiliateInvoice.status,
+      suspicionScore: affiliateInvoice.suspicionScore,
+      holdUntil: affiliateInvoice.holdUntil,
       reason: affiliateInvoice.reason,
       createdAt: affiliateInvoice.createdAt, // Needed for date filtering
     })
@@ -239,6 +243,89 @@ export async function getAffiliatesWithStatsAction(
     .groupBy(affiliate.id)
     .as("unpaid_sq")
 
+  // 6. Isolated Fraud Metrics Aggregation
+  const fraudSq = db
+    .select({
+      affiliateId: affiliate.id,
+      maxScore:
+        sql<number>`coalesce(max(${invoiceOwnerSq.suspicionScore}), 0)`.as(
+          "max_suspicion_score"
+        ),
+      avgScore:
+        sql<number>`coalesce(round(avg(${invoiceOwnerSq.suspicionScore})), 0)`.as(
+          "avg_suspicion_score"
+        ),
+      flaggedCount:
+        sql<number>`count(distinct ${invoiceOwnerSq.invoiceId}) FILTER (WHERE ${invoiceOwnerSq.status} = 'flagged')`.as(
+          "flagged_count"
+        ),
+    })
+    .from(affiliate)
+    .leftJoin(
+      invoiceOwnerSq,
+      buildWhereWithDate(
+        [
+          eq(invoiceOwnerSq.ownerAffiliateId, affiliate.id),
+          isNull(invoiceOwnerSq.refundedAt),
+        ],
+        invoiceOwnerSq,
+        year,
+        month,
+        false,
+        months
+      )
+    )
+    .where(
+      and(
+        eq(affiliate.organizationId, orgId),
+        eq(affiliate.status, targetStatus)
+      )
+    )
+    .groupBy(affiliate.id)
+    .as("fraud_sq")
+
+  // 7. Isolated Payout Eligibility Breakdown (hold period + flagged/rejected guard)
+  const eligibilitySq = db
+    .select({
+      affiliateId: affiliate.id,
+      eligibleAmount:
+        sql<number>`coalesce(sum(${invoiceOwnerSq.unpaidAmount}) FILTER (WHERE ${invoiceOwnerSq.status} NOT IN ('flagged', 'rejected') AND (${invoiceOwnerSq.holdUntil} IS NULL OR ${invoiceOwnerSq.holdUntil} <= NOW())), 0)`.as(
+          "eligible_amount"
+        ),
+      heldAmount:
+        sql<number>`coalesce(sum(${invoiceOwnerSq.unpaidAmount}) FILTER (WHERE ${invoiceOwnerSq.status} NOT IN ('flagged', 'rejected') AND ${invoiceOwnerSq.holdUntil} > NOW()), 0)`.as(
+          "held_amount"
+        ),
+      flaggedAmount:
+        sql<number>`coalesce(sum(${invoiceOwnerSq.unpaidAmount}) FILTER (WHERE ${invoiceOwnerSq.status} = 'flagged'), 0)`.as(
+          "flagged_amount"
+        ),
+    })
+    .from(affiliate)
+    .leftJoin(
+      invoiceOwnerSq,
+      buildWhereWithDate(
+        [
+          eq(invoiceOwnerSq.ownerAffiliateId, affiliate.id),
+          isNull(invoiceOwnerSq.refundedAt),
+          sql`${invoiceOwnerSq.unpaidAmount} > 0`,
+        ],
+        invoiceOwnerSq,
+        year,
+        month,
+        false,
+        months
+      )
+    )
+    .where(
+      and(
+        eq(affiliate.organizationId, orgId),
+        eq(affiliate.status, targetStatus)
+      )
+    )
+    .groupBy(affiliate.id)
+    .as("eligibility_sq")
+
   // --- REST OF YOUR CODE (Final select and execution) IS CORRECT ---
 
   const visitsSql = sql<number>`coalesce(${clickSq.clicks}, 0)`.mapWith(Number)
@@ -255,6 +342,18 @@ export async function getAffiliatesWithStatsAction(
     Number
   )
   const linksSql = sql<string[]>`${clickSq.links}`
+  const maxSuspicionScoreSql =
+    sql<number>`coalesce(${fraudSq.maxScore}, 0)`.mapWith(Number)
+  const avgSuspicionScoreSql =
+    sql<number>`coalesce(${fraudSq.avgScore}, 0)`.mapWith(Number)
+  const flaggedCountSql =
+    sql<number>`coalesce(${fraudSq.flaggedCount}, 0)`.mapWith(Number)
+  const eligibleUnpaidSql =
+    sql<number>`coalesce(${eligibilitySq.eligibleAmount}, 0)`.mapWith(Number)
+  const heldUnpaidSql =
+    sql<number>`coalesce(${eligibilitySq.heldAmount}, 0)`.mapWith(Number)
+  const flaggedUnpaidSql =
+    sql<number>`coalesce(${eligibilitySq.flaggedAmount}, 0)`.mapWith(Number)
 
   const baseFields = buildAffiliateStatsSelect({
     ...opts,
@@ -280,6 +379,12 @@ export async function getAffiliatesWithStatsAction(
     commission: commissionSql,
     paid: paidAmountSql,
     unpaid: unpaidAmountSql,
+    eligibleUnpaid: eligibleUnpaidSql,
+    heldUnpaid: heldUnpaidSql,
+    flaggedUnpaid: flaggedUnpaidSql,
+    maxSuspicionScore: maxSuspicionScoreSql,
+    avgSuspicionScore: avgSuspicionScoreSql,
+    flaggedCount: flaggedCountSql,
     links: linksSql,
     currency: organization.currency,
     paypalEmail: affiliatePayoutMethod.accountIdentifier,
@@ -301,6 +406,7 @@ export async function getAffiliatesWithStatsAction(
       commission: commissionSql,
       commissionPaid: paidAmountSql,
       commissionUnpaid: unpaidAmountSql,
+      suspicionScore: maxSuspicionScoreSql,
       email: affiliate.email,
     }
     const base = orderByMap[opts.orderBy] ?? affiliate.email
@@ -314,7 +420,9 @@ export async function getAffiliatesWithStatsAction(
   if (opts?.email) {
     whereConditions.push(ilike(affiliate.email, `%${opts.email}%`))
   }
-
+  if (opts?.excludeFlagged) {
+    whereConditions.push(sql`coalesce(${fraudSq.flaggedCount}, 0) = 0`)
+  }
   const chained = db
     .select(selectedFields)
     .from(affiliate)
@@ -323,6 +431,8 @@ export async function getAffiliatesWithStatsAction(
     .leftJoin(salesSqBase, eq(salesSqBase.affiliateId, affiliate.id))
     .leftJoin(paidSq, eq(paidSq.affiliateId, affiliate.id))
     .leftJoin(unpaidSq, eq(unpaidSq.affiliateId, affiliate.id))
+    .leftJoin(fraudSq, eq(fraudSq.affiliateId, affiliate.id))
+    .leftJoin(eligibilitySq, eq(eligibilitySq.affiliateId, affiliate.id))
     .leftJoin(organization, eq(organization.id, orgId))
     .leftJoin(
       affiliatePayoutMethod,

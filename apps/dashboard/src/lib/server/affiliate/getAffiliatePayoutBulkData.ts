@@ -32,14 +32,23 @@ export async function getAffiliatePayoutBulkData(
   )) as AffiliatePayout[]
   const converted = await convertedCurrency<AffiliatePayout>(org.currency, rows)
   if (isExport) {
-    const validRows = converted.filter(
-      (r) => r.unpaid > 0 && r.paypalEmail?.trim()
-    )
+    const threshold = Number(org.minimumPayoutThreshold ?? 0)
+    const validRows = converted
+      .filter((r) => {
+        const eligible = r.eligibleUnpaid ?? 0
+        return eligible > 0 && eligible >= threshold && r.paypalEmail?.trim()
+      })
+      .map((r) => ({
+        ...r,
+        // Ensure CSV generation exports only eligible amount
+        unpaid: r.eligibleUnpaid ?? 0,
+      }))
 
     if (validRows.length === 0) {
       throw new AppError({
         status: 400,
-        toast: "No unpaid commissions with PayPal email found",
+        toast:
+          "No eligible unpaid commissions meet the minimum payout threshold, hold period, and PayPal email requirements",
       })
     }
     return {

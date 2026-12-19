@@ -46,11 +46,13 @@ export const fakeRedis = {
     return alive(store.get(key)) || hashes.has(key) || sets.has(key) ? 1 : 0
   },
   async incr(key: string) {
-    const cur = alive(store.get(key)) ? Number(store.get(key)!.value) || 0 : 0
+    const existing = store.get(key)
+    const isAlive = alive(existing)
+    const cur = isAlive ? Number(existing!.value) || 0 : 0
     const next = cur + 1
     store.set(key, {
       value: String(next),
-      expiresAt: store.get(key)?.expiresAt,
+      expiresAt: isAlive ? existing!.expiresAt : undefined,
     })
     return next
   },

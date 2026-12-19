@@ -27,6 +27,7 @@ import { safeFormatAmount } from "@/util/SafeParse"
 import { updatePromoStats } from "@/util/updatePromoStats"
 import { convertPaddleReferral } from "@/util/convertPaddleReferral"
 import { applyCumulativeRefund } from "@/util/applyCumulativeRefund"
+import { evaluateFraud } from "@/lib/server/fraud/evaluateFraud"
 
 type Params = { orgId: string }
 type PaddleEvent = { event_id: string; event_type: string; data: any }
@@ -226,6 +227,22 @@ async function handleTransactionCompleted(orgId: string, tx: any) {
         ? "subscription_update"
         : "subscription_create"
 
+  const isRenewal = reason === "subscription_update"
+  const buyerEmail =
+    attribution.email ??
+    tx.customer?.email ??
+    tx.billing_details?.email ??
+    null
+
+  const fraud = await evaluateFraud({
+    orgId,
+    affiliateId: attribution.affiliateId,
+    buyerEmail,
+    buyerIp: attribution.buyerIp,
+    holdPeriodDays: attribution.organization.holdPeriodDays,
+    isRenewal,
+  })
+
   const [created] = await db
     .insert(affiliateInvoice)
     .values({
@@ -243,6 +260,12 @@ async function handleTransactionCompleted(orgId: string, tx: any) {
       promotionCodeId: attribution.promo?.id ?? null,
       affiliateLinkId: attribution.linkId,
       reason,
+      status: fraud.status,
+      suspicionScore: fraud.suspicionScore,
+      suspicionReasons: fraud.suspicionReasons,
+      holdUntil: fraud.holdUntil,
+      buyerEmail: fraud.buyerEmail,
+      buyerIp: fraud.buyerIp,
     })
     .onConflictDoNothing()
     .returning({ id: affiliateInvoice.id })
