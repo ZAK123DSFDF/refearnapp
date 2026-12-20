@@ -10,6 +10,10 @@ import { MutationData } from "@/lib/types/organization/response"
 import { handleAction } from "@/lib/handleAction"
 import { AppError } from "@/lib/exceptions"
 import { restrictSelfHostedSignup } from "@/lib/server/organization/selfHostedGuards"
+import { headers } from "next/headers"
+import { getClientIp } from "@/lib/server/fraud/getClientIp"
+import { isDisposableEmail } from "@/lib/server/fraud/isDisposableEmail"
+import { verifyTurnstile } from "@/lib/server/fraud/verifyTurnstile"
 
 type CreateUserPayload = {
   name: string
@@ -26,9 +30,11 @@ export const SignupServer = async ({
   password,
   transactionId,
   polarCheckoutId,
+  turnstileToken,
 }: CreateUserPayload & {
   transactionId?: string
   polarCheckoutId?: string
+  turnstileToken?: string
 }): Promise<MutationData> => {
   return handleAction("Signup Server", async () => {
     await restrictSelfHostedSignup(false)
@@ -45,7 +51,31 @@ export const SignupServer = async ({
       })
     }
 
+    const headerList = await headers()
+    const ip = getClientIp(headerList)
+
+    // 1. Verify Cloudflare Turnstile
+    const turnstile = await verifyTurnstile(turnstileToken, ip)
+    if (!turnstile.ok) {
+      throw new AppError({
+        status: 400,
+        error: "TURNSTILE_FAILED",
+        toast: "Captcha verification failed. Please try again.",
+      })
+    }
+
     const normalizedEmail = email.trim().toLowerCase()
+
+    // 2. Block disposable emails
+    if (isDisposableEmail(normalizedEmail)) {
+      throw new AppError({
+        status: 400,
+        error: "DISPOSABLE_EMAIL",
+        toast: "Disposable email addresses are not allowed.",
+        fields: { email: "Please use a permanent email address" },
+      })
+    }
+
     const existingUser = await db.query.user.findFirst({
       where: (u, { eq }) => eq(u.email, normalizedEmail),
     })

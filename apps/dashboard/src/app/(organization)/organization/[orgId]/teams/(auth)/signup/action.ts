@@ -9,6 +9,9 @@ import { customAlphabet } from "nanoid"
 import { MutationData } from "@/lib/types/organization/response"
 import { handleAction } from "@/lib/handleAction"
 import { AppError } from "@/lib/exceptions"
+import { headers } from "next/headers"
+import { getClientIp } from "@/lib/server/fraud/getClientIp"
+import { verifyTurnstile } from "@/lib/server/fraud/verifyTurnstile"
 
 type CreateAffiliatePayload = {
   name: string
@@ -25,7 +28,10 @@ export const SignupTeamServer = async ({
   email,
   password,
   organizationId,
-}: CreateAffiliatePayload): Promise<MutationData> => {
+  turnstileToken,
+}: CreateAffiliatePayload & {
+  turnstileToken?: string
+}): Promise<MutationData> => {
   return handleAction("Signup Team Server", async () => {
     if (!email || !password || !name || !organizationId) {
       throw new AppError({
@@ -34,6 +40,19 @@ export const SignupTeamServer = async ({
         toast: "Please fill in all required fields.",
       })
     }
+
+    const headerList = await headers()
+    const ip = getClientIp(headerList)
+
+    const turnstile = await verifyTurnstile(turnstileToken, ip)
+    if (!turnstile.ok) {
+      throw new AppError({
+        status: 400,
+        error: "TURNSTILE_FAILED",
+        toast: "Captcha verification failed. Please try again.",
+      })
+    }
+
     const normalizedEmail = email.trim().toLowerCase()
     const existingTeam = await db.query.team.findFirst({
       where: (a, { and, eq }) =>
