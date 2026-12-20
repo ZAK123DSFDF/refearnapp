@@ -147,19 +147,19 @@
 </template>
 
 <script setup>
-import { reactive, computed } from 'vue';
+import { reactive, computed } from "vue"
 
 const form = reactive({
-  arpu: 49,
-  churn: 3.5,
-  margin: 85,
-});
+	arpu: 49,
+	churn: 3.5,
+	margin: 85,
+})
 
-const customerLifespan = computed(() => 1 / (form.churn / 100) || 0);
-const lifetimeRevenue = computed(() => form.arpu * customerLifespan.value);
-const ltv = computed(() => lifetimeRevenue.value * (form.margin / 100));
+const customerLifespan = computed(() => 1 / (form.churn / 100) || 0)
+const lifetimeRevenue = computed(() => form.arpu * customerLifespan.value)
+const ltv = computed(() => lifetimeRevenue.value * (form.margin / 100))
 
 const formatNumber = (num) => {
-  return new Intl.NumberFormat().format(Math.round(num));
-};
+	return new Intl.NumberFormat().format(Math.round(num))
+}
 </script>

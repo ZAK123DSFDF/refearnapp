@@ -60,16 +60,16 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed } from "vue"
 
-const visitors = ref(5000);
-const ltv = ref(50);
-const convRate = ref(2); // 2% of referred traffic converts
+const visitors = ref(5000)
+const ltv = ref(50)
+const convRate = ref(2) // 2% of referred traffic converts
 
 const potentialROI = computed(() => {
-  // Logic: 10% of visitors refer 1 person. 2% of those clickers convert.
-  const referredLeads = visitors.value * 0.1;
-  const newCustomers = referredLeads * (convRate.value / 100);
-  return Math.round(newCustomers * ltv.value).toLocaleString();
-});
+	// Logic: 10% of visitors refer 1 person. 2% of those clickers convert.
+	const referredLeads = visitors.value * 0.1
+	const newCustomers = referredLeads * (convRate.value / 100)
+	return Math.round(newCustomers * ltv.value).toLocaleString()
+})
 </script>

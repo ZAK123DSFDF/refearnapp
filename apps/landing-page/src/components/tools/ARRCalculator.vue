@@ -177,38 +177,38 @@
 </template>
 
 <script setup>
-import { reactive, computed } from 'vue';
+import { reactive, computed } from "vue"
 
 const form = reactive({
-  mrr: 10000,
-  expansion: 500,
-  annualGrowth: 50,
-  multiple: 8,
-});
+	mrr: 10000,
+	expansion: 500,
+	annualGrowth: 50,
+	multiple: 8,
+})
 
-const currentARR = computed(() => (form.mrr + form.expansion) * 12);
+const currentARR = computed(() => (form.mrr + form.expansion) * 12)
 
 const projectedARR = computed(() => {
-  return Math.round(currentARR.value * (1 + form.annualGrowth / 100));
-});
+	return Math.round(currentARR.value * (1 + form.annualGrowth / 100))
+})
 
-const valuation = computed(() => currentARR.value * form.multiple);
+const valuation = computed(() => currentARR.value * form.multiple)
 
 const roadmap = computed(() => {
-  let list = [];
-  let base = currentARR.value;
-  for (let i = 1; i <= 3; i++) {
-    base = base * (1 + form.annualGrowth / 100);
-    list.push({
-      year: i,
-      arr: Math.round(base),
-      mrr: Math.round(base / 12),
-    });
-  }
-  return list;
-});
+	let list = []
+	let base = currentARR.value
+	for (let i = 1; i <= 3; i++) {
+		base = base * (1 + form.annualGrowth / 100)
+		list.push({
+			year: i,
+			arr: Math.round(base),
+			mrr: Math.round(base / 12),
+		})
+	}
+	return list
+})
 
 const formatNumber = (num) => {
-  return new Intl.NumberFormat().format(num);
-};
+	return new Intl.NumberFormat().format(num)
+}
 </script>

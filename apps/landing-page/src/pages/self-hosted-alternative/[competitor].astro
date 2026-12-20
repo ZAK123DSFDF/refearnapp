@@ -1,40 +1,59 @@
 ---
-import Layout from '../../layouts/Layout.astro';
-import Header from '../../components/Header.astro';
-import Footer from '../../components/Footer.astro';
-import { competitors } from '../../data/competitors';
+import Layout from "../../layouts/Layout.astro"
+import Header from "../../components/Header.astro"
+import Footer from "../../components/Footer.astro"
+import { competitors } from "../../data/competitors"
 
 export async function getStaticPaths() {
-  return competitors.map((c) => ({
-    params: { competitor: c.slug },
-    props: { info: c },
-  }));
+	return competitors.map((c) => ({
+		params: { competitor: c.slug },
+		props: { info: c },
+	}))
 }
 
-const { info } = Astro.props;
+const { info } = Astro.props
 
 const otherCompetitors = competitors
-  .filter((c) => c.slug !== info.slug)
-  .slice(0, 8);
+	.filter((c) => c.slug !== info.slug)
+	.slice(0, 8)
 
-const checkIcon = `<svg class="w-5 h-5 text-purple-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>`;
-const crossIcon = `<svg class="w-5 h-5 text-red-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path></svg>`;
+const checkIcon = `<svg class="w-5 h-5 text-purple-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>`
+const crossIcon = `<svg class="w-5 h-5 text-red-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path></svg>`
 
 // Average VPS hosting cost estimate for self-hosting RefearnApp
-const MONTHLY_HOSTING_ESTIMATE = 10; // $10/mo average VPS
-const annualHostingCost = MONTHLY_HOSTING_ESTIMATE * 12;
+const MONTHLY_HOSTING_ESTIMATE = 10 // $10/mo average VPS
+const annualHostingCost = MONTHLY_HOSTING_ESTIMATE * 12
 
-const year1Save = info.annualPrice - annualHostingCost;
-const year2Save = (info.annualPrice * 2) - (annualHostingCost * 2);
-const year3Save = (info.annualPrice * 3) - (annualHostingCost * 3);
+const year1Save = info.annualPrice - annualHostingCost
+const year2Save = info.annualPrice * 2 - annualHostingCost * 2
+const year3Save = info.annualPrice * 3 - annualHostingCost * 3
 
 const readinessItems = [
-  { id: 'control', label: 'I want my affiliate data on my own server, not a third party\u2019s cloud' },
-  { id: 'cost', label: 'I want to pay a few dollars in hosting instead of a recurring subscription' },
-  { id: 'uptime', label: 'I want to control my own backups, uptime and infrastructure' },
-  { id: 'privacy', label: 'I don\u2019t want any third party able to access or process my customer data' },
-  { id: 'longterm', label: 'I\u2019m planning to run this for years and want the lowest long-term cost' },
-];
+	{
+		id: "control",
+		label:
+			"I want my affiliate data on my own server, not a third party\u2019s cloud",
+	},
+	{
+		id: "cost",
+		label:
+			"I want to pay a few dollars in hosting instead of a recurring subscription",
+	},
+	{
+		id: "uptime",
+		label: "I want to control my own backups, uptime and infrastructure",
+	},
+	{
+		id: "privacy",
+		label:
+			"I don\u2019t want any third party able to access or process my customer data",
+	},
+	{
+		id: "longterm",
+		label:
+			"I\u2019m planning to run this for years and want the lowest long-term cost",
+	},
+]
 ---
 
 <Layout

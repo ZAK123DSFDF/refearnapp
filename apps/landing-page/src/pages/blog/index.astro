@@ -1,20 +1,20 @@
 ---
 // apps/landing-page/src/pages/blog/index.astro
-import Layout from '../../layouts/Layout.astro';
-import Header from '../../components/Header.astro';
-import Footer from '../../components/Footer.astro';
-import BlogCard from '../../components/blog/BlogCard';
-import { getLocalBlogPosts } from '../../utils/blog';
+import Layout from "../../layouts/Layout.astro"
+import Header from "../../components/Header.astro"
+import Footer from "../../components/Footer.astro"
+import BlogCard from "../../components/blog/BlogCard"
+import { getLocalBlogPosts } from "../../utils/blog"
 
-const allPosts = await getLocalBlogPosts();
+const allPosts = await getLocalBlogPosts()
 
 const formatDate = (date: string) => {
-  return new Date(date).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-};
+	return new Date(date).toLocaleDateString("en-US", {
+		month: "short",
+		day: "numeric",
+		year: "numeric",
+	})
+}
 ---
 
 <Layout

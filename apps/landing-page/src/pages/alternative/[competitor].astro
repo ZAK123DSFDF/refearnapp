@@ -1,31 +1,31 @@
 ---
-import Layout from '../../layouts/Layout.astro';
-import Header from '../../components/Header.astro';
-import Footer from '../../components/Footer.astro';
-import { competitors } from '../../data/competitors';
-import PricingCTA from '../../components/blog/PricingCTA';
-import { PRICES, CURRENT_CONFIG_MODE, PRICING_CONFIG } from '../../lib/pricing';
+import Layout from "../../layouts/Layout.astro"
+import Header from "../../components/Header.astro"
+import Footer from "../../components/Footer.astro"
+import { competitors } from "../../data/competitors"
+import PricingCTA from "../../components/blog/PricingCTA"
+import { PRICES, CURRENT_CONFIG_MODE, PRICING_CONFIG } from "../../lib/pricing"
 
 export async function getStaticPaths() {
-  return competitors.map((c) => ({
-    params: { competitor: c.slug },
-    props: { info: c },
-  }));
+	return competitors.map((c) => ({
+		params: { competitor: c.slug },
+		props: { info: c },
+	}))
 }
 
-const { info } = Astro.props;
+const { info } = Astro.props
 
 const otherCompetitors = competitors
-  .filter((c) => c.slug !== info.slug)
-  .slice(0, 8);
+	.filter((c) => c.slug !== info.slug)
+	.slice(0, 8)
 
 const pricingModelLabel =
-  CURRENT_CONFIG_MODE === PRICING_CONFIG.HYBRID
-    ? 'Subscription & Lifetime (Limited)'
-    : 'Fair Subscription';
+	CURRENT_CONFIG_MODE === PRICING_CONFIG.HYBRID
+		? "Subscription & Lifetime (Limited)"
+		: "Fair Subscription"
 
-const checkIcon = `<svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>`;
-const crossIcon = `<svg class="w-5 h-5 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path></svg>`;
+const checkIcon = `<svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>`
+const crossIcon = `<svg class="w-5 h-5 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path></svg>`
 ---
 
 <Layout

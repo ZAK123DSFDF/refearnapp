@@ -1,17 +1,17 @@
 ---
-import Layout from '../layouts/Layout.astro';
+import Layout from "../layouts/Layout.astro"
 
 // SEO Metadata
-const title = 'RefearnApp | Terms of Service Page';
+const title = "RefearnApp | Terms of Service Page"
 const description =
-  'Terms Of Service Page - Read our rules and guidelines for using the RefearnApp platform.';
-const url = 'https://refearnapp.com/terms';
-const image = '/opengraph-update.png';
-const lastUpdated = new Date().toLocaleDateString('en-US', {
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-});
+	"Terms Of Service Page - Read our rules and guidelines for using the RefearnApp platform."
+const url = "https://refearnapp.com/terms"
+const image = "/opengraph-update.png"
+const lastUpdated = new Date().toLocaleDateString("en-US", {
+	year: "numeric",
+	month: "long",
+	day: "numeric",
+})
 ---
 
 <Layout title={title} description={description} ogImage={image} canonical={url}>

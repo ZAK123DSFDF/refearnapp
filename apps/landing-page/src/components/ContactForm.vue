@@ -22,13 +22,13 @@
 </template>
 
 <script setup>
-import { onMounted } from 'vue';
+import { onMounted } from "vue"
 
 onMounted(() => {
-  // Load the Tally script once the component mounts
-  const script = document.createElement('script');
-  script.src = 'https://tally.so/widgets/embed.js';
-  script.async = true;
-  document.body.appendChild(script);
-});
+	// Load the Tally script once the component mounts
+	const script = document.createElement("script")
+	script.src = "https://tally.so/widgets/embed.js"
+	script.async = true
+	document.body.appendChild(script)
+})
 </script>

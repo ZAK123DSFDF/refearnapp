@@ -1,24 +1,24 @@
 ---
-import '../styles/global.css';
+import "../styles/global.css"
 
 interface Props {
-  title?: string;
-  description?: string;
-  image?: string;
-  indexable?: boolean;
+	title?: string
+	description?: string
+	image?: string
+	indexable?: boolean
 }
 
 const {
-  title = 'RefearnApp | Launch Your Affiliate Program in Minutes',
-  description = 'RefearnApp gives SaaS founders a simple, powerful way to run affiliate programs. Track referrals, understand performance, and grow revenue—without the technical overhead.',
-  image = '/opengraph-update.png',
-  indexable = true,
-} = Astro.props;
+	title = "RefearnApp | Launch Your Affiliate Program in Minutes",
+	description = "RefearnApp gives SaaS founders a simple, powerful way to run affiliate programs. Track referrals, understand performance, and grow revenue—without the technical overhead.",
+	image = "/opengraph-update.png",
+	indexable = true,
+} = Astro.props
 
-const siteUrl = 'https://refearnapp.com'; // No trailing slash
+const siteUrl = "https://refearnapp.com" // No trailing slash
 
-const cleanImagePath = image.startsWith('/') ? image.slice(1) : image; // Remove leading slash if it exists
-const socialImageURL = `${siteUrl}/${cleanImagePath}`; // Manually add exactly one slash
+const cleanImagePath = image.startsWith("/") ? image.slice(1) : image // Remove leading slash if it exists
+const socialImageURL = `${siteUrl}/${cleanImagePath}` // Manually add exactly one slash
 ---
 
 <!doctype html>

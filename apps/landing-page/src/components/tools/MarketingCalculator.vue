@@ -58,18 +58,17 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed } from "vue"
 
-const newAffiliates = ref(5);
-const salesPerAffiliate = ref(2);
-const aov = ref(49);
+const newAffiliates = ref(5)
+const salesPerAffiliate = ref(2)
+const aov = ref(49)
 
-const totalAffiliates = computed(() => newAffiliates.value * 12);
+const totalAffiliates = computed(() => newAffiliates.value * 12)
 
 const annualRunRate = computed(() => {
-  // Monthly revenue at the end of the year (Month 12)
-  const monthlyRev =
-    totalAffiliates.value * salesPerAffiliate.value * aov.value;
-  return monthlyRev.toLocaleString();
-});
+	// Monthly revenue at the end of the year (Month 12)
+	const monthlyRev = totalAffiliates.value * salesPerAffiliate.value * aov.value
+	return monthlyRev.toLocaleString()
+})
 </script>

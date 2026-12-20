@@ -184,32 +184,32 @@
 </template>
 
 <script setup>
-import { reactive, computed } from 'vue';
+import { reactive, computed } from "vue"
 
 const form = reactive({
-  arr: 500000,
-  growth: 45,
-  profit: 10,
-  churn: 8,
-});
+	arr: 500000,
+	growth: 45,
+	profit: 10,
+	churn: 8,
+})
 
-const ruleOf40 = computed(() => form.growth + form.profit);
+const ruleOf40 = computed(() => form.growth + form.profit)
 
 const calculatedMultiple = computed(() => {
-  // Simple heuristic for SaaS multiples in 2026:
-  // Base 4x + Growth bonus + Churn penalty
-  let base = 4.0;
-  base += form.growth / 10; // +1x for every 10% growth
-  if (form.churn < 5) base += 1.5; // Premium for low churn
-  if (form.churn > 15) base -= 2.0; // Penalty for leaky bucket
-  if (ruleOf40.value > 40) base += 2.0; // Rule of 40 premium
+	// Simple heuristic for SaaS multiples in 2026:
+	// Base 4x + Growth bonus + Churn penalty
+	let base = 4.0
+	base += form.growth / 10 // +1x for every 10% growth
+	if (form.churn < 5) base += 1.5 // Premium for low churn
+	if (form.churn > 15) base -= 2.0 // Penalty for leaky bucket
+	if (ruleOf40.value > 40) base += 2.0 // Rule of 40 premium
 
-  return Math.max(base, 3.0); // Floor of 3x
-});
+	return Math.max(base, 3.0) // Floor of 3x
+})
 
-const estimatedValuation = computed(() => form.arr * calculatedMultiple.value);
+const estimatedValuation = computed(() => form.arr * calculatedMultiple.value)
 
 const formatNumber = (num) => {
-  return new Intl.NumberFormat().format(Math.round(num));
-};
+	return new Intl.NumberFormat().format(Math.round(num))
+}
 </script>

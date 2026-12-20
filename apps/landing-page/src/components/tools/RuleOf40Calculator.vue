@@ -150,52 +150,52 @@
 </template>
 
 <script setup>
-import { reactive, computed } from 'vue';
+import { reactive, computed } from "vue"
 
 const form = reactive({
-  growth: 50,
-  profit: -5,
-});
+	growth: 50,
+	profit: -5,
+})
 
-const score = computed(() => (form.growth || 0) + (form.profit || 0));
+const score = computed(() => (form.growth || 0) + (form.profit || 0))
 
 const statusLabel = computed(() => {
-  if (score.value >= 50) return 'Elite Performance';
-  if (score.value >= 40) return 'Healthy (Rule of 40 Met)';
-  if (score.value >= 20) return 'Average Efficiency';
-  return 'Danger Zone';
-});
+	if (score.value >= 50) return "Elite Performance"
+	if (score.value >= 40) return "Healthy (Rule of 40 Met)"
+	if (score.value >= 20) return "Average Efficiency"
+	return "Danger Zone"
+})
 
 const statusBg = computed(() => {
-  if (score.value >= 40) return 'bg-green-500';
-  if (score.value >= 20) return 'bg-blue-500';
-  return 'bg-red-500';
-});
+	if (score.value >= 40) return "bg-green-500"
+	if (score.value >= 20) return "bg-blue-500"
+	return "bg-red-500"
+})
 
 const levels = computed(() => [
-  {
-    name: 'Elite (50%+)',
-    width: '100%',
-    color: 'bg-green-500',
-    active: score.value >= 50,
-  },
-  {
-    name: 'Healthy (40%)',
-    width: '80%',
-    color: 'bg-blue-500',
-    active: score.value >= 40 && score.value < 50,
-  },
-  {
-    name: 'Passing (20%)',
-    width: '40%',
-    color: 'bg-slate-400',
-    active: score.value >= 20 && score.value < 40,
-  },
-  {
-    name: 'Distressed (<20%)',
-    width: '15%',
-    color: 'bg-red-400',
-    active: score.value < 20,
-  },
-]);
+	{
+		name: "Elite (50%+)",
+		width: "100%",
+		color: "bg-green-500",
+		active: score.value >= 50,
+	},
+	{
+		name: "Healthy (40%)",
+		width: "80%",
+		color: "bg-blue-500",
+		active: score.value >= 40 && score.value < 50,
+	},
+	{
+		name: "Passing (20%)",
+		width: "40%",
+		color: "bg-slate-400",
+		active: score.value >= 20 && score.value < 40,
+	},
+	{
+		name: "Distressed (<20%)",
+		width: "15%",
+		color: "bg-red-400",
+		active: score.value < 20,
+	},
+])
 </script>

@@ -163,28 +163,28 @@
 </template>
 
 <script setup>
-import { reactive, computed } from 'vue';
+import { reactive, computed } from "vue"
 
 const form = reactive({
-  amount: 100,
-  percent: 2.9,
-  fixed: 0.3,
-});
+	amount: 100,
+	percent: 2.9,
+	fixed: 0.3,
+})
 
 const totalFees = computed(() => {
-  if (!form.amount) return 0;
-  return form.amount * (form.percent / 100) + form.fixed;
-});
+	if (!form.amount) return 0
+	return form.amount * (form.percent / 100) + form.fixed
+})
 
 const netAmount = computed(() => {
-  return Math.max(0, form.amount - totalFees.value);
-});
+	return Math.max(0, form.amount - totalFees.value)
+})
 
 // Formula to calculate what to charge to receive 'x' amount net:
 // (Amount + Fixed Fee) / (1 - Percentage Fee)
 const grossUp = computed(() => {
-  const p = form.percent / 100;
-  if (p >= 1) return 0;
-  return (form.amount + form.fixed) / (1 - p);
-});
+	const p = form.percent / 100
+	if (p >= 1) return 0
+	return (form.amount + form.fixed) / (1 - p)
+})
 </script>

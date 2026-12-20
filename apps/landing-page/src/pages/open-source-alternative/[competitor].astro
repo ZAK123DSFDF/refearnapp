@@ -1,33 +1,53 @@
 ---
-import Layout from '../../layouts/Layout.astro';
-import Header from '../../components/Header.astro';
-import Footer from '../../components/Footer.astro';
-import { competitors } from '../../data/competitors';
+import Layout from "../../layouts/Layout.astro"
+import Header from "../../components/Header.astro"
+import Footer from "../../components/Footer.astro"
+import { competitors } from "../../data/competitors"
 
 export async function getStaticPaths() {
-  return competitors.map((c) => ({
-    params: { competitor: c.slug },
-    props: { info: c },
-  }));
+	return competitors.map((c) => ({
+		params: { competitor: c.slug },
+		props: { info: c },
+	}))
 }
 
-const { info } = Astro.props;
+const { info } = Astro.props
 
 const otherCompetitors = competitors
-  .filter((c) => c.slug !== info.slug)
-  .slice(0, 8);
+	.filter((c) => c.slug !== info.slug)
+	.slice(0, 8)
 
-const checkIcon = `<svg class="w-5 h-5 text-indigo-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>`;
-const crossIcon = `<svg class="w-5 h-5 text-red-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path></svg>`;
+const checkIcon = `<svg class="w-5 h-5 text-indigo-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>`
+const crossIcon = `<svg class="w-5 h-5 text-red-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path></svg>`
 
 // FIX 2: removed "modify/extend" language — replaced with transparency/control framing
 const freedomItems = [
-  { id: 'inspect', label: 'I want to inspect the source code before trusting it with my affiliate data' },
-  { id: 'selfhost', label: 'I want to self-host on my own servers without relying on a third party' },
-  { id: 'lockin', label: 'I want to avoid vendor lock-in so I can leave or switch freely anytime' },
-  { id: 'ownership', label: 'I want full data ownership — no third party holding my affiliate data hostage' },
-  { id: 'transparency', label: 'I want full transparency — know exactly how tracking, payouts and attribution work under the hood' },
-];
+	{
+		id: "inspect",
+		label:
+			"I want to inspect the source code before trusting it with my affiliate data",
+	},
+	{
+		id: "selfhost",
+		label:
+			"I want to self-host on my own servers without relying on a third party",
+	},
+	{
+		id: "lockin",
+		label:
+			"I want to avoid vendor lock-in so I can leave or switch freely anytime",
+	},
+	{
+		id: "ownership",
+		label:
+			"I want full data ownership — no third party holding my affiliate data hostage",
+	},
+	{
+		id: "transparency",
+		label:
+			"I want full transparency — know exactly how tracking, payouts and attribution work under the hood",
+	},
+]
 ---
 
 <Layout

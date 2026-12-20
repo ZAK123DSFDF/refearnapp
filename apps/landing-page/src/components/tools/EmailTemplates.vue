@@ -128,91 +128,91 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue';
+import { ref, reactive, computed } from "vue"
 
-const copied = ref(false);
-const activeKey = ref('invite');
+const copied = ref(false)
+const activeKey = ref("invite")
 
 const form = reactive({
-  sender: 'Alex',
-  friendName: 'John',
-  saas: 'RefearnApp',
-  websiteUrl: 'refearn.app',
-  reward: '20% lifetime discount',
-});
+	sender: "Alex",
+	friendName: "John",
+	saas: "RefearnApp",
+	websiteUrl: "refearn.app",
+	reward: "20% lifetime discount",
+})
 
 const templateLabels = {
-  invite: 'Initial Invitation',
-  followup: 'Gentle Follow-up',
-  success: 'Referral Success',
-};
+	invite: "Initial Invitation",
+	followup: "Gentle Follow-up",
+	success: "Referral Success",
+}
 
 // Auto-generates the referral link based on name and website
 const generatedLink = computed(() => {
-  let url = form.websiteUrl.toLowerCase().replace(/^https?:\/\//, '');
-  const slug = form.sender.toLowerCase().replace(/\s+/g, '-');
-  return `https://${url || 'yoursite.com'}?ref=${slug || 'partner'}`;
-});
+	let url = form.websiteUrl.toLowerCase().replace(/^https?:\/\//, "")
+	const slug = form.sender.toLowerCase().replace(/\s+/g, "-")
+	return `https://${url || "yoursite.com"}?ref=${slug || "partner"}`
+})
 
 const currentTemplate = computed(() => {
-  const saas = form.saas || '[SaaS Name]';
-  const sender = form.sender || '[Your Name]';
-  const friend = form.friendName || '[Friend Name]';
-  const reward = form.reward || '[Reward]';
-  const link = generatedLink.value;
+	const saas = form.saas || "[SaaS Name]"
+	const sender = form.sender || "[Your Name]"
+	const friend = form.friendName || "[Friend Name]"
+	const reward = form.reward || "[Reward]"
+	const link = generatedLink.value
 
-  const data = {
-    invite: {
-      subject: `Help us grow ${saas} (and get rewarded!)`,
-      body: `Hi ${friend},<br><br>I'm ${sender}, founder of <strong>${saas}</strong>. We're looking to share our tools with more builders like you.<br><br>I'd love for you to join our referral program. For every person you refer, we'll give them <strong>${reward}</strong> and you'll earn a commission.<br><br>You can grab your unique link here: ${link}<br><br>Best,<br>${sender}`,
-    },
-    followup: {
-      subject: `Quick question about ${saas}`,
-      body: `Hey ${friend}!<br><br>Just following up to see if you had a chance to check out our partner program for <strong>${saas}</strong>. We've seen some great results from other partners lately.<br><br>Don't forget, your audience gets <strong>${reward}</strong> through your link: ${link}<br><br>Cheers,<br>${sender}`,
-    },
-    success: {
-      subject: `You've got a new referral! 🚀`,
-      body: `Great news ${sender}!<br><br>Someone just signed up for <strong>${saas}</strong> using your link. This means you've earned a commission and they've secured their <strong>${reward}</strong>.<br><br>Log in to your dashboard at ${link} to see your earnings.<br><br>Keep it up!<br>${sender}`,
-    },
-  };
+	const data = {
+		invite: {
+			subject: `Help us grow ${saas} (and get rewarded!)`,
+			body: `Hi ${friend},<br><br>I'm ${sender}, founder of <strong>${saas}</strong>. We're looking to share our tools with more builders like you.<br><br>I'd love for you to join our referral program. For every person you refer, we'll give them <strong>${reward}</strong> and you'll earn a commission.<br><br>You can grab your unique link here: ${link}<br><br>Best,<br>${sender}`,
+		},
+		followup: {
+			subject: `Quick question about ${saas}`,
+			body: `Hey ${friend}!<br><br>Just following up to see if you had a chance to check out our partner program for <strong>${saas}</strong>. We've seen some great results from other partners lately.<br><br>Don't forget, your audience gets <strong>${reward}</strong> through your link: ${link}<br><br>Cheers,<br>${sender}`,
+		},
+		success: {
+			subject: `You've got a new referral! 🚀`,
+			body: `Great news ${sender}!<br><br>Someone just signed up for <strong>${saas}</strong> using your link. This means you've earned a commission and they've secured their <strong>${reward}</strong>.<br><br>Log in to your dashboard at ${link} to see your earnings.<br><br>Keep it up!<br>${sender}`,
+		},
+	}
 
-  return data[activeKey.value];
-});
+	return data[activeKey.value]
+})
 
 const renderedBody = computed(() => {
-  let body = currentTemplate.value.body;
+	let body = currentTemplate.value.body
 
-  // Highlight dynamic fields in blue tint
-  const fields = [
-    form.saas,
-    form.sender,
-    form.friendName,
-    form.reward,
-    generatedLink.value,
-  ];
+	// Highlight dynamic fields in blue tint
+	const fields = [
+		form.saas,
+		form.sender,
+		form.friendName,
+		form.reward,
+		generatedLink.value,
+	]
 
-  fields.forEach((field) => {
-    if (field) {
-      const escapedField = field.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      body = body.replace(
-        new RegExp(escapedField, 'g'),
-        `<span class="bg-blue-50 text-blue-700 px-1 rounded font-bold">${field}</span>`,
-      );
-    }
-  });
+	fields.forEach((field) => {
+		if (field) {
+			const escapedField = field.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+			body = body.replace(
+				new RegExp(escapedField, "g"),
+				`<span class="bg-blue-50 text-blue-700 px-1 rounded font-bold">${field}</span>`,
+			)
+		}
+	})
 
-  return body;
-});
+	return body
+})
 
 const copyEmail = () => {
-  const div = document.createElement('div');
-  div.innerHTML = currentTemplate.value.body;
-  const plainText = div.innerText;
+	const div = document.createElement("div")
+	div.innerHTML = currentTemplate.value.body
+	const plainText = div.innerText
 
-  navigator.clipboard.writeText(
-    `Subject: ${currentTemplate.value.subject}\n\n${plainText}`,
-  );
-  copied.value = true;
-  setTimeout(() => (copied.value = false), 2000);
-};
+	navigator.clipboard.writeText(
+		`Subject: ${currentTemplate.value.subject}\n\n${plainText}`,
+	)
+	copied.value = true
+	setTimeout(() => (copied.value = false), 2000)
+}
 </script>

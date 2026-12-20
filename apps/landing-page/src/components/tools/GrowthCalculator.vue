@@ -163,51 +163,51 @@
 </template>
 
 <script setup>
-import { reactive, computed } from 'vue';
+import { reactive, computed } from "vue"
 
 const form = reactive({
-  startMRR: 5000,
-  monthlyGrowth: 15,
-  churn: 3,
-});
+	startMRR: 5000,
+	monthlyGrowth: 15,
+	churn: 3,
+})
 
-const netGrowth = computed(() => form.monthlyGrowth - form.churn);
+const netGrowth = computed(() => form.monthlyGrowth - form.churn)
 
 const calculateMonthsToTarget = (targetMRR) => {
-  if (netGrowth.value <= 0) return 'Never';
-  const months =
-    Math.log(targetMRR / form.startMRR) / Math.log(1 + netGrowth.value / 100);
-  return months > 0 ? Math.ceil(months) : 0;
-};
+	if (netGrowth.value <= 0) return "Never"
+	const months =
+		Math.log(targetMRR / form.startMRR) / Math.log(1 + netGrowth.value / 100)
+	return months > 0 ? Math.ceil(months) : 0
+}
 
-const formatNumber = (num) => new Intl.NumberFormat().format(Math.round(num));
+const formatNumber = (num) => new Intl.NumberFormat().format(Math.round(num))
 
 const year3ARR = computed(() => {
-  const months = 36;
-  const mrr = form.startMRR * Math.pow(1 + netGrowth.value / 100, months);
-  return mrr * 12;
-});
+	const months = 36
+	const mrr = form.startMRR * Math.pow(1 + netGrowth.value / 100, months)
+	return mrr * 12
+})
 
 const milestones = computed(() => [
-  {
-    name: 'Traction ($10k MRR)',
-    months: calculateMonthsToTarget(10000),
-    reached: form.startMRR >= 10000,
-  },
-  {
-    name: 'Growth ($50k MRR)',
-    months: calculateMonthsToTarget(50000),
-    reached: form.startMRR >= 50000,
-  },
-  {
-    name: 'Scale ($83k MRR / $1M ARR)',
-    months: calculateMonthsToTarget(83333),
-    reached: form.startMRR >= 83333,
-  },
-  {
-    name: 'Elite ($250k MRR)',
-    months: calculateMonthsToTarget(250000),
-    reached: form.startMRR >= 250000,
-  },
-]);
+	{
+		name: "Traction ($10k MRR)",
+		months: calculateMonthsToTarget(10000),
+		reached: form.startMRR >= 10000,
+	},
+	{
+		name: "Growth ($50k MRR)",
+		months: calculateMonthsToTarget(50000),
+		reached: form.startMRR >= 50000,
+	},
+	{
+		name: "Scale ($83k MRR / $1M ARR)",
+		months: calculateMonthsToTarget(83333),
+		reached: form.startMRR >= 83333,
+	},
+	{
+		name: "Elite ($250k MRR)",
+		months: calculateMonthsToTarget(250000),
+		reached: form.startMRR >= 250000,
+	},
+])
 </script>

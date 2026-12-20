@@ -1,58 +1,58 @@
 ---
 // apps/landing-page/src/pages/blog/[slug].astro
-import BlogLayout from '../../layouts/BlogLayout.astro';
-import PricingCTA from '../../components/blog/PricingCTA';
-import RelatedPosts from '../../components/blog/RelatedPosts';
-import Footer from '../../components/Footer.astro';
-import { getLocalBlogPosts } from '../../utils/blog';
-import { getRelatedPosts } from '../../utils/relatedPosts';
+import BlogLayout from "../../layouts/BlogLayout.astro"
+import PricingCTA from "../../components/blog/PricingCTA"
+import RelatedPosts from "../../components/blog/RelatedPosts"
+import Footer from "../../components/Footer.astro"
+import { getLocalBlogPosts } from "../../utils/blog"
+import { getRelatedPosts } from "../../utils/relatedPosts"
 
 export async function getStaticPaths() {
-  const posts = await getLocalBlogPosts();
-  return posts.map((entry) => ({
-    params: { slug: entry.id },
-    props: { entry },
-  }));
+	const posts = await getLocalBlogPosts()
+	return posts.map((entry) => ({
+		params: { slug: entry.id },
+		props: { entry },
+	}))
 }
 
-const { entry } = Astro.props;
-const Content = entry.Content;
-const headings = entry.headings;
+const { entry } = Astro.props
+const Content = entry.Content
+const headings = entry.headings
 
 const sections = headings
-  .filter((h) => h.depth === 2 || h.depth === 3)
-  .map((h) => ({
-    slug: h.slug,
-    text: h.text,
-    level: h.depth,
-  }));
+	.filter((h) => h.depth === 2 || h.depth === 3)
+	.map((h) => ({
+		slug: h.slug,
+		text: h.text,
+		level: h.depth,
+	}))
 
-const extension = entry.data.imageExt || 'png';
-const autoHeroImage = `/blog-assets/${entry.data.image}/hero.${extension}`;
+const extension = entry.data.imageExt || "png"
+const autoHeroImage = `/blog-assets/${entry.data.image}/hero.${extension}`
 
 // Safely retrieve tags if they exist in frontmatter
-const tags = entry.data.tags || [];
+const tags = entry.data.tags || []
 
 // Fetch all posts to compute related (2 older + 2 newer, date + slug stable sort)
-const allPosts = await getLocalBlogPosts();
-const relatedRaw = getRelatedPosts(allPosts, entry.id);
+const allPosts = await getLocalBlogPosts()
+const relatedRaw = getRelatedPosts(allPosts, entry.id)
 
 const formatDate = (date: string) =>
-  new Date(date).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+	new Date(date).toLocaleDateString("en-US", {
+		month: "short",
+		day: "numeric",
+		year: "numeric",
+	})
 
 const related = relatedRaw.map((post) => {
-  const ext = post.data.imageExt || 'png';
-  return {
-    title: post.data.title,
-    date: formatDate(post.data.date),
-    slug: post.id,
-    image: `/blog-assets/${post.data.image}/hero.${ext}`,
-  };
-});
+	const ext = post.data.imageExt || "png"
+	return {
+		title: post.data.title,
+		date: formatDate(post.data.date),
+		slug: post.id,
+		image: `/blog-assets/${post.data.image}/hero.${ext}`,
+	}
+})
 ---
 
 <BlogLayout title={`${entry.data.title} | RefearnApp`} sections={sections}>

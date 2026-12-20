@@ -189,82 +189,82 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted } from "vue"
 
-const activeStep = ref(0);
+const activeStep = ref(0)
 const steps = [
-  {
-    number: '01',
-    title: 'Create Your Organization',
-    description:
-      'Configure settings and flexible commission tiers tailored for your SaaS.',
-    video: 'https://assets.refearnapp.com/Step-1.mp4',
-  },
-  {
-    number: '02',
-    title: 'Connect Your Web App',
-    description:
-      'Add our script to your frontend. Drop it in and start tracking instantly.',
-    video: 'https://assets.refearnapp.com/Step-2.mp4',
-  },
-  {
-    number: '03',
-    title: 'Connect Payment Provider',
-    description:
-      'Link Stripe or Paddle to sync conversions and rewards securely.',
-    video: 'https://assets.refearnapp.com/Step-3.mp4',
-  },
-  {
-    number: '04',
-    title: 'Integrate Tracking',
-    description:
-      'Pass tracking IDs to your checkout flow to attribute sales automatically.',
-    video: 'https://assets.refearnapp.com/Step-4.mp4',
-  },
-  {
-    number: '05',
-    title: 'Share Affiliate Portal',
-    description:
-      'Give affiliates a branded portal to generate links and view progress.',
-    video: 'https://assets.refearnapp.com/Step-5.mp4',
-  },
-  {
-    number: '06',
-    title: 'Track Performance',
-    description: 'Monitor real-time analytics as your affiliates drive growth.',
-    video: 'https://assets.refearnapp.com/Step-6.mp4',
-  },
-];
+	{
+		number: "01",
+		title: "Create Your Organization",
+		description:
+			"Configure settings and flexible commission tiers tailored for your SaaS.",
+		video: "https://assets.refearnapp.com/Step-1.mp4",
+	},
+	{
+		number: "02",
+		title: "Connect Your Web App",
+		description:
+			"Add our script to your frontend. Drop it in and start tracking instantly.",
+		video: "https://assets.refearnapp.com/Step-2.mp4",
+	},
+	{
+		number: "03",
+		title: "Connect Payment Provider",
+		description:
+			"Link Stripe or Paddle to sync conversions and rewards securely.",
+		video: "https://assets.refearnapp.com/Step-3.mp4",
+	},
+	{
+		number: "04",
+		title: "Integrate Tracking",
+		description:
+			"Pass tracking IDs to your checkout flow to attribute sales automatically.",
+		video: "https://assets.refearnapp.com/Step-4.mp4",
+	},
+	{
+		number: "05",
+		title: "Share Affiliate Portal",
+		description:
+			"Give affiliates a branded portal to generate links and view progress.",
+		video: "https://assets.refearnapp.com/Step-5.mp4",
+	},
+	{
+		number: "06",
+		title: "Track Performance",
+		description: "Monitor real-time analytics as your affiliates drive growth.",
+		video: "https://assets.refearnapp.com/Step-6.mp4",
+	},
+]
 
 const scrollToStep = (index) => {
-  const el = document.getElementById('step-trigger-' + index);
-  if (el) {
-    const offset = window.innerHeight / 3;
-    window.scrollTo({ top: el.offsetTop - offset, behavior: 'smooth' });
-  }
-};
+	const el = document.getElementById("step-trigger-" + index)
+	if (el) {
+		const offset = window.innerHeight / 3
+		window.scrollTo({ top: el.offsetTop - offset, behavior: "smooth" })
+	}
+}
 
 const nextStep = () => {
-  if (activeStep.value < steps.length - 1) scrollToStep(activeStep.value + 1);
-};
+	if (activeStep.value < steps.length - 1) scrollToStep(activeStep.value + 1)
+}
 const prevStep = () => {
-  if (activeStep.value > 0) scrollToStep(activeStep.value - 1);
-};
+	if (activeStep.value > 0) scrollToStep(activeStep.value - 1)
+}
 
 onMounted(() => {
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          activeStep.value = parseInt(entry.target.id.split('-').pop());
-        }
-      });
-    },
-    { rootMargin: '-30% 0% -30% 0%', threshold: 0.2 },
-  );
+	const observer = new IntersectionObserver(
+		(entries) => {
+			entries.forEach((entry) => {
+				if (entry.isIntersecting) {
+					activeStep.value = parseInt(entry.target.id.split("-").pop())
+				}
+			})
+		},
+		{ rootMargin: "-30% 0% -30% 0%", threshold: 0.2 },
+	)
 
-  document.querySelectorAll('.step-item').forEach((el) => observer.observe(el));
-});
+	document.querySelectorAll(".step-item").forEach((el) => observer.observe(el))
+})
 </script>
 
 <style scoped>

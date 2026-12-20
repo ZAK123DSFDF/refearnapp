@@ -27,14 +27,14 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref } from "vue"
 
 const props = defineProps({
-  tabs: {
-    type: Array,
-    required: true,
-  },
-});
+	tabs: {
+		type: Array,
+		required: true,
+	},
+})
 
-const activeTab = ref(0);
+const activeTab = ref(0)
 </script>

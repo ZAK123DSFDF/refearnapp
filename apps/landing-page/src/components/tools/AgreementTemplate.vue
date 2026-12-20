@@ -134,29 +134,29 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue';
+import { ref, reactive } from "vue"
 
-const copied = ref(false);
+const copied = ref(false)
 const form = reactive({
-  company: '',
-  percent: 20,
-  method: 'Stripe',
-  cookies: 30,
-});
+	company: "",
+	percent: 20,
+	method: "Stripe",
+	cookies: 30,
+})
 
 const copyTemplate = () => {
-  const text = `AFFILIATE PROGRAM AGREEMENT
-This Affiliate Agreement ("Agreement") is made between ${form.company || '[YOUR COMPANY]'} ("Company") and the Affiliate.
+	const text = `AFFILIATE PROGRAM AGREEMENT
+This Affiliate Agreement ("Agreement") is made between ${form.company || "[YOUR COMPANY]"} ("Company") and the Affiliate.
 
 1. Commissions & Payouts: Affiliates will receive ${form.percent}% for every successful referral. Payouts via ${form.method}.
 2. Cookie Policy: Tracking cookies are valid for ${form.cookies} days.
-3. Prohibited Activities: No spam or bidding on brand keywords for ${form.company || 'the Brand'}.
+3. Prohibited Activities: No spam or bidding on brand keywords for ${form.company || "the Brand"}.
 4. Termination: Company reserves the right to terminate accounts for violations.
 
-Generated via RefearnApp. Consult legal counsel before use.`;
+Generated via RefearnApp. Consult legal counsel before use.`
 
-  navigator.clipboard.writeText(text);
-  copied.value = true;
-  setTimeout(() => (copied.value = false), 2000);
-};
+	navigator.clipboard.writeText(text)
+	copied.value = true
+	setTimeout(() => (copied.value = false), 2000)
+}
 </script>

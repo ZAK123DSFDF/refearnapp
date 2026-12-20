@@ -1,121 +1,121 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, shallowRef } from "vue";
-import { initializePaddle, type Paddle } from "@paddle/paddle-js";
-import { PolarEmbedCheckout } from "@polar-sh/checkout/embed";
-import { AVAILABLE_MODES, CURRENT_BILLING_MODE } from "../lib/pricing";
-import { getBillingConfig } from "../lib/billing";
-type BillingProvider = "polar" | "paddle";
-const BILLING_PROVIDER = "polar" as BillingProvider;
+import { ref, computed, onMounted, shallowRef } from "vue"
+import { initializePaddle, type Paddle } from "@paddle/paddle-js"
+import { PolarEmbedCheckout } from "@polar-sh/checkout/embed"
+import { AVAILABLE_MODES, CURRENT_BILLING_MODE } from "../lib/pricing"
+import { getBillingConfig } from "../lib/billing"
+type BillingProvider = "polar" | "paddle"
+const BILLING_PROVIDER = "polar" as BillingProvider
 
-const availableModes = AVAILABLE_MODES;
-const billingMode = ref(CURRENT_BILLING_MODE);
+const availableModes = AVAILABLE_MODES
+const billingMode = ref(CURRENT_BILLING_MODE)
 
-const activePaddle = shallowRef<Paddle | null>(null);
+const activePaddle = shallowRef<Paddle | null>(null)
 onMounted(async () => {
-  if (BILLING_PROVIDER !== "paddle") return;
-  const { paddle } = getBillingConfig();
-  const paddleInstance = await initializePaddle({
-    token: paddle.token,
-    environment: paddle.env,
-    eventCallback: (event) => {
-      if (event.name === "checkout.completed") {
-        const txnId = event.data?.transaction_id;
-        window.location.href = `/signup?txn=${txnId}`;
-      }
-    },
-  });
+	if (BILLING_PROVIDER !== "paddle") return
+	const { paddle } = getBillingConfig()
+	const paddleInstance = await initializePaddle({
+		token: paddle.token,
+		environment: paddle.env,
+		eventCallback: (event) => {
+			if (event.name === "checkout.completed") {
+				const txnId = event.data?.transaction_id
+				window.location.href = `/signup?txn=${txnId}`
+			}
+		},
+	})
 
-  if (paddleInstance) {
-    activePaddle.value = paddleInstance;
-  }
-});
+	if (paddleInstance) {
+		activePaddle.value = paddleInstance
+	}
+})
 
 const handleAction = async (plan: "pro" | "ult") => {
-  const cfg = getBillingConfig();
-  if (billingMode.value === "PURCHASE") {
-    if (BILLING_PROVIDER === "polar") {
-      const link =
-        plan === "pro" ? cfg.polar.pro_one_time : cfg.polar.ult_one_time;
-      await PolarEmbedCheckout.create(link, { theme: "light" });
-      return;
-    }
-    const priceId =
-      plan === "pro" ? cfg.paddle.pro_one_time : cfg.paddle.ult_one_time;
+	const cfg = getBillingConfig()
+	if (billingMode.value === "PURCHASE") {
+		if (BILLING_PROVIDER === "polar") {
+			const link =
+				plan === "pro" ? cfg.polar.pro_one_time : cfg.polar.ult_one_time
+			await PolarEmbedCheckout.create(link, { theme: "light" })
+			return
+		}
+		const priceId =
+			plan === "pro" ? cfg.paddle.pro_one_time : cfg.paddle.ult_one_time
 
-    if (!activePaddle.value) {
-      console.error("Paddle is still loading...");
-      return;
-    }
+		if (!activePaddle.value) {
+			console.error("Paddle is still loading...")
+			return
+		}
 
-    activePaddle.value.Checkout.open({
-      settings: {
-        displayMode: "overlay",
-        theme: "light",
-      },
-      items: [{ priceId: priceId, quantity: 1 }],
-    });
-  } else {
-    window.location.href = "/signup";
-  }
-};
-const cycle = ref<"MONTHLY" | "YEARLY">("MONTHLY");
+		activePaddle.value.Checkout.open({
+			settings: {
+				displayMode: "overlay",
+				theme: "light",
+			},
+			items: [{ priceId: priceId, quantity: 1 }],
+		})
+	} else {
+		window.location.href = "/signup"
+	}
+}
+const cycle = ref<"MONTHLY" | "YEARLY">("MONTHLY")
 
 const featuresList = [
-  { name: "Unlimited affiliates signup", pro: true, ultimate: true },
-  { name: "Unlimited revenue from affiliate", pro: true, ultimate: true },
-  { name: "PayPal mass payout", pro: true, ultimate: true },
-  { name: "Custom domain", pro: true, ultimate: true },
-  { name: "Affiliate page customization", pro: true, ultimate: true },
-  {
-    name: "Integrate with Stripe, Paddle and Polar",
-    pro: true,
-    ultimate: true,
-  },
-  { name: "Cookie attribution customization", pro: true, ultimate: true },
-  { name: "Set commission durations", pro: true, ultimate: true },
-  { name: "Coupon code tracking", pro: true, ultimate: true },
-  { name: "Advanced analytics & reports", pro: true, ultimate: true },
-  { name: "Two-sided incentives", pro: true, ultimate: true },
-  { name: "1 organization", pro: true, ultimate: false },
-  { name: "Unlimited organizations", pro: false, ultimate: true },
-  { name: "Up to 3 team member invitations", pro: true, ultimate: false },
-  { name: "Unlimited team member invitations", pro: false, ultimate: true },
-];
+	{ name: "Unlimited affiliates signup", pro: true, ultimate: true },
+	{ name: "Unlimited revenue from affiliate", pro: true, ultimate: true },
+	{ name: "PayPal mass payout", pro: true, ultimate: true },
+	{ name: "Custom domain", pro: true, ultimate: true },
+	{ name: "Affiliate page customization", pro: true, ultimate: true },
+	{
+		name: "Integrate with Stripe, Paddle and Polar",
+		pro: true,
+		ultimate: true,
+	},
+	{ name: "Cookie attribution customization", pro: true, ultimate: true },
+	{ name: "Set commission durations", pro: true, ultimate: true },
+	{ name: "Coupon code tracking", pro: true, ultimate: true },
+	{ name: "Advanced analytics & reports", pro: true, ultimate: true },
+	{ name: "Two-sided incentives", pro: true, ultimate: true },
+	{ name: "1 organization", pro: true, ultimate: false },
+	{ name: "Unlimited organizations", pro: false, ultimate: true },
+	{ name: "Up to 3 team member invitations", pro: true, ultimate: false },
+	{ name: "Unlimited team member invitations", pro: false, ultimate: true },
+]
 const enterpriseFeatures = [
-  "Full-service data migration from existing platforms",
-  "White-glove VPS setup & technical deployment",
-  "Automated tax compliance & W-8 management for affiliate payouts",
-  "Priority maintenance, 24/7 support & emergency response",
-  "Custom integration & tailored API support",
-  "Dedicated account manager",
-];
+	"Full-service data migration from existing platforms",
+	"White-glove VPS setup & technical deployment",
+	"Automated tax compliance & W-8 management for affiliate payouts",
+	"Priority maintenance, 24/7 support & emergency response",
+	"Custom integration & tailored API support",
+	"Dedicated account manager",
+]
 const communityFeatures = [
-  "Unlimited affiliate tracking",
-  "Self-host on your own infrastructure",
-  "Unlimited affiliates",
-  "Unlimited revenue attribution",
-  "PayPal mass payout",
-  "Customizable commission durations",
-  "Cookie attribution settings",
-  "Stripe, Paddle and Polar integration",
-  "Unlimited organizations",
-  "Public Discord community access",
-  "Open-source codebase",
-];
+	"Unlimited affiliate tracking",
+	"Self-host on your own infrastructure",
+	"Unlimited affiliates",
+	"Unlimited revenue attribution",
+	"PayPal mass payout",
+	"Customizable commission durations",
+	"Cookie attribution settings",
+	"Stripe, Paddle and Polar integration",
+	"Unlimited organizations",
+	"Public Discord community access",
+	"Open-source codebase",
+]
 const prices = computed(() => {
-  if (billingMode.value === "PURCHASE") {
-    return { pro: "199", ult: "299", cycle: "one-time", saved: null };
-  }
-  if (cycle.value === "MONTHLY") {
-    return { pro: "29", ult: "39", cycle: "/ month", saved: null };
-  }
-  return {
-    pro: "24",
-    ult: "33",
-    cycle: "/ month",
-    saved: { pro: 58, ult: 78 },
-  };
-});
+	if (billingMode.value === "PURCHASE") {
+		return { pro: "199", ult: "299", cycle: "one-time", saved: null }
+	}
+	if (cycle.value === "MONTHLY") {
+		return { pro: "29", ult: "39", cycle: "/ month", saved: null }
+	}
+	return {
+		pro: "24",
+		ult: "33",
+		cycle: "/ month",
+		saved: { pro: 58, ult: 78 },
+	}
+})
 </script>
 <template>
   <section id="pricing" class="bg-secondary/30 overflow-hidden py-24">

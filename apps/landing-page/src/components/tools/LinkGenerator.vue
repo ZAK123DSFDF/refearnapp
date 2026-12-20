@@ -58,27 +58,27 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed } from "vue"
 
-const baseUrl = ref('https://refearn.app');
-const affiliateId = ref('partner-123');
-const copied = ref(false);
+const baseUrl = ref("https://refearn.app")
+const affiliateId = ref("partner-123")
+const copied = ref(false)
 
 const generatedLink = computed(() => {
-  let url = baseUrl.value.trim();
-  if (!url) return '';
-  if (!url.startsWith('http')) url = 'https://' + url;
+	let url = baseUrl.value.trim()
+	if (!url) return ""
+	if (!url.startsWith("http")) url = "https://" + url
 
-  // Handle trailing slash and existing query params
-  const separator = url.includes('?') ? '&' : '?';
-  const cleanId = affiliateId.value.toLowerCase().replace(/\s+/g, '-');
+	// Handle trailing slash and existing query params
+	const separator = url.includes("?") ? "&" : "?"
+	const cleanId = affiliateId.value.toLowerCase().replace(/\s+/g, "-")
 
-  return `${url}${separator}ref=${cleanId}`;
-});
+	return `${url}${separator}ref=${cleanId}`
+})
 
 const copyLink = () => {
-  navigator.clipboard.writeText(generatedLink.value);
-  copied.value = true;
-  setTimeout(() => (copied.value = false), 2000);
-};
+	navigator.clipboard.writeText(generatedLink.value)
+	copied.value = true
+	setTimeout(() => (copied.value = false), 2000)
+}
 </script>

@@ -1,14 +1,14 @@
 ---
 // src/components/blog/CodeBlock.astro
-import { Code } from 'astro:components';
+import { Code } from "astro:components"
 
 interface Props {
-  code: string;
-  lang: any;
-  filename?: string;
+	code: string
+	lang: any
+	filename?: string
 }
 
-const { code, lang, filename } = Astro.props;
+const { code, lang, filename } = Astro.props
 ---
 
 <div class="code-block-wrapper relative my-8 overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 shadow-md">

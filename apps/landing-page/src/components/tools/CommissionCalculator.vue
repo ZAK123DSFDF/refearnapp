@@ -63,22 +63,22 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed } from "vue"
 
-const price = ref(100);
-const rate = ref(30);
-const sales = ref(1);
+const price = ref(100)
+const rate = ref(30)
+const sales = ref(1)
 
 const perSale = computed(() => {
-  return ((price.value * rate.value) / 100).toFixed(2);
-});
+	return ((price.value * rate.value) / 100).toFixed(2)
+})
 
 const totalPayout = computed(() => {
-  return (perSale.value * sales.value).toFixed(2);
-});
+	return (perSale.value * sales.value).toFixed(2)
+})
 
 const netRevenue = computed(() => {
-  const totalRev = price.value * sales.value;
-  return (totalRev - totalPayout.value).toFixed(2);
-});
+	const totalRev = price.value * sales.value
+	return (totalRev - totalPayout.value).toFixed(2)
+})
 </script>

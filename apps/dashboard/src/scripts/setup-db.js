@@ -1,6 +1,6 @@
-import { $ } from "bun"
 import fs from "fs"
 import path from "path"
+import crypto from "crypto"
 
 const envPath = path.resolve(".env")
 
@@ -92,6 +92,6 @@ try {
   console.log("✅ Database setup completed successfully!")
   process.exit(0)
 } catch (err) {
-  console.error("❌ Error syncing system version:", err)
+  console.error("❌ Error during database setup:", err)
   process.exit(1)
 }

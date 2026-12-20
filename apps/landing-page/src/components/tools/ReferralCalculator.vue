@@ -156,41 +156,41 @@
 </template>
 
 <script setup>
-import { reactive, computed } from 'vue';
+import { reactive, computed } from "vue"
 
 const form = reactive({
-  initialUsers: 500,
-  invitesPerUser: 3.5,
-  conversionRate: 15,
-});
+	initialUsers: 500,
+	invitesPerUser: 3.5,
+	conversionRate: 15,
+})
 
 const viralCoefficient = computed(
-  () => form.invitesPerUser * (form.conversionRate / 100),
-);
+	() => form.invitesPerUser * (form.conversionRate / 100),
+)
 
 const cycles = computed(() => {
-  let list = [];
-  let currentTotal = form.initialUsers;
-  let newUsersInCycle = form.initialUsers;
+	let list = []
+	let currentTotal = form.initialUsers
+	let newUsersInCycle = form.initialUsers
 
-  for (let i = 1; i <= 5; i++) {
-    newUsersInCycle = Math.round(newUsersInCycle * viralCoefficient.value);
-    currentTotal += newUsersInCycle;
-    list.push({
-      id: i,
-      new: newUsersInCycle,
-      total: currentTotal,
-    });
-  }
-  return list;
-});
+	for (let i = 1; i <= 5; i++) {
+		newUsersInCycle = Math.round(newUsersInCycle * viralCoefficient.value)
+		currentTotal += newUsersInCycle
+		list.push({
+			id: i,
+			new: newUsersInCycle,
+			total: currentTotal,
+		})
+	}
+	return list
+})
 
 const totalReferred = computed(() =>
-  cycles.value.reduce((acc, curr) => acc + curr.new, 0),
-);
-const finalUsers = computed(() => form.initialUsers + totalReferred.value);
+	cycles.value.reduce((acc, curr) => acc + curr.new, 0),
+)
+const finalUsers = computed(() => form.initialUsers + totalReferred.value)
 
 const formatNumber = (num) => {
-  return new Intl.NumberFormat().format(num);
-};
+	return new Intl.NumberFormat().format(num)
+}
 </script>

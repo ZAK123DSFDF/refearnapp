@@ -161,45 +161,45 @@
 </template>
 
 <script setup>
-import { reactive, computed } from 'vue';
+import { reactive, computed } from "vue"
 
 const form = reactive({
-  startUsers: 1000,
-  lostUsers: 50,
-  mrr: 25000,
-});
+	startUsers: 1000,
+	lostUsers: 50,
+	mrr: 25000,
+})
 
 const churnRate = computed(() => {
-  if (!form.startUsers) return 0;
-  return (form.lostUsers / form.startUsers) * 100;
-});
+	if (!form.startUsers) return 0
+	return (form.lostUsers / form.startUsers) * 100
+})
 
 const annualizedChurn = computed(() => {
-  return (1 - Math.pow(1 - churnRate.value / 100, 12)) * 100;
-});
+	return (1 - Math.pow(1 - churnRate.value / 100, 12)) * 100
+})
 
 const revenueLeak = computed(() => {
-  return form.mrr * (churnRate.value / 100) * 12;
-});
+	return form.mrr * (churnRate.value / 100) * 12
+})
 
 const projection = computed(() => {
-  const rates = [
-    { label: 'In 3 Months', power: 3 },
-    { label: 'In 6 Months', power: 6 },
-    { label: 'In 1 Year', power: 12 },
-  ];
+	const rates = [
+		{ label: "In 3 Months", power: 3 },
+		{ label: "In 6 Months", power: 6 },
+		{ label: "In 1 Year", power: 12 },
+	]
 
-  return rates.map((r) => {
-    const remainingFactor = Math.pow(1 - churnRate.value / 100, r.power);
-    return {
-      label: r.label,
-      users: Math.round(form.startUsers * remainingFactor),
-      mrr: Math.round(form.mrr * remainingFactor),
-    };
-  });
-});
+	return rates.map((r) => {
+		const remainingFactor = Math.pow(1 - churnRate.value / 100, r.power)
+		return {
+			label: r.label,
+			users: Math.round(form.startUsers * remainingFactor),
+			mrr: Math.round(form.mrr * remainingFactor),
+		}
+	})
+})
 
 const formatNumber = (num) => {
-  return new Intl.NumberFormat().format(num);
-};
+	return new Intl.NumberFormat().format(num)
+}
 </script>

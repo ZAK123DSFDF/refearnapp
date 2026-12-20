@@ -1,12 +1,12 @@
 ---
 // src/components/FeatureCard.astro
 interface Props {
-  title: string;
-  description: string;
-  index: number;
+	title: string
+	description: string
+	index: number
 }
 
-const { title, description, index } = Astro.props;
+const { title, description, index } = Astro.props
 ---
 
 <div class={`animate-fade-in animation-delay-${index * 100}`}>

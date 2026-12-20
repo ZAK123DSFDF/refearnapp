@@ -50,37 +50,37 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref } from "vue"
 
 const props = defineProps({
-  demoId: {
-    type: String,
-    required: true,
-  },
-});
+	demoId: {
+		type: String,
+		required: true,
+	},
+})
 
-const isLoading = ref(false);
+const isLoading = ref(false)
 
 const openDemo = (e) => {
-  e.preventDefault();
-  isLoading.value = true;
+	e.preventDefault()
+	isLoading.value = true
 
-  const demoOptions = {
-    loaderColor: 'transparent',
-    showLoader: false,
-    width: '90%',
-    maxWidth: '1100px',
-    borderRadius: '24px',
-  };
+	const demoOptions = {
+		loaderColor: "transparent",
+		showLoader: false,
+		width: "90%",
+		maxWidth: "1100px",
+		borderRadius: "24px",
+	}
 
-  if (typeof Supademo !== 'undefined') {
-    Supademo.open(props.demoId, demoOptions);
-    setTimeout(() => {
-      isLoading.value = false;
-    }, 1500);
-  } else {
-    window.open(`https://app.supademo.com/demo/${props.demoId}`, '_blank');
-    isLoading.value = false;
-  }
-};
+	if (typeof Supademo !== "undefined") {
+		Supademo.open(props.demoId, demoOptions)
+		setTimeout(() => {
+			isLoading.value = false
+		}, 1500)
+	} else {
+		window.open(`https://app.supademo.com/demo/${props.demoId}`, "_blank")
+		isLoading.value = false
+	}
+}
 </script>

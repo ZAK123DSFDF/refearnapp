@@ -155,48 +155,48 @@
 </template>
 
 <script setup>
-import { reactive, computed } from 'vue';
+import { reactive, computed } from "vue"
 
 const form = reactive({
-  sales: 65,
-  price: 100,
-});
+	sales: 65,
+	price: 100,
+})
 
 const tiers = [
-  { upto: 10, rate: 10 },
-  { upto: 50, rate: 15 },
-  { upto: Infinity, rate: 25 },
-];
+	{ upto: 10, rate: 10 },
+	{ upto: 50, rate: 15 },
+	{ upto: Infinity, rate: 25 },
+]
 
 const calculation = computed(() => {
-  let remainingSales = form.sales;
-  let previousLimit = 0;
+	let remainingSales = form.sales
+	let previousLimit = 0
 
-  return tiers.map((tier, index) => {
-    const tierLimit =
-      tier.upto === Infinity ? Infinity : tier.upto - previousLimit;
-    const salesInTier = Math.min(Math.max(remainingSales, 0), tierLimit);
-    const payout = salesInTier * form.price * (tier.rate / 100);
+	return tiers.map((tier, index) => {
+		const tierLimit =
+			tier.upto === Infinity ? Infinity : tier.upto - previousLimit
+		const salesInTier = Math.min(Math.max(remainingSales, 0), tierLimit)
+		const payout = salesInTier * form.price * (tier.rate / 100)
 
-    remainingSales -= salesInTier;
-    previousLimit = tier.upto;
+		remainingSales -= salesInTier
+		previousLimit = tier.upto
 
-    return {
-      tier: index + 1,
-      rate: tier.rate,
-      volume: salesInTier,
-      payout: payout,
-      active: salesInTier > 0,
-    };
-  });
-});
+		return {
+			tier: index + 1,
+			rate: tier.rate,
+			volume: salesInTier,
+			payout: payout,
+			active: salesInTier > 0,
+		}
+	})
+})
 
 const totalPayout = computed(() =>
-  calculation.value.reduce((acc, curr) => acc + curr.payout, 0),
-);
+	calculation.value.reduce((acc, curr) => acc + curr.payout, 0),
+)
 const effectiveRate = computed(
-  () => (totalPayout.value / (form.sales * form.price || 1)) * 100,
-);
+	() => (totalPayout.value / (form.sales * form.price || 1)) * 100,
+)
 
-const formatNumber = (num) => new Intl.NumberFormat().format(Math.round(num));
+const formatNumber = (num) => new Intl.NumberFormat().format(Math.round(num))
 </script>

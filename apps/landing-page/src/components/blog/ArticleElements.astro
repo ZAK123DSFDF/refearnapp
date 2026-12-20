@@ -1,12 +1,12 @@
 ---
 // src/components/blog/ArticleElements.astro
 interface Props {
-  as?: 'section' | 'heading' | 'subheading' | 'alert' | 'grid';
-  id?: string;
-  type?: 'warning' | 'success';
+	as?: "section" | "heading" | "subheading" | "alert" | "grid"
+	id?: string
+	type?: "warning" | "success"
 }
 
-const { as = 'section', id, type } = Astro.props;
+const { as = "section", id, type } = Astro.props
 ---
 
 <!-- SECTION ELEMENT -->

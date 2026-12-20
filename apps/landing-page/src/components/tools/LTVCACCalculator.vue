@@ -174,21 +174,21 @@
 </template>
 
 <script setup>
-import { reactive, computed } from 'vue';
+import { reactive, computed } from "vue"
 
 const form = reactive({
-  arpu: 49,
-  churn: 3.5,
-  margin: 85,
-  cac: 150,
-});
+	arpu: 49,
+	churn: 3.5,
+	margin: 85,
+	cac: 150,
+})
 
-const customerLifespan = computed(() => 1 / (form.churn / 100));
-const lifetimeRevenue = computed(() => form.arpu * customerLifespan.value);
-const ltv = computed(() => lifetimeRevenue.value * (form.margin / 100));
-const ltvCacRatio = computed(() => ltv.value / (form.cac || 1));
+const customerLifespan = computed(() => 1 / (form.churn / 100))
+const lifetimeRevenue = computed(() => form.arpu * customerLifespan.value)
+const ltv = computed(() => lifetimeRevenue.value * (form.margin / 100))
+const ltvCacRatio = computed(() => ltv.value / (form.cac || 1))
 
 const formatNumber = (num) => {
-  return new Intl.NumberFormat().format(Math.round(num));
-};
+	return new Intl.NumberFormat().format(Math.round(num))
+}
 </script>

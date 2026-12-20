@@ -168,42 +168,42 @@
 </template>
 
 <script setup>
-import { reactive, computed } from 'vue';
+import { reactive, computed } from "vue"
 
 const stats = reactive({
-  customers: 100,
-  arpu: 49,
-  growth: 10, // Monthly %
-  churn: 3, // Monthly %
-});
+	customers: 100,
+	arpu: 49,
+	growth: 10, // Monthly %
+	churn: 3, // Monthly %
+})
 
-const currentMRR = computed(() => stats.customers * stats.arpu);
-const currentARR = computed(() => currentMRR.value * 12);
-const netGrowth = computed(() => stats.growth - stats.churn);
+const currentMRR = computed(() => stats.customers * stats.arpu)
+const currentARR = computed(() => currentMRR.value * 12)
+const netGrowth = computed(() => stats.growth - stats.churn)
 
 // Lifetime Value = ARPU / Churn Rate
 const ltv = computed(() => {
-  if (stats.churn <= 0) return '∞';
-  return (stats.arpu / (stats.churn / 100)).toFixed(0);
-});
+	if (stats.churn <= 0) return "∞"
+	return (stats.arpu / (stats.churn / 100)).toFixed(0)
+})
 
 const forecast = computed(() => {
-  let list = [];
-  let currentCust = stats.customers;
-  const netMultiplier = 1 + netGrowth.value / 100;
+	let list = []
+	let currentCust = stats.customers
+	const netMultiplier = 1 + netGrowth.value / 100
 
-  for (let i = 1; i <= 12; i++) {
-    currentCust = currentCust * netMultiplier;
-    list.push({
-      month: i,
-      customers: Math.round(currentCust),
-      mrr: Math.round(currentCust * stats.arpu),
-    });
-  }
-  return list;
-});
+	for (let i = 1; i <= 12; i++) {
+		currentCust = currentCust * netMultiplier
+		list.push({
+			month: i,
+			customers: Math.round(currentCust),
+			mrr: Math.round(currentCust * stats.arpu),
+		})
+	}
+	return list
+})
 
 const formatNumber = (num) => {
-  return new Intl.NumberFormat().format(num);
-};
+	return new Intl.NumberFormat().format(num)
+}
 </script>
