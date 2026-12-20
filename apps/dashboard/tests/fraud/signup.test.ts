@@ -26,7 +26,9 @@ describe("SignupAffiliateServer fraud checks", () => {
   beforeEach(() => {
     vi.stubEnv("SECRET_KEY", "vitest-jwt-secret")
     vi.stubEnv("TURNSTILE_SECRET_KEY", "vitest-turnstile-secret")
+    vi.stubEnv("NEXT_PUBLIC_BASE_URL", "https://refearnapp.com")
     mockHeaders.current = new Headers({
+      host: "xmm.refearnapp.com",
       "x-forwarded-for": "198.51.100.42, 10.0.0.2, 172.16.0.1",
     })
   })
@@ -102,6 +104,7 @@ describe("SignupAffiliateServer fraud checks", () => {
   it("stores normalized email and clean client IP (prefers cf-connecting-ip)", async () => {
     const { org } = await createTestOrg({ programType: "application" })
     mockHeaders.current = new Headers({
+      host: "xmm.refearnapp.com",
       "cf-connecting-ip": "203.0.113.99",
       "x-forwarded-for": "198.51.100.42, 10.0.0.2",
     })
@@ -160,5 +163,37 @@ describe("SignupAffiliateServer fraud checks", () => {
       signupIp: "198.51.100.42",
       status: "active",
     })
+  })
+
+  it("skips Turnstile on affiliate custom domains while still blocking disposable emails", async () => {
+    const { org } = await createTestOrg({ programType: "open" })
+    mockHeaders.current = new Headers({
+      host: "affiliates.customclient.com",
+      "cf-connecting-ip": "203.0.113.123",
+    })
+    const fetchMock = vi.fn()
+    vi.stubGlobal("fetch", fetchMock)
+
+    // Disposable email is still blocked
+    const blocked = await SignupAffiliateServer({
+      name: "Temp",
+      email: "spam@mailinator.com",
+      password: "Password123!",
+      organizationId: org.id,
+    })
+    expect(blocked.ok).toBe(false)
+    if (!blocked.ok) {
+      expect(blocked.error).toBe("DISPOSABLE_EMAIL")
+    }
+
+    // Legit email succeeds without Turnstile token or siteverify call
+    const allowed = await SignupAffiliateServer({
+      name: "Custom Domain Partner",
+      email: "partner@customclient.com",
+      password: "Password123!",
+      organizationId: org.id,
+    })
+    expect(allowed.ok).toBe(true)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

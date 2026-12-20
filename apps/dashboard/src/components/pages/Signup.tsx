@@ -1,7 +1,8 @@
 "use client"
-import React, { useRef, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { Mail, Lock, User, ArrowRight, Loader2 } from "lucide-react"
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile"
+import { isTurnstileHost } from "@/util/turnstileHost"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Button } from "@/components/ui/button"
@@ -109,21 +110,33 @@ const Signup = ({
     maxCacheSize: 10,
   })
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
-  const showTurnstile =
-    affiliate && !isTeam && !isPreview && Boolean(turnstileSiteKey)
   const turnstileRef = useRef<TurnstileInstance | null>(null)
-  const [turnstileToken, setTurnstileToken] = useState<string>("")
+  const [turnstileToken, setTurnstileToken] = useState("")
+  const [isSupportedHost, setIsSupportedHost] = useState(false)
+
+  useEffect(() => {
+    setIsSupportedHost(isTurnstileHost(window.location.hostname))
+  }, [])
+
+  // Affiliate skips Turnstile on custom domains; Org & Team always use it
+  const showTurnstile =
+    !isPreview &&
+    !appsumoKey &&
+    Boolean(turnstileSiteKey) &&
+    (!affiliate || isSupportedHost)
+
+  const resetTurnstile = () => {
+    turnstileRef.current?.reset()
+    setTurnstileToken("")
+  }
+
   const affiliateMutation = useAppMutation(SignupAffiliateServer, {
     affiliate,
     disableSuccessToast: true,
     onSuccess: (res: any) => {
       if (!res.ok) {
-        if (res.data) {
-          emailCache.addFailedValue(res.data)
-        }
-        // Reset single-use Turnstile token on any failed signup
-        turnstileRef.current?.reset()
-        setTurnstileToken("")
+        if (res.data) emailCache.addFailedValue(res.data)
+        resetTurnstile()
       }
     },
   })
@@ -141,7 +154,8 @@ const Signup = ({
     disableSuccessToast: true,
     onSuccess: (res: any) => {
       if (!res.ok) {
-        emailCache.addFailedValue(res.data)
+        if (res.data) emailCache.addFailedValue(res.data)
+        resetTurnstile()
       }
     },
   })
@@ -150,7 +164,8 @@ const Signup = ({
     disableSuccessToast: true,
     onSuccess: (res: any) => {
       if (!res.ok) {
-        emailCache.addFailedValue(res.data)
+        if (res.data) emailCache.addFailedValue(res.data)
+        resetTurnstile()
       }
     },
   })
@@ -196,27 +211,28 @@ const Signup = ({
 
       return
     }
+    if (isBlockedByTurnstile) {
+      showCustomToast({
+        type: "error",
+        title: "Verification Required",
+        description: "Please complete the security check before signing up.",
+        affiliate,
+      })
+      return
+    }
+
     if (isTeam && orgId) {
       const email = data.email.trim().toLowerCase()
       if (emailCache.shouldSkip(email)) return
-      teamMutation.mutate({ ...data, organizationId: orgId })
+      teamMutation.mutate({ ...data, organizationId: orgId, turnstileToken })
     } else if (orgId && affiliate) {
-      if (isBlockedByTurnstile) {
-        showCustomToast({
-          type: "error",
-          title: "Verification Required",
-          description: "Please complete the security check before signing up.",
-          affiliate,
-        })
-        return
-      }
       const email = data.email.trim().toLowerCase()
       if (emailCache.shouldSkip(email)) return
       affiliateMutation.mutate({
         ...data,
         organizationId: orgId,
         inviteToken,
-        turnstileToken,
+        ...(showTurnstile ? { turnstileToken } : {}),
       })
     } else if (appsumoKey) {
       const email = data.email.trim().toLowerCase()
@@ -225,12 +241,17 @@ const Signup = ({
         name: data.name,
         email: data.email,
         password: data.password,
-        appsumoKey: appsumoKey,
+        appsumoKey,
       })
     } else {
       const email = data.email.trim().toLowerCase()
       if (emailCache.shouldSkip(email)) return
-      normalMutation.mutate({ ...data, transactionId: txnId, polarCheckoutId })
+      normalMutation.mutate({
+        ...data,
+        transactionId: txnId,
+        polarCheckoutId,
+        turnstileToken,
+      })
     }
   }
   const { showBranding, isLoading: brandingLoading } = useBrandingPreference(

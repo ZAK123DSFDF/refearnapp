@@ -16,6 +16,7 @@ import { eq } from "drizzle-orm"
 import { getClientIp } from "@/lib/server/fraud/getClientIp"
 import { isDisposableEmail } from "@/lib/server/fraud/isDisposableEmail"
 import { verifyTurnstile } from "@/lib/server/fraud/verifyTurnstile"
+import { isTurnstileHost } from "@/util/turnstileHost"
 
 type CreateAffiliatePayload = {
   name: string
@@ -49,18 +50,24 @@ export const SignupAffiliateServer = async ({
 
     const headerList = await headers()
     const ip = getClientIp(headerList) ?? "unknown"
+    const requestHost =
+      headerList.get("x-current-host") ||
+      headerList.get("x-forwarded-host") ||
+      headerList.get("host")
 
-    // 1. Verify Cloudflare Turnstile token
-    const turnstile = await verifyTurnstile(
-      turnstileToken,
-      ip === "unknown" ? null : ip
-    )
-    if (!turnstile.ok) {
-      throw new AppError({
-        status: 400,
-        error: "TURNSTILE_FAILED",
-        toast: "Captcha verification failed. Please try again.",
-      })
+    // 1. Verify Cloudflare Turnstile only on default/app hosts (skip on org custom domains)
+    if (isTurnstileHost(requestHost)) {
+      const turnstile = await verifyTurnstile(
+        turnstileToken,
+        ip === "unknown" ? null : ip
+      )
+      if (!turnstile.ok) {
+        throw new AppError({
+          status: 400,
+          error: "TURNSTILE_FAILED",
+          toast: "Captcha verification failed. Please try again.",
+        })
+      }
     }
 
     const normalizedEmail = email.trim().toLowerCase()
