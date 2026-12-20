@@ -1,55 +1,56 @@
 <script setup>
-import { ref } from "vue"
+import { ref } from "vue";
 
-const activeIndex = ref(null)
+const activeIndex = ref(null);
 
 const faqData = [
-	{
-		question: "Can I self-host RefearnApp?",
-		answer:
-			"Yes! RefearnApp is open-source. You can self-host the core features for free on your own infrastructure (Docker, Coolify, or VPS). For advanced functionality like team management and custom branding, you can simply purchase a Pro or Ultimate license key to unlock them on your self-hosted instance.",
-	},
-	{
-		question: "Can I switch from Managed Cloud to Self-Hosted later?",
-		answer:
-			"Absolutely. We believe in data sovereignty. If you start on our Managed Cloud and decide to move to your own servers later, we will help you migrate your data to your own infrastructure at any time—no lock-in, no hidden fees.",
-	},
-	{
-		question: "Can I try RefearnApp for free?",
-		answer:
-			"Yes! You can start a 14-day free trial on any of our subscription plans to explore all features—no credit card required. Please note that the Lifetime (One-Time) deals do not include a trial period; they are limited-time offers available for immediate purchase to secure permanent access at a single price.",
-	},
-	{
-		question: "How long will the Lifetime (One-Time) deals be available?",
-		answer:
-			"Our One-Time purchase options are part of a special launch offer and are available for a limited time only. We reserve the right to remove these deals at any moment. Once the offer ends, RefearnApp will transition exclusively to a subscription-based model, so we recommend securing your lifetime access while it’s still visible on the pricing page.",
-	},
-	{
-		question: "Do you offer a money-back guarantee?",
-		answer:
-			"Absolutely. We stand by our product with a 30-day money-back guarantee for both our lifetime deals and subscription plans. If RefearnApp isn’t the right fit for your SaaS within the first 30 days, just reach out to our support team, and we will issue a full refund—no questions asked.",
-	},
-	{
-		question: "Which platforms does RefearnApp support?",
-		answer:
-			"RefearnApp currently supports Stripe, Paddle and Polar for subscription tracking and payment reporting. We’re actively working on adding more integrations to support a wider range of billing platforms in the future.",
-	},
-	{
-		question: "How do I pay my affiliates?",
-		answer:
-			"You can export a complete CSV payout file directly from your dashboard. This contains all affiliate earnings for the selected period and can be used to send payments through PayPal Mass Pay or other processors. We plan to introduce automated payment flows in future updates.",
-	},
-	{
-		question: "Can I set how long affiliates get paid?",
-		answer:
-			"Absolutely. RefearnApp allows you to define exactly how long an affiliate should receive commissions—whether it’s for a few months or for the lifetime of the customer. You have complete control over the duration and time units.",
-	},
-]
+  {
+    question: "Can I self-host RefearnApp?",
+    answer:
+      "Yes! RefearnApp is 100% open-source with no license keys or gated features. You can self-host the entire platform for free on your own infrastructure (Docker, Coolify, or VPS). Our Pro and Ultimate plans are purely for our Managed Cloud version—giving you zero-maintenance hosting, automatic updates, daily backups, and priority support.",
+  },
+
+  {
+    question: "Can I switch from Managed Cloud to Self-Hosted later?",
+    answer:
+      "Absolutely. We believe in data sovereignty. If you start on our Managed Cloud and decide to move to your own servers later, we will help you migrate your data to your own infrastructure at any time—no lock-in, no hidden fees.",
+  },
+  {
+    question: "Can I try RefearnApp for free?",
+    answer:
+      "Yes! You can start a 14-day free trial on any of our subscription plans to explore all features—no credit card required. Please note that the Lifetime (One-Time) deals do not include a trial period; they are limited-time offers available for immediate purchase to secure permanent access at a single price.",
+  },
+  {
+    question: "How long will the Lifetime (One-Time) deals be available?",
+    answer:
+      "Our One-Time purchase options are part of a special launch offer and are available for a limited time only. We reserve the right to remove these deals at any moment. Once the offer ends, RefearnApp will transition exclusively to a subscription-based model, so we recommend securing your lifetime access while it’s still visible on the pricing page.",
+  },
+  {
+    question: "Do you offer a money-back guarantee?",
+    answer:
+      "Absolutely. We stand by our product with a 30-day money-back guarantee for both our lifetime deals and subscription plans. If RefearnApp isn’t the right fit for your SaaS within the first 30 days, just reach out to our support team, and we will issue a full refund—no questions asked.",
+  },
+  {
+    question: "Which platforms does RefearnApp support?",
+    answer:
+      "RefearnApp currently supports Stripe, Paddle and Polar for subscription tracking and payment reporting. We’re actively working on adding more integrations to support a wider range of billing platforms in the future.",
+  },
+  {
+    question: "How do I pay my affiliates?",
+    answer:
+      "You can export a complete CSV payout file directly from your dashboard. This contains all affiliate earnings for the selected period and can be used to send payments through PayPal Mass Pay or other processors. We plan to introduce automated payment flows in future updates.",
+  },
+  {
+    question: "Can I set how long affiliates get paid?",
+    answer:
+      "Absolutely. RefearnApp allows you to define exactly how long an affiliate should receive commissions—whether it’s for a few months or for the lifetime of the customer. You have complete control over the duration and time units.",
+  },
+];
 
 const toggle = (index) => {
-	// If clicking the same one, close it. Otherwise, open the new one and close others.
-	activeIndex.value = activeIndex.value === index ? null : index
-}
+  // If clicking the same one, close it. Otherwise, open the new one and close others.
+  activeIndex.value = activeIndex.value === index ? null : index;
+};
 </script>
 
 <template>
