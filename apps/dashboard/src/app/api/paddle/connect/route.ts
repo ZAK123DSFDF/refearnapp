@@ -12,6 +12,7 @@ import {
   createPaddleNotificationSetting,
   deletePaddleNotificationSetting,
 } from "@/lib/server/paddle/paddleApi"
+import { getWebhookBaseUrl } from "@/lib/server/webhooks/getWebhookBaseUrl"
 
 export const POST = handleRoute("Paddle Connect", async (req) => {
   const { orgId, apiKey } = (await req.json().catch(() => ({}))) as {
@@ -40,21 +41,7 @@ export const POST = handleRoute("Paddle Connect", async (req) => {
     })
   }
 
-  const baseUrl = (
-    process.env.PADDLE_WEBHOOK_BASE_URL ||
-    process.env.POLAR_WEBHOOK_BASE_URL ||
-    process.env.NEXT_PUBLIC_BASE_URL ||
-    process.env.NEXT_PUBLIC_REDIRECTION_URL
-  )?.replace(/\/+$/, "")
-
-  if (!baseUrl) {
-    throw new AppError({
-      error: "BASE_URL_NOT_CONFIGURED",
-      toast:
-        "PADDLE_WEBHOOK_BASE_URL or NEXT_PUBLIC_BASE_URL must be configured",
-      status: 500,
-    })
-  }
+  const baseUrl = getWebhookBaseUrl()
 
   // 1. Validate API key + read permissions
   await assertPaddleApiKey(key)

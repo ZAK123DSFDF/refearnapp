@@ -12,6 +12,7 @@ import {
   createPolarWebhookEndpoint,
   deletePolarWebhookEndpoint,
 } from "@/lib/server/polar/polarApi"
+import { getWebhookBaseUrl } from "@/lib/server/webhooks/getWebhookBaseUrl"
 
 const isUniqueViolation = (err: any) =>
   err?.code === "23505" || err?.cause?.code === "23505"
@@ -43,19 +44,7 @@ export const POST = handleRoute("Polar Connect", async (req) => {
     })
   }
 
-  // Dedicated var so a dev tunnel can be used for Polar webhooks without changing
-  // NEXT_PUBLIC_BASE_URL (which other parts of the app depend on).
-  const baseUrl = (
-    process.env.POLAR_WEBHOOK_BASE_URL || process.env.NEXT_PUBLIC_BASE_URL
-  )?.replace(/\/+$/, "")
-  if (!baseUrl) {
-    throw new AppError({
-      error: "BASE_URL_NOT_CONFIGURED",
-      toast:
-        "POLAR_WEBHOOK_BASE_URL or NEXT_PUBLIC_BASE_URL must be configured",
-      status: 500,
-    })
-  }
+  const baseUrl = getWebhookBaseUrl()
 
   // 1. Validate token + read scopes
   await assertPolarToken(token)
