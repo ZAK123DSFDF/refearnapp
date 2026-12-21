@@ -194,8 +194,12 @@ export default function PaddleIntegration({
                 <>
                   <ol className="list-decimal pl-6 space-y-2 text-sm">
                     <li>
-                      Log in to Paddle and open{" "}
-                      <strong>Developer Tools → Authentication</strong>.
+                      Log in to Paddle, click your <strong>profile</strong>,
+                      then go to{" "}
+                      <strong>
+                        Settings → Developer Tools → Authentication
+                      </strong>
+                      .
                     </li>
                     <li>
                       Click <strong>New API key</strong> and name it{" "}
@@ -279,8 +283,9 @@ export default function PaddleIntegration({
                 account and deletes your stored API key.
               </p>
               <p className="text-sm text-muted-foreground">
-                For extra safety you can also revoke the key in{" "}
-                <strong>Developer Tools → Authentication</strong> inside Paddle.
+                For extra safety you can also revoke the key in click your{" "}
+                <strong>profile</strong>, then go to{" "}
+                <strong>Settings → Developer Tools → Authentication</strong>
               </p>
               <Button
                 variant="destructive"
@@ -307,9 +312,7 @@ export default function PaddleIntegration({
         {/* EMBED SCRIPT */}
         <TabsContent value="embedScript">
           <Card className="p-6 space-y-4">
-            <h4 className="text-lg font-semibold">
-              Embed the Tracking Script
-            </h4>
+            <h4 className="text-lg font-semibold">Embed the Tracking Script</h4>
             <p className="text-muted-foreground">
               After connecting, embed the following script for tracking.
             </p>
