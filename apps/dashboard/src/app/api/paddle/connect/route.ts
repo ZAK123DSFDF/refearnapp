@@ -4,7 +4,6 @@ import { organizationPaddleAccount } from "@/db/schema"
 import { handleRoute } from "@/lib/handleRoute"
 import { AppError } from "@/lib/exceptions"
 import { getOrgAuth } from "@/lib/server/organization/GetOrgAuth"
-import { getTeamAuthAction } from "@/lib/server/team/getTeamAuthAction"
 import { encrypt } from "@/lib/server/encryption"
 import { getPaddleAccount } from "@/lib/server/organization/getPaddleAccount"
 import { syncPaddleDiscounts } from "@/lib/server/paddle/syncPaddleDiscounts"
@@ -15,10 +14,9 @@ import {
 } from "@/lib/server/paddle/paddleApi"
 
 export const POST = handleRoute("Paddle Connect", async (req) => {
-  const { orgId, apiKey, isTeam } = (await req.json().catch(() => ({}))) as {
+  const { orgId, apiKey } = (await req.json().catch(() => ({}))) as {
     orgId?: string
     apiKey?: string
-    isTeam?: boolean
   }
 
   if (!orgId || !apiKey?.trim()) {
@@ -29,11 +27,8 @@ export const POST = handleRoute("Paddle Connect", async (req) => {
     })
   }
 
-  if (isTeam) {
-    await getTeamAuthAction(orgId)
-  } else {
-    await getOrgAuth(orgId)
-  }
+  // 🔐 Only the org owner can connect
+  await getOrgAuth(orgId)
 
   const key = apiKey.trim()
 

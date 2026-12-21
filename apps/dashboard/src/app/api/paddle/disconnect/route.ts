@@ -5,16 +5,12 @@ import { organizationPaddleAccount } from "@/db/schema"
 import { handleRoute } from "@/lib/handleRoute"
 import { AppError } from "@/lib/exceptions"
 import { getOrgAuth } from "@/lib/server/organization/GetOrgAuth"
-import { getTeamAuthAction } from "@/lib/server/team/getTeamAuthAction"
 import { decrypt } from "@/lib/server/encryption"
 import { getPaddleAccount } from "@/lib/server/organization/getPaddleAccount"
 import { deletePaddleNotificationSetting } from "@/lib/server/paddle/paddleApi"
 
 export const POST = handleRoute("Paddle Disconnect", async (req) => {
-  const { orgId, isTeam } = (await req.json().catch(() => ({}))) as {
-    orgId?: string
-    isTeam?: boolean
-  }
+  const { orgId } = (await req.json().catch(() => ({}))) as { orgId?: string }
 
   if (!orgId) {
     throw new AppError({
@@ -24,11 +20,7 @@ export const POST = handleRoute("Paddle Disconnect", async (req) => {
     })
   }
 
-  if (isTeam) {
-    await getTeamAuthAction(orgId)
-  } else {
-    await getOrgAuth(orgId)
-  }
+  await getOrgAuth(orgId)
 
   const account = await getPaddleAccount(orgId)
   if (!account) {
