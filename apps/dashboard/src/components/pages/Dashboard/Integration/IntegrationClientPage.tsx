@@ -106,13 +106,13 @@ const IntegrationClientPage = ({
         {/* Content aligned left */}
         <div className="flex justify-start">
           <TabsContent value="stripe" className="w-full">
-            <StripeIntegration orgId={orgId} />
+            <StripeIntegration orgId={orgId} isTeam={isTeam} />
           </TabsContent>
           <TabsContent value="paddle" className="w-full">
             <PaddleIntegration orgId={orgId} isTeam={isTeam} />
           </TabsContent>
           <TabsContent value="polar" className="w-full">
-            <PolarIntegration orgId={orgId} />
+            <PolarIntegration orgId={orgId} isTeam={isTeam} />
           </TabsContent>
         </div>
       </Tabs>

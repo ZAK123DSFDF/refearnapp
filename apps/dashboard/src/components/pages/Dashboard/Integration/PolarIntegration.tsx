@@ -17,6 +17,7 @@ import { AppResponse, useAppMutation } from "@/hooks/useAppMutation"
 import FrameworkInstructions from "@/components/pages/Dashboard/Integration/FrameworkInstructions"
 import SignupTrackingInstructions from "@/components/pages/Dashboard/Integration/SignupTrackingInstructions"
 import EmbedPolarCheckout from "@/components/pages/Dashboard/Integration/Polar/EmbedPolarCheckout"
+import { OwnerOnlyIntegrationNotice } from "@/components/pages/Dashboard/Integration/OwnerOnlyIntegrationNotice"
 import { POLAR_REQUIRED_SCOPES } from "@/util/integration/polar/constants"
 
 const tokenSchema = z.object({
@@ -24,7 +25,13 @@ const tokenSchema = z.object({
 })
 type TokenSchema = z.infer<typeof tokenSchema>
 
-export default function PolarIntegration({ orgId }: { orgId: string }) {
+export default function PolarIntegration({
+  orgId,
+  isTeam = false,
+}: {
+  orgId: string
+  isTeam?: boolean
+}) {
   const queryClient = useQueryClient()
   const { showCustomToast } = useCustomToast()
 
@@ -36,6 +43,7 @@ export default function PolarIntegration({ orgId }: { orgId: string }) {
   // Connection status (verified live against Polar by the backend)
   const { data, isPending } = useQuery({
     queryKey: ["polarStatus", orgId],
+    enabled: !isTeam,
     queryFn: async () => {
       const res = await fetch("/api/polar/status", {
         method: "POST",
@@ -123,7 +131,7 @@ export default function PolarIntegration({ orgId }: { orgId: string }) {
   const onSubmit = (values: TokenSchema) =>
     connectMutation.mutate(values.accessToken.trim())
 
-  if (isPending) {
+  if (!isTeam && isPending) {
     return (
       <div className="flex items-center justify-center py-10">
         <Loader2 className="animate-spin h-6 w-6 text-muted-foreground" />
@@ -145,6 +153,9 @@ export default function PolarIntegration({ orgId }: { orgId: string }) {
 
         {/* CONNECT */}
         <TabsContent value="connect">
+          {isTeam ? (
+            <OwnerOnlyIntegrationNotice provider="Polar" action="connect" />
+          ) : (
           <Card className="p-6 space-y-5">
             <h4 className="text-lg font-semibold">
               Connect Your Polar Account
@@ -245,10 +256,14 @@ export default function PolarIntegration({ orgId }: { orgId: string }) {
               </form>
             </Form>
           </Card>
+          )}
         </TabsContent>
 
         {/* DISCONNECT */}
         <TabsContent value="disconnect">
+          {isTeam ? (
+            <OwnerOnlyIntegrationNotice provider="Polar" action="disconnect" />
+          ) : (
           <Card className="p-6 space-y-4">
             <h4 className="text-lg font-semibold">Disconnect Polar Account</h4>
             <p className="text-muted-foreground">
@@ -278,6 +293,7 @@ export default function PolarIntegration({ orgId }: { orgId: string }) {
               )}
             </Button>
           </Card>
+          )}
         </TabsContent>
 
         {/* EMBED SCRIPT */}

@@ -11,7 +11,21 @@ export async function getOrgAuth(orgId: string): Promise<OrgAuthResult> {
   const cookieStore = await cookies()
   const token = cookieStore.get("organizationToken")?.value
   if (!token) throw new AppError({ status: 401, toast: "Unauthorized" })
-  const { id: userId } = jwt.decode(token) as { id: string }
+
+  // Note: make sure organizationToken is signed with process.env.SECRET_KEY
+  let userId: string
+  try {
+    const decoded = jwt.verify(token, process.env.SECRET_KEY!) as {
+      id?: string
+    }
+    if (!decoded?.id) {
+      throw new AppError({ status: 401, toast: "Unauthorized" })
+    }
+    userId = decoded.id
+  } catch {
+    throw new AppError({ status: 401, toast: "Unauthorized" })
+  }
+
   const org = await db
     .select({
       domain: organization.websiteUrl,
@@ -26,8 +40,10 @@ export async function getOrgAuth(orgId: string): Promise<OrgAuthResult> {
     .innerJoin(user, eq(user.id, organization.userId))
     .where(eq(organization.id, orgId))
     .then((r) => r[0])
+
   if (!org) throw new AppError({ status: 404, toast: "Org not found" })
   if (org.userId !== userId)
     throw new AppError({ status: 403, toast: "Forbidden" })
+
   return org
 }

@@ -11,13 +11,21 @@ import { useCustomToast } from "@/components/ui-custom/ShowCustomToast"
 import { Loader2 } from "lucide-react"
 import { AppResponse, useAppMutation } from "@/hooks/useAppMutation"
 import SignupTrackingInstructions from "@/components/pages/Dashboard/Integration/SignupTrackingInstructions"
+import { OwnerOnlyIntegrationNotice } from "@/components/pages/Dashboard/Integration/OwnerOnlyIntegrationNotice"
 
-export default function StripeIntegration({ orgId }: { orgId: string }) {
+export default function StripeIntegration({
+  orgId,
+  isTeam = false,
+}: {
+  orgId: string
+  isTeam?: boolean
+}) {
   const queryClient = useQueryClient()
   const { showCustomToast } = useCustomToast()
   // ✅ Fetch connection status
   const { data, isPending } = useQuery({
     queryKey: ["stripeStatus", orgId],
+    enabled: !isTeam,
     queryFn: async () => {
       const res = await fetch("/api/stripe/status", {
         method: "POST",
@@ -98,7 +106,7 @@ export default function StripeIntegration({ orgId }: { orgId: string }) {
     }
   )
 
-  if (isPending) {
+  if (!isTeam && isPending) {
     return (
       <div className="flex items-center justify-center py-10">
         <Loader2 className="animate-spin h-6 w-6 text-muted-foreground" />
@@ -119,6 +127,9 @@ export default function StripeIntegration({ orgId }: { orgId: string }) {
 
         {/* CONNECT */}
         <TabsContent value="connect">
+          {isTeam ? (
+            <OwnerOnlyIntegrationNotice provider="Stripe" action="connect" />
+          ) : (
           <Card className="p-6 space-y-4">
             <h4 className="text-lg font-semibold">
               Connect Your Stripe Account
@@ -151,10 +162,14 @@ export default function StripeIntegration({ orgId }: { orgId: string }) {
                   : "Connect Stripe"}
             </Button>
           </Card>
+          )}
         </TabsContent>
 
         {/* DISCONNECT */}
         <TabsContent value="disconnect">
+          {isTeam ? (
+            <OwnerOnlyIntegrationNotice provider="Stripe" action="disconnect" />
+          ) : (
           <Card className="p-6 space-y-4">
             <h4 className="text-lg font-semibold">Disconnect Stripe Account</h4>
             <p className="text-muted-foreground">
@@ -170,6 +185,7 @@ export default function StripeIntegration({ orgId }: { orgId: string }) {
                 : "Disconnect Stripe"}
             </Button>
           </Card>
+          )}
         </TabsContent>
 
         {/* EMBED SCRIPT */}

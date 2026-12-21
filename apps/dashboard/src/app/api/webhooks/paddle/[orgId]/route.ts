@@ -6,6 +6,7 @@ import { handleRoute } from "@/lib/handleRoute"
 import { AppError } from "@/lib/exceptions"
 import { getPaddleAccount } from "@/lib/server/organization/getPaddleAccount"
 import { verifyPaddleWebhook } from "@/lib/server/paddle/verifyPaddleWebhook"
+import { decrypt } from "@/lib/server/encryption"
 import {
   resolvePaddleAttribution,
   type PaddleAttribution,
@@ -61,9 +62,22 @@ export const POST = handleRoute<Params>(
       })
     }
 
-    if (
-      !verifyPaddleWebhook(rawBody, signatureHeader, account.webhookPublicKey)
-    ) {
+    let secret: string | null = null
+    if (account.encryptedWebhookSecret) {
+      try {
+        secret = decrypt(account.encryptedWebhookSecret)
+      } catch {
+        throw new AppError({
+          error: "SECRET_UNREADABLE",
+          toast: "Stored webhook secret could not be decrypted",
+          status: 500,
+        })
+      }
+    } else {
+      secret = account.webhookPublicKey
+    }
+
+    if (!secret || !verifyPaddleWebhook(rawBody, signatureHeader, secret)) {
       throw new AppError({
         error: "INVALID_SIGNATURE",
         toast: "Signature verification failed",

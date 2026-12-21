@@ -122,8 +122,6 @@ export const GET_ORG_CUSTOMIZATION_AUTH_PATH = (orgId: string) =>
   `/api/organization/${orgId}/dashboard/customization/auth`
 export const GET_ORG_CUSTOMIZATION_DASHBOARD_PATH = (orgId: string) =>
   `/api/organization/${orgId}/dashboard/customization/dashboard`
-export const GET_ORG_WEBHOOK_KEY_PATH = (orgId: string) =>
-  `/api/organization/${orgId}/dashboard/integration/webhook-key`
 export const GET_ORG_DOMAIN_MANAGE_PATH = (
   orgId: string,
   query: { offset?: number; domain?: string }
@@ -240,8 +238,6 @@ export const GET_TEAM_TIME_SERIES_PATH = (
     `/api/organization/${orgId}/teams/dashboard/analytics/time-series`,
     { year, month }
   )
-export const GET_TEAM_WEBHOOK_KEY_PATH = (orgId: string) =>
-  `/api/organization/${orgId}/teams/dashboard/integration/webhook-key`
 export const GET_TEAM_DOMAIN_MANAGE_PATH = (
   orgId: string,
   query: { offset?: number; domain?: string }

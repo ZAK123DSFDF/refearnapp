@@ -87,7 +87,7 @@
         "POLAR_SUB_ULTIMATE_MONTHLY_PRODUCTION",
         "POLAR_SUB_ULTIMATE_YEARLY_PRODUCTION",
         "ENCRYPTION_KEY",
-        "POLAR_WEBHOOK_BASE_URL"
+        "WEBHOOK_BASE_URL"
       ]
     },
     "lint": {

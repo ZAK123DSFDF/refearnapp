@@ -6,12 +6,25 @@ import { team, organization } from "@/db/schema"
 import { eq, and } from "drizzle-orm"
 import { OrgAuthResult } from "@/lib/types/organization/orgAuth"
 import { AppError } from "@/lib/exceptions"
+
 export async function getTeamAuthAction(orgId: string): Promise<OrgAuthResult> {
   const cookieStore = await cookies()
   const token = cookieStore.get(`teamToken-${orgId}`)?.value
   if (!token) throw new AppError({ status: 401, toast: "Unauthorized" })
 
-  const { id: teamId } = jwt.decode(token) as { id: string }
+  let teamId: string
+  try {
+    const decoded = jwt.verify(token, process.env.SECRET_KEY!) as {
+      id?: string
+      type?: string
+    }
+    if (!decoded?.id || decoded.type !== "ORGANIZATION") {
+      throw new AppError({ status: 401, toast: "Unauthorized" })
+    }
+    teamId = decoded.id
+  } catch {
+    throw new AppError({ status: 401, toast: "Unauthorized" })
+  }
 
   // 🔹 Check if the team exists and is active
   const teamData = await db
