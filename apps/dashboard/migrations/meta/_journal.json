@@ -134,6 +134,13 @@
       "when": 1797694397754,
       "tag": "0018_tranquil_stick",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797843921641,
+      "tag": "0019_lame_psylocke",
+      "breakpoints": true
     }
   ]
 }

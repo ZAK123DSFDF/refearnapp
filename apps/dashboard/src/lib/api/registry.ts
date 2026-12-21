@@ -46,7 +46,6 @@ import {
   GET_ORG_REFERRERS_PATH,
   GET_ORG_TEAM_MEMBERS_PATH,
   GET_ORG_TIME_SERIES_PATH,
-  GET_ORG_WEBHOOK_KEY_PATH,
   GET_PROMOTION_SETTINGS,
   GET_TEAM_AFFILIATES_STATS_PATH,
   GET_TEAM_DOMAIN_MANAGE_PATH,
@@ -58,7 +57,6 @@ import {
   GET_TEAM_REFERRALS_TABLE_PATH,
   GET_TEAM_REFERRERS_PATH,
   GET_TEAM_TIME_SERIES_PATH,
-  GET_TEAM_WEBHOOK_KEY_PATH,
   GET_TEAM_AFFILIATE_DETAIL_PATH,
   GET_ORG_BRANDING_PATH,
   GET_ORG_AFFILIATE_ANALYSIS_PATH,
@@ -224,12 +222,6 @@ export const API_CONFIG = {
           response: {} as ActionResult<DashboardCustomization>,
         },
       },
-      integration: {
-        webhookKey: {
-          path: GET_ORG_WEBHOOK_KEY_PATH,
-          response: {} as ActionResult<{ webhookPublicKey: string | null }>,
-        },
-      },
       manageDomains: {
         path: GET_ORG_DOMAIN_MANAGE_PATH,
         response: {} as ActionResult<{
@@ -302,12 +294,6 @@ export const API_CONFIG = {
           timeSeries: {
             path: GET_TEAM_TIME_SERIES_PATH,
             response: {} as ActionResult<OrganizationKpiTimeSeries[]>,
-          },
-        },
-        integration: {
-          webhookKey: {
-            path: GET_TEAM_WEBHOOK_KEY_PATH,
-            response: {} as ActionResult<{ webhookPublicKey: string | null }>,
           },
         },
         manageDomains: {

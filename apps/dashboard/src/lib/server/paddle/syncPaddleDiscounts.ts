@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm"
 import { db } from "@/db/drizzle"
 import { promotionCodes } from "@/db/schema"
 import { getCurrencyDecimals } from "@/util/CurrencyDecimal"
+import { paddleFetch } from "@/lib/server/paddle/paddleApi"
 
 // Maps a Paddle discount payload to our promotionCodes columns.
 function mapDiscount(d: any) {
@@ -30,8 +31,7 @@ function mapDiscount(d: any) {
     isActive:
       d.status === "active" && d.enabled_for_checkout === true && !expired,
     discountType: (isPercent ? "PERCENTAGE" : "FLAT_FEE") as
-      | "PERCENTAGE"
-      | "FLAT_FEE",
+      "PERCENTAGE" | "FLAT_FEE",
     discountValue,
     currency,
   }
@@ -87,4 +87,50 @@ export async function upsertPaddleDiscount(orgId: string, discount: any) {
         updatedAt: new Date(),
       },
     })
+}
+
+type PaddleDiscountsPage = {
+  data?: any[]
+  meta?: {
+    pagination?: {
+      has_more?: boolean
+      next?: string | null
+    }
+  }
+}
+
+/** Imports discounts that already exist in Paddle. Safe to run repeatedly. */
+export async function syncPaddleDiscounts(orgId: string, apiKey: string) {
+  let after: string | null = null
+
+  for (let page = 1; page <= 20; page++) {
+    const query: string = after
+      ? `/discounts?per_page=100&after=${encodeURIComponent(after)}`
+      : `/discounts?per_page=100`
+
+    const res = await paddleFetch<PaddleDiscountsPage>(apiKey, query)
+    if (!res.ok) {
+      console.warn("Paddle discount sync stopped:", res.status, res.message)
+      return
+    }
+
+    const items = res.data?.data ?? []
+    for (const discount of items) {
+      await upsertPaddleDiscount(orgId, discount)
+    }
+
+    const pagination = res.data?.meta?.pagination
+    if (!pagination?.has_more || !pagination.next) return
+
+    let nextAfter: string | null = null
+    try {
+      nextAfter = new URL(pagination.next).searchParams.get("after")
+    } catch {
+      const lastId = items.at(-1)?.id
+      nextAfter = typeof lastId === "string" ? lastId : null
+    }
+
+    if (!nextAfter) return
+    after = nextAfter
+  }
 }

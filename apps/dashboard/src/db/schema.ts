@@ -440,18 +440,18 @@ export const organizationStripeAccount = pgTable(
 export const organizationPaddleAccount = pgTable(
   "organization_paddle_account",
   {
-    webhookPublicKey: text("webhook_public_key").primaryKey(),
     orgId: text("org_id")
-      .notNull()
+      .primaryKey()
       .references(() => organization.id, { onDelete: "cascade" }),
+    webhookEndpointId: text("webhook_endpoint_id"),
+    encryptedApiKey: text("encrypted_api_key"),
+    encryptedWebhookSecret: text("encrypted_webhook_secret"),
+    // Legacy manual-setup column (kept nullable so existing orgs don't break)
+    webhookPublicKey: text("webhook_public_key"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
   (table) => [
-    index("organization_paddle_account_org_id_created_at_idx").on(
-      table.orgId,
-      table.createdAt
-    ),
     index("organization_paddle_account_created_at_idx").on(table.createdAt),
   ]
 )

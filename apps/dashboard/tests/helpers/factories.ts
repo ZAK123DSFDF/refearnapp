@@ -198,9 +198,13 @@ export const newPaddleSecret = () =>
   `pdl_ntfset_${randomUUID().replace(/-/g, "")}`
 
 export async function createPaddleAccount(orgId: string, secret: string) {
-  await db
-    .insert(organizationPaddleAccount)
-    .values({ webhookPublicKey: secret, orgId })
+  const suffix = uid()
+  await db.insert(organizationPaddleAccount).values({
+    orgId,
+    webhookEndpointId: `ntfset_${suffix}`,
+    encryptedApiKey: encrypt("pdl_sdbx_apikey_fake_token"),
+    encryptedWebhookSecret: encrypt(secret),
+  })
 }
 
 export type PaddleScenario = Awaited<ReturnType<typeof createPaddleScenario>>
