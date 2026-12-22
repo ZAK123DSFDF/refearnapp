@@ -4,21 +4,32 @@ import { websiteDomain } from "@/db/schema"
 import { and, eq } from "drizzle-orm"
 import { isReservedDomain } from "@/lib/constants/domains"
 
-export async function proxy(req: NextRequest) {
-  const host = req.headers.get("host")
-  if (!host) return NextResponse.next()
+function normalizeHost(rawHost: string): string {
+  return rawHost
+    .split(",")[0]
+    .trim()
+    .split(":")[0]
+    .toLowerCase()
+    .replace(/\.$/, "")
+}
 
-  // 🚫 Skip platform / dev / vercel
+export async function proxy(req: NextRequest) {
+  const rawHost = req.headers.get("x-forwarded-host") || req.headers.get("host")
+  if (!rawHost) return NextResponse.next()
+
+  const host = normalizeHost(rawHost)
+
+  // Skip platform / dev / vercel (note: tenant.localhost is NOT skipped)
   if (
     isReservedDomain(host) ||
     host.endsWith(".vercel.app") ||
-    host.startsWith("localhost:3000") ||
-    host.startsWith("127.0.0.1")
+    host === "localhost" ||
+    host === "127.0.0.1"
   ) {
     return NextResponse.next()
   }
 
-  // 🔍 Find domain
+  // Find domain
   const [domain] = await db
     .select({
       orgId: websiteDomain.orgId,
@@ -30,15 +41,11 @@ export async function proxy(req: NextRequest) {
     .where(eq(websiteDomain.domainName, host))
     .limit(1)
 
-  // ❌ Unknown domain
   if (!domain) {
     return NextResponse.rewrite(new URL("/404", req.url))
   }
 
-  /**
-   * 🔁 Redirect case
-   * inactive + redirect = true
-   */
+  // Redirect case
   if (domain.isRedirect && !domain.isPrimary) {
     const [primary] = await db
       .select({ domainName: websiteDomain.domainName })
@@ -52,32 +59,29 @@ export async function proxy(req: NextRequest) {
       .limit(1)
 
     if (!primary) {
-      // ⚠️ Data corruption fallback
       return NextResponse.rewrite(new URL("/404", req.url))
     }
+
+    const proto =
+      req.headers.get("x-forwarded-proto")?.split(",")[0].trim() || "https"
 
     return NextResponse.redirect(
       new URL(
         req.nextUrl.pathname + req.nextUrl.search,
-        `https://${primary.domainName}`
+        `${proto}://${primary.domainName}`
       ),
       308
     )
   }
 
-  /**
-   * ❌ Inactive and no redirect
-   */
   if (!domain.isActive) {
     return NextResponse.rewrite(new URL("/404", req.url))
   }
 
-  /**
-   * 🟢 Active domain → rewrite
-   */
   if (req.nextUrl.pathname === "/") {
     return NextResponse.redirect(new URL("/login", req.url), 307)
   }
+
   const rewriteUrl = new URL(
     `/affiliate/${domain.orgId}${req.nextUrl.pathname}${req.nextUrl.search}`,
     req.url

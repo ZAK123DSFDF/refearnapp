@@ -23,6 +23,12 @@ export default function EnvConfiguration() {
 						description="PostgreSQL connection string for Drizzle ORM."
 						example="postgresql://user:password@localhost:5432/RefearnApp"
 					/>
+					<EnvItem
+						id="postgres-docker"
+						name="POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB"
+						description="Optional. Only used when running the built-in PostgreSQL container via 'docker compose --profile db up -d --build'. Defaults to postgres / postgres / refearnapp."
+						example="POSTGRES_DB=refearnapp"
+					/>
 				</EnvGroup>
 			),
 		},
@@ -35,26 +41,50 @@ export default function EnvConfiguration() {
 					<EnvItem
 						id="self-hosted"
 						name="NEXT_PUBLIC_SELF_HOSTED"
-						description="Set to true if you are running a self-hosted instance."
+						description="Set to true when running a self-hosted instance (Docker + Caddy or Coolify). Enables standalone Docker output and real server-side DNS verification instead of Vercel API calls."
 						example="true"
 					/>
 					<EnvItem
 						id="base-url"
 						name="NEXT_PUBLIC_BASE_URL"
-						description="The main URL of your worker. This is where API requests and backend logic are processed."
-						example="https://worker.voteflow.xyz"
+						description="The main public URL of your app (or tracking worker when deployed separately)."
+						example="https://yourdomain.com"
 					/>
 					<EnvItem
 						id="redir"
 						name="NEXT_PUBLIC_REDIRECTION_URL"
-						description="The origin URL of your VPS. This is the direct address where your application is running."
+						description="Optional. The origin URL of your VPS when using a separate tracking worker domain."
 						example="https://vps-origin.voteflow.xyz"
 					/>
 					<EnvItem
 						id="domain"
 						name="NEXT_PUBLIC_APP_DOMAIN"
-						description="REQUIRED: Use your main root domain only (e.g., domain.com). This acts as the parent domain. When users assign a subdomain in the 'Manage Domains' section, the app uses this value to correctly construct and verify those new addresses."
+						description="REQUIRED: Your main root domain only (e.g., domain.com). Used as the parent domain for platform subdomains, as the default CNAME target, and as the primary domain for Caddy SSL."
 						example="voteflow.xyz"
+					/>
+					<EnvItem
+						id="vps-ip"
+						name="NEXT_PUBLIC_VPS_IP"
+						description="REQUIRED for self-hosted apex custom domains: Your VPS public IPv4 address. Shown in the Manage Domains DNS instructions and checked during DNS verification."
+						example="203.0.113.10"
+					/>
+					<EnvItem
+						id="cname-target"
+						name="NEXT_PUBLIC_CNAME_TARGET"
+						description="Optional (defaults to NEXT_PUBLIC_APP_DOMAIN): The hostname custom subdomains should point their CNAME record to. Checked during self-hosted DNS verification."
+						example="voteflow.xyz"
+					/>
+					<EnvItem
+						id="acme-email"
+						name="ACME_EMAIL"
+						description="REQUIRED for Docker + Caddy in production: Email address registered with Let's Encrypt for SSL certificate renewal notices. Do not use placeholder domains like example.com."
+						example="admin@yourdomain.com"
+					/>
+					<EnvItem
+						id="skip-dns-check"
+						name="SELF_HOSTED_SKIP_DNS_CHECK"
+						description="Optional: Set to true to bypass server-side DNS verification. Use only for local Docker testing or when manually managing domains behind a proxied setup (e.g. Cloudflare orange cloud in Coolify)."
+						example="false"
 					/>
 					<EnvItem
 						id="sub"

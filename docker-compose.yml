@@ -4,12 +4,69 @@ services:
       context: .
       target: dashboard
       args:
-        - NEXT_PUBLIC_BASE_URL=${NEXT_PUBLIC_BASE_URL}
-        - NEXT_PUBLIC_SELF_HOSTED=${NEXT_PUBLIC_SELF_HOSTED}
+        NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL}
+        NEXT_PUBLIC_APP_DOMAIN: ${NEXT_PUBLIC_APP_DOMAIN}
+        NEXT_PUBLIC_SELF_HOSTED: ${NEXT_PUBLIC_SELF_HOSTED:-true}
+        NEXT_PUBLIC_VPS_IP: ${NEXT_PUBLIC_VPS_IP}
+        NEXT_PUBLIC_CNAME_TARGET: ${NEXT_PUBLIC_CNAME_TARGET}
+        NEXT_PUBLIC_RESERVED_SUBDOMAINS: ${NEXT_PUBLIC_RESERVED_SUBDOMAINS}
+        NEXT_PUBLIC_REDIRECTION_URL: ${NEXT_PUBLIC_REDIRECTION_URL}
+    env_file: ${ENV_FILE:-.env}
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - app
+
+  caddy:
+    image: caddy:2-alpine
     ports:
-      - "3000:3000"
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
     environment:
-      - NEXT_PUBLIC_RESERVED_SUBDOMAINS=${NEXT_PUBLIC_RESERVED_SUBDOMAINS}
-      - NEXT_PUBLIC_REDIRECTION_URL=${NEXT_PUBLIC_REDIRECTION_URL}
-    env_file: .env
-    restart: always
+      ACME_EMAIL: ${ACME_EMAIL}
+      NEXT_PUBLIC_APP_DOMAIN: ${NEXT_PUBLIC_APP_DOMAIN}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      dashboard:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - app
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["db"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-refearnapp}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - app
+
+volumes:
+  caddy_data:
+  caddy_config:
+  postgres_data:
+
+networks:
+  app:
+    driver: bridge

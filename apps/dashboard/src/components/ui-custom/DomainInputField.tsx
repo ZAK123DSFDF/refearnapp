@@ -100,13 +100,17 @@ export function DomainInputField({
       </p>
       {/* ⚠️ Add the warning right here */}
       {process.env.NEXT_PUBLIC_SELF_HOSTED === "true" &&
+        domainType !== null &&
         domainType !== "platform" &&
         domainValue !== "" && (
           <div className="mt-2 p-2 bg-blue-50 border border-blue-100 rounded">
             <p className="text-xs text-blue-700">
-              ℹ️ <strong>Self-hosted mode:</strong> You will need to point this
-              domain&#39;s A/CNAME record to your VPS IP and add it to your
-              proxy (Coolify/Traefik).
+              ℹ️ <strong>Self-hosted mode:</strong> Point this domain&#39;s A or
+              CNAME record to your server (<strong>DNS only</strong> on
+              Cloudflare), then click <strong>Verify DNS</strong>. With{" "}
+              <strong>Docker + Caddy</strong>, SSL is issued automatically. If
+              using <strong>Coolify/Traefik</strong>, also add this domain in
+              your proxy dashboard.
             </p>
           </div>
         )}

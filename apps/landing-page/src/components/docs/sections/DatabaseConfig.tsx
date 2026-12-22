@@ -90,8 +90,10 @@ export default function DatabaseConfig() {
 								Apply Changes to Dashboard
 							</h3>
 							<p className="mt-2 text-sm leading-relaxed text-slate-600">
-								The script has updated your <code>.env</code> file. To apply
-								these settings, you must trigger a re-deployment.
+								The script has updated your <code>.env</code> file.
+								Rebuild/redeploy your dashboard (Coolify Redeploy or{" "}
+								<code>docker compose up -d --build</code>) to apply these
+								settings.
 							</p>
 						</div>
 					</div>

@@ -12,6 +12,7 @@ import {
 	MessageCircle,
 	ExternalLink,
 	LayoutDashboard,
+	Server,
 } from "lucide-react"
 
 export default function Sidebar() {
@@ -30,7 +31,8 @@ export default function Sidebar() {
 			label: "Configuration",
 			items: [
 				{ title: "VPS & Dashboard", href: "#vps-setup", icon: ShieldCheck },
-				{ title: "Self-Hosting", href: "#self-hosting", icon: ShieldCheck },
+				{ title: "Docker + Caddy", href: "#docker-caddy-setup", icon: Server },
+				{ title: "Coolify Setup", href: "#self-hosting", icon: ShieldCheck },
 				{ title: "Worker Deployment", href: "#tracker-setup", icon: Zap },
 				{ title: "Database & Sync", href: "#database-setup", icon: Database },
 				{ title: "Email Config", href: "#email-setup", icon: Mail },

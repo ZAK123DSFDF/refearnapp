@@ -50,10 +50,16 @@ export default function PortalSetup() {
 							Synchronize Domain Routing
 						</h3>
 					</div>
+					<p className="mb-4 text-sm leading-relaxed text-amber-900/80 sm:text-base">
+						<strong>Using Docker + Caddy?</strong> You can skip this manual step
+						&mdash; once you click <strong>Verify DNS</strong> in Manage
+						Domains, Caddy automatically issues and renews SSL on the first
+						HTTPS request.
+					</p>
 					<p className="mb-8 text-sm leading-relaxed text-amber-900/80 sm:text-base">
-						To ensure the affiliate portal is reachable, you must bridge the
-						active domain from your Refearn Dashboard back to your Coolify
-						configuration.
+						<strong>Using Coolify?</strong> To ensure the affiliate portal is
+						reachable, bridge the active domain from your Refearn Dashboard back
+						to your Coolify configuration:
 					</p>
 
 					<div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_48px_1fr] lg:items-center">
@@ -137,9 +143,11 @@ export default function PortalSetup() {
 						<h3 className="text-lg">Global DNS Propagation</h3>
 					</div>
 					<p className="mb-6 text-sm leading-relaxed text-slate-600 sm:text-base">
-						Map your domain to your infrastructure by creating an{" "}
-						<strong>A Record</strong> within Cloudflare. Ensure the "Name" field
-						matches your chosen subdomain exactly.
+						Map your domain to your VPS by creating an{" "}
+						<strong>A Record</strong> (root domains or Coolify origin) or a{" "}
+						<strong>CNAME Record</strong> (custom subdomains). In Cloudflare,
+						set Proxy status to <strong>DNS only (grey cloud)</strong> so DNS
+						verification and Let&apos;s Encrypt SSL work directly.
 					</p>
 
 					<Frame

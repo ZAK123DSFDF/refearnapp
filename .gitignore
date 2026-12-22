@@ -18,6 +18,7 @@ apps/tracking-worker/.wrangler/
 # Env files (Important!)
 .env.selfhosted
 .env
+.env.docker
 .env.local
 .env.production
 apps/**/.env*
