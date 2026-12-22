@@ -1,0 +1,31 @@
+{
+    email {$ACME_EMAIL}
+    on_demand_tls {
+        ask http://dashboard:3000/api/internal/check-domain
+    }
+}
+
+# Redirect all HTTP traffic to HTTPS (ACME HTTP-01 challenges still work automatically)
+http:// {
+    redir https://{host}{uri} permanent
+}
+
+# Primary app domain (standard cert)
+{$NEXT_PUBLIC_APP_DOMAIN} {
+    @internal path /api/internal/*
+    respond @internal 403
+
+    reverse_proxy dashboard:3000
+}
+
+# Catch-all for platform subdomains & verified customer custom domains (on-demand SSL)
+https:// {
+    tls {
+        on_demand
+    }
+
+    @internal path /api/internal/*
+    respond @internal 403
+
+    reverse_proxy dashboard:3000
+}

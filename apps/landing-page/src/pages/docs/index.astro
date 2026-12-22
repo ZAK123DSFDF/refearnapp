@@ -3,6 +3,7 @@ import DocsLayout from "../../layouts/DocsLayout.astro"
 import EnvConfiguration from "../../components/docs/sections/EnvConfiguration.tsx"
 import CloudflareConnect from "../../components/docs/sections/CloudflareConnect.tsx"
 import VPSConfig from "../../components/docs/sections/VPSConfig.tsx"
+import DockerCaddySetup from "../../components/docs/sections/DockerCaddySetup.tsx"
 import CoolifySetup from "../../components/docs/sections/CoolifySetup.tsx"
 import TrackerDeployment from "../../components/docs/sections/TrackerDeployment.tsx"
 import DatabaseConfig from "../../components/docs/sections/DatabaseConfig.tsx"
@@ -119,6 +120,8 @@ import {
   <hr class="mb-24 border-slate-200" />
 
   <VPSConfig client:load />
+  <hr class="mb-24 border-slate-200" />
+  <DockerCaddySetup client:load />
   <hr class="mb-24 border-slate-200" />
   <CoolifySetup client:load />
   <hr class="mb-24 border-slate-200" />

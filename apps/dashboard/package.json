@@ -26,7 +26,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:polar": "vitest run polar",
-    "test:stripe": "vitest run stripe"
+    "test:stripe": "vitest run stripe",
+    "env:example": "tsx src/scripts/generate-env-example.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.988.0",

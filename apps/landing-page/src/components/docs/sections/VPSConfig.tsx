@@ -30,6 +30,12 @@ export default function VPSConfig() {
 						like.
 					</p>
 
+					<div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 md:text-sm">
+						<strong>Cloudflare Tip:</strong> Set the record&apos;s Proxy status
+						to <strong>DNS only (grey cloud)</strong> when using Docker + Caddy
+						or direct Let&apos;s Encrypt SSL.
+					</div>
+
 					{/* New Image Frame Added Here */}
 					<Frame
 						src="/Sections/cloudflare-dns.png"

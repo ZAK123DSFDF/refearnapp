@@ -1,0 +1,27 @@
+{
+    local_certs
+    auto_https disable_redirects
+    on_demand_tls {
+        ask http://dashboard:3000/api/internal/check-domain
+    }
+}
+
+# HTTP proxy on :8080 for quick local testing
+:8080 {
+    @internal path /api/internal/*
+    respond @internal 403
+
+    reverse_proxy dashboard:3000
+}
+
+# HTTPS proxy on :8443 to test Caddy's real on_demand_tls + ask flow locally
+https://:8443 {
+    tls {
+        on_demand
+    }
+
+    @internal path /api/internal/*
+    respond @internal 403
+
+    reverse_proxy dashboard:3000
+}

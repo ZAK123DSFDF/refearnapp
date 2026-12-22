@@ -1,0 +1,17 @@
+services:
+  dashboard:
+    environment:
+      SELF_HOSTED_SKIP_DNS_CHECK: "true"
+
+  caddy:
+    ports: !override
+      - "8080:8080"
+      - "8443:8443"
+    volumes: !override
+      - ./docker/Caddyfile.local:/etc/caddy/Caddyfile:ro
+      - caddy_local_data:/data
+      - caddy_local_config:/config
+
+volumes:
+  caddy_local_data:
+  caddy_local_config:

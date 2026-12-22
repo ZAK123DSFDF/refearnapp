@@ -355,9 +355,10 @@ export function ManageDomainsTable({
             {isSelfHosted ? (
               <div className="space-y-4">
                 <div className="p-3 bg-amber-50 border border-amber-100 rounded text-amber-900 text-xs">
-                  <strong>Self-Hosted Setup:</strong> Point your domain to your
-                  VPS IP address. Make sure your Reverse Proxy (Coolify,
-                  Traefik, Nginx) is configured to accept this domain.
+                  <strong>Self-Hosted Setup:</strong> Add the DNS record below
+                  (if using Cloudflare, set Proxy status to{" "}
+                  <strong>DNS only / grey cloud</strong>) and click{" "}
+                  <strong>Verify Domain</strong>.
                 </div>
                 <div className="rounded-md border p-3 bg-gray-50 font-mono text-xs space-y-2">
                   {actionDialog.domainType === "CUSTOM_DOMAIN" ? (
@@ -383,14 +384,17 @@ export function ManageDomainsTable({
                       </div>
                       <div>
                         <b>Value:</b>{" "}
-                        {process.env.NEXT_PUBLIC_APP_DOMAIN || "yourdomain.com"}
+                        {process.env.NEXT_PUBLIC_CNAME_TARGET ||
+                          process.env.NEXT_PUBLIC_APP_DOMAIN ||
+                          "yourdomain.com"}
                       </div>
                     </>
                   )}
                 </div>
                 <p className="text-[10px] text-gray-500">
-                  Once records are added, add this domain to your{" "}
-                  <b>Coolify/Traefik</b> dashboard.
+                  <b>Docker + Caddy:</b> SSL is issued automatically once DNS is
+                  verified. <b>Coolify / Traefik:</b> Also add this domain in
+                  your reverse proxy dashboard.
                 </p>
               </div>
             ) : (
@@ -427,8 +431,8 @@ export function ManageDomainsTable({
 
             <p className="text-[10px] text-gray-500 italic">
               DNS changes may take a few minutes to propagate.
-              {process.env.NEXT_PUBLIC_SELF_HOSTED === "true" &&
-                " SSL verification can take up to 15 mins."}
+              {isSelfHosted &&
+                " First HTTPS request issues the SSL certificate automatically (Docker + Caddy)."}
             </p>
           </div>
         )}

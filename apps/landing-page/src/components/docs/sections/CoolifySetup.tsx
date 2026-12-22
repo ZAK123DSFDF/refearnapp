@@ -26,6 +26,21 @@ export default function CoolifySetup() {
 				Self-Hosting with Coolify
 			</h2>
 
+			<div className="mb-8 rounded-xl border border-indigo-100 bg-indigo-50/50 p-4 text-sm text-indigo-900">
+				<strong>Prefer automatic SSL for customer custom domains?</strong> Use{" "}
+				<a
+					href="#docker-caddy-setup"
+					className="font-bold text-indigo-600 underline"
+				>
+					Docker + Caddy
+				</a>{" "}
+				instead. With Coolify, you add custom domains manually in Coolify&apos;s
+				dashboard. Set <code>NEXT_PUBLIC_VPS_IP</code> (and{" "}
+				<code>NEXT_PUBLIC_CNAME_TARGET</code>) for real DNS verification, or set{" "}
+				<code>SELF_HOSTED_SKIP_DNS_CHECK=true</code> if you proxy DNS through
+				Cloudflare (orange cloud) and manage domains manually.
+			</div>
+
 			<div className="space-y-12">
 				{/* Step 1: Installation */}
 				<div className="relative border-l-2 border-slate-200 pl-6 md:pl-8">

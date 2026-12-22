@@ -85,7 +85,7 @@ export default function EmailConfig() {
 						<div className="w-full">
 							<p className="font-bold text-slate-900">Set the Provider Key</p>
 							<p className="mb-3 text-sm text-slate-500">
-								In Coolify, set the{" "}
+								In your environment variables (Docker .env or Coolify), set the{" "}
 								<code className="font-bold text-indigo-600">
 									EMAIL_PROVIDER
 								</code>{" "}
