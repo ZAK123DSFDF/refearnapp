@@ -32,6 +32,8 @@ const makeOrgAuth = (org: any, email: string): OrgAuthResult => ({
   currency: org.currency,
   minimumPayoutThreshold: org.minimumPayoutThreshold,
   holdPeriodDays: org.holdPeriodDays,
+  enabledPayoutProviders: org.enabledPayoutProviders ?? ["tremendous"],
+  tremendousFeeMode: org.tremendousFeeMode ?? "sender_pays",
   userId: org.userId,
   email,
 })
@@ -198,7 +200,19 @@ describe("payout export filtering & CSV reconciliation", () => {
       },
     ])
 
-    const res = await getAffiliatePayoutData("EXPORT", auth, org.id)
+    const res = await getAffiliatePayoutData(
+      "EXPORT",
+      auth,
+      org.id,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      "paypal"
+    )
     expect(res.ok).toBe(true)
     if (!res.ok || res.data.mode !== "EXPORT") return
 
@@ -235,14 +249,34 @@ describe("payout export filtering & CSV reconciliation", () => {
     })
 
     await expect(
-      getAffiliatePayoutData("EXPORT", makeOrgAuth(org, owner.email), org.id)
+      getAffiliatePayoutData(
+        "EXPORT",
+        makeOrgAuth(org, owner.email),
+        org.id,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        "paypal"
+      )
     ).rejects.toMatchObject({ status: 400 })
 
     // Lower threshold to €80 → now passes
     const okRes = await getAffiliatePayoutData(
       "EXPORT",
       { ...makeOrgAuth(org, owner.email), minimumPayoutThreshold: "80.00" },
-      org.id
+      org.id,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      "paypal"
     )
     expect(okRes.ok).toBe(true)
     if (okRes.ok && okRes.data.mode === "EXPORT") {
@@ -295,7 +329,13 @@ describe("payout export filtering & CSV reconciliation", () => {
       "EXPORT",
       makeOrgAuth(org, owner.email),
       org.id,
-      [{ year: 2026, month: 3 }]
+      [{ year: 2026, month: 3 }],
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      "paypal"
     )
     expect(res.ok).toBe(true)
     if (res.ok && res.data.mode === "EXPORT") {

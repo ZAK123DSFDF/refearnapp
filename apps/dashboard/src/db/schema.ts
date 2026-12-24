@@ -71,8 +71,23 @@ export type DurationUnit = (typeof DURATION_UNITS)[number]
 export const ATTRIBUTION_MODELS = ["FIRST_CLICK", "LAST_CLICK"] as const
 export type AttributionModel = (typeof ATTRIBUTION_MODELS)[number]
 
-export const PAYOUT_PROVIDERS = ["paypal", "wise", "payoneer"] as const
+export const PAYOUT_PROVIDERS = ["tremendous", "paypal"] as const
 export type PayoutProvider = (typeof PAYOUT_PROVIDERS)[number]
+
+export const TREMENDOUS_FEE_MODES = [
+  "sender_pays",
+  "recipient_pays",
+  "split_50_50",
+] as const
+export type TremendousFeeMode = (typeof TREMENDOUS_FEE_MODES)[number]
+
+export const PAYOUT_VERIFICATION_STATUSES = [
+  "unverified",
+  "verified",
+  "failed",
+] as const
+export type PayoutVerificationStatus =
+  (typeof PAYOUT_VERIFICATION_STATUSES)[number]
 
 export const APPSUMO_STATUSES = ["active", "claimed", "deactivated"] as const
 export type AppSumoStatus = (typeof APPSUMO_STATUSES)[number]
@@ -378,6 +393,15 @@ export const organization = pgTable(
     tosUrl: text("tos_url"),
     privacyPolicyUrl: text("privacy_policy_url"),
     holdPeriodDays: integer("hold_period_days").notNull().default(45),
+    enabledPayoutProviders: text("enabled_payout_providers")
+      .array()
+      .$type<PayoutProvider[]>()
+      .notNull()
+      .default(sql`ARRAY['tremendous']::text[]`),
+    tremendousFeeMode: text("tremendous_fee_mode")
+      .$type<TremendousFeeMode>()
+      .notNull()
+      .default("sender_pays"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -508,6 +532,48 @@ export const payoutReferencePeriods = pgTable(
   },
   (t) => [primaryKey({ columns: [t.refId, t.month, t.year] })]
 )
+export const payoutRecord = pgTable(
+  "payout_record",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    refId: varchar("ref_id", { length: 12 }).references(
+      () => payoutReference.refId,
+      { onDelete: "set null" }
+    ),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    affiliateId: uuid("affiliate_id")
+      .notNull()
+      .references(() => affiliate.id, { onDelete: "cascade" }),
+    provider: text("provider").$type<PayoutProvider>().notNull(),
+    amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
+    currency: text("currency").$type<Currency>().notNull().default("USD"),
+    verificationStatus: text("verification_status")
+      .$type<PayoutVerificationStatus>()
+      .notNull()
+      .default("unverified"),
+    // Reserved for Step 2 (Option B: Tremendous API / Webhooks)
+    externalOrderId: text("external_order_id"),
+    externalRewardId: text("external_reward_id"),
+    paidAt: timestamp("paid_at"),
+    verifiedAt: timestamp("verified_at"),
+    failureReason: text("failure_reason"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("payout_record_org_id_created_at_idx").on(
+      table.orgId,
+      table.createdAt
+    ),
+    index("payout_record_affiliate_id_idx").on(table.affiliateId),
+    index("payout_record_ref_id_idx").on(table.refId),
+    uniqueIndex("payout_record_external_order_uidx")
+      .on(table.externalOrderId)
+      .where(sql`${table.externalOrderId} IS NOT NULL`),
+  ]
+)
 export const affiliate = pgTable(
   "affiliate",
   {
@@ -580,6 +646,10 @@ export const affiliatePayoutMethod = pgTable(
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
   (table) => [
+    uniqueIndex("affiliate_payout_method_aff_provider_uidx").on(
+      table.affiliateId,
+      table.provider
+    ),
     index("affiliate_payout_method_affiliate_id_created_at_idx").on(
       table.affiliateId,
       table.createdAt

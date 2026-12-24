@@ -33,6 +33,8 @@ export async function getOrgAuth(orgId: string): Promise<OrgAuthResult> {
       currency: organization.currency,
       minimumPayoutThreshold: organization.minimumPayoutThreshold,
       holdPeriodDays: organization.holdPeriodDays,
+      enabledPayoutProviders: organization.enabledPayoutProviders,
+      tremendousFeeMode: organization.tremendousFeeMode,
       userId: organization.userId,
       email: user.email,
     })

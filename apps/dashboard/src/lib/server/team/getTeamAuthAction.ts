@@ -55,6 +55,8 @@ export async function getTeamAuthAction(orgId: string): Promise<OrgAuthResult> {
       currency: organization.currency,
       minimumPayoutThreshold: organization.minimumPayoutThreshold,
       holdPeriodDays: organization.holdPeriodDays,
+      enabledPayoutProviders: organization.enabledPayoutProviders,
+      tremendousFeeMode: organization.tremendousFeeMode,
       userId: organization.userId,
     })
     .from(organization)

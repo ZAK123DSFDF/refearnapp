@@ -87,6 +87,15 @@ export async function updateSettings(
   if (data.holdPeriodDays !== undefined) {
     updateData.holdPeriodDays = Math.round(Number(data.holdPeriodDays))
   }
+  if (data.enabledPayoutProviders !== undefined) {
+    const unique = Array.from(new Set(data.enabledPayoutProviders))
+    if (unique.length > 0) {
+      updateData.enabledPayoutProviders = unique
+    }
+  }
+  if (data.tremendousFeeMode !== undefined) {
+    updateData.tremendousFeeMode = data.tremendousFeeMode
+  }
   if (Object.keys(updateData).length === 0) return
 
   // Database Update

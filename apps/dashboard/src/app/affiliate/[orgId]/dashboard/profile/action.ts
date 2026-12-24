@@ -15,6 +15,7 @@ export async function updateAffiliateProfile(
   data: {
     name?: string
     paypalEmail?: string
+    tremendousEmail?: string
   }
 ) {
   return handleAction("updateAffiliateProfile", async () => {

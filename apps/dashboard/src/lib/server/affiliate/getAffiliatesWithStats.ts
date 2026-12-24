@@ -11,6 +11,7 @@ import {
   AffiliateStatus, // Added import
 } from "@/db/schema"
 import { and, desc, eq, ilike, isNull, sql } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
 import { buildWhereWithDate } from "@/util/BuildWhereWithDate"
 import { AffiliateStatsField } from "@/util/AffiliateStatFields"
 import {
@@ -52,6 +53,8 @@ export async function getAffiliatesWithStatsAction(
   }
 ) {
   const targetStatus = opts?.status ?? "active"
+  const paypalMethod = alias(affiliatePayoutMethod, "paypal_method")
+  const tremendousMethod = alias(affiliatePayoutMethod, "tremendous_method")
   // 1. Clicks & Links (This part was mostly fine, but we'll keep it isolated)
   const clickSq = db
     .select({
@@ -387,7 +390,9 @@ export async function getAffiliatesWithStatsAction(
     flaggedCount: flaggedCountSql,
     links: linksSql,
     currency: organization.currency,
-    paypalEmail: affiliatePayoutMethod.accountIdentifier,
+    name: affiliate.name,
+    paypalEmail: paypalMethod.accountIdentifier,
+    tremendousEmail: tremendousMethod.accountIdentifier,
     clickToSignupRate:
       sql<number>`coalesce((${signupsSql})::float / nullif((${visitsSql}), 0)::float * 100, 0)`.mapWith(
         Number
@@ -435,11 +440,17 @@ export async function getAffiliatesWithStatsAction(
     .leftJoin(eligibilitySq, eq(eligibilitySq.affiliateId, affiliate.id))
     .leftJoin(organization, eq(organization.id, orgId))
     .leftJoin(
-      affiliatePayoutMethod,
+      paypalMethod,
       and(
-        eq(affiliatePayoutMethod.affiliateId, affiliate.id),
-        eq(affiliatePayoutMethod.provider, "paypal"),
-        eq(affiliatePayoutMethod.isDefault, true)
+        eq(paypalMethod.affiliateId, affiliate.id),
+        eq(paypalMethod.provider, "paypal")
+      )
+    )
+    .leftJoin(
+      tremendousMethod,
+      and(
+        eq(tremendousMethod.affiliateId, affiliate.id),
+        eq(tremendousMethod.provider, "tremendous")
       )
     )
     .where(and(...whereConditions))

@@ -8,6 +8,8 @@ export type OrgAuthResult = {
   currency: Organization["currency"]
   minimumPayoutThreshold: Organization["minimumPayoutThreshold"]
   holdPeriodDays: Organization["holdPeriodDays"]
+  enabledPayoutProviders: Organization["enabledPayoutProviders"]
+  tremendousFeeMode: Organization["tremendousFeeMode"]
   userId: string
   email: string
 }

@@ -12,6 +12,7 @@ import { db } from "@/db/drizzle"
 import {
   affiliateInvoice,
   affiliateLink,
+  payoutRecord,
   payoutReference,
   payoutReferencePeriods,
   promotionCodes,
@@ -26,7 +27,7 @@ export interface Transaction {
 }
 
 // Bulk update invoices for given payout refs
-async function bulkUpdateInvoices(refIds: string[]) {
+export async function bulkUpdateInvoices(refIds: string[]) {
   if (refIds.length === 0) return { rowCount: 0 }
 
   return await db.transaction(async (tx) => {
@@ -44,6 +45,18 @@ async function bulkUpdateInvoices(refIds: string[]) {
       .where(inArray(payoutReference.refId, refIds))
 
     if (payoutDetails.length === 0) return { rowCount: 0 }
+
+    // Keep verificationStatus as "unverified" for CSV/manual payouts.
+    // Option B (Tremendous API/webhooks) will set verificationStatus = "verified".
+    await tx
+      .update(payoutRecord)
+      .set({
+        paidAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(
+        and(inArray(payoutRecord.refId, refIds), isNull(payoutRecord.paidAt))
+      )
 
     const affiliateIds = payoutDetails.map((p) => p.affiliateId)
     const [links, codes] = await Promise.all([

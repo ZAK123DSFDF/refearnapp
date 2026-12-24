@@ -1,5 +1,6 @@
 import { AffiliatePaymentRow } from "@/lib/types/affiliate/affiliatePaymentRow"
 import { DummyAffiliateLink } from "@/lib/types/affiliate/DummyAffiliateLink"
+import type { PayoutProvider } from "@/db/schema"
 
 export const dummyAffiliateLinksRaw: DummyAffiliateLink[] = [
   {
@@ -59,4 +60,6 @@ export const dummyProfileData = {
   name: "Preview User",
   email: "preview.user@example.com",
   paypalEmail: "preview.paypal@gmail.com",
+  tremendousEmail: "preview.tremendous@gmail.com",
+  enabledPayoutProviders: ["tremendous"] as PayoutProvider[],
 }

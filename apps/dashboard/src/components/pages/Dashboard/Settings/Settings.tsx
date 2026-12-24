@@ -23,6 +23,7 @@ import {
   Users,
   FileText,
   Sparkles,
+  Wallet,
 } from "lucide-react"
 import { z } from "zod"
 
@@ -39,6 +40,8 @@ import { useVerifyTeamSession } from "@/hooks/useVerifyTeamSession"
 import { FormSection } from "@/components/ui-custom/FormSection"
 import { Button } from "@/components/ui/button"
 import { SwitchField } from "@/components/ui-custom/SwitchField"
+import { Checkbox } from "@/components/ui/checkbox"
+import type { PayoutProvider } from "@/db/schema"
 
 type OrgFormData = z.infer<typeof orgSettingsSchema>
 type Props = {
@@ -85,6 +88,12 @@ export default function Settings({ orgData, plan, isTeam = false }: Props) {
       ),
       holdPeriodDays: String(orgData?.holdPeriodDays ?? 45),
       showBranding: orgData?.showBranding ?? true,
+      enabledPayoutProviders:
+        orgData?.enabledPayoutProviders &&
+        orgData.enabledPayoutProviders.length > 0
+          ? orgData.enabledPayoutProviders
+          : ["tremendous"],
+      tremendousFeeMode: orgData?.tremendousFeeMode ?? "sender_pays",
     }),
     [orgData]
   )
@@ -423,6 +432,132 @@ export default function Settings({ orgData, plan, isTeam = false }: Props) {
                   affiliate={false}
                 />
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Wallet className="h-5 w-5 text-primary" />
+                Payout Providers
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Choose which payout methods affiliates can connect in their
+                profile. You can enable more than one.
+              </p>
+
+              <div className="space-y-3">
+                {(
+                  [
+                    {
+                      id: "tremendous" as const,
+                      title: "Tremendous",
+                      badge: "Recommended",
+                      description:
+                        "Global rewards across 200+ countries (prepaid Visa, gift cards, PayPal, Venmo, bank transfers, local wallets & stablecoins). Email-only setup—no bank details stored.",
+                    },
+                    {
+                      id: "paypal" as const,
+                      title: "PayPal Mass Payout",
+                      description:
+                        "Export a PayPal Mass Pay CSV and upload it back to reconcile completed payouts.",
+                    },
+                  ] as const
+                ).map((provider) => {
+                  const selected: PayoutProvider[] =
+                    form.watch("enabledPayoutProviders") ?? ["tremendous"]
+                  const isChecked = selected.includes(provider.id)
+                  return (
+                    <label
+                      key={provider.id}
+                      className="flex items-start gap-3 rounded-lg border p-4 cursor-pointer hover:bg-muted/30 transition-colors"
+                    >
+                      <Checkbox
+                        checked={isChecked}
+                        onCheckedChange={(checked) => {
+                          const current: PayoutProvider[] =
+                            form.getValues("enabledPayoutProviders") ?? [
+                              "tremendous",
+                            ]
+                          if (checked) {
+                            form.setValue(
+                              "enabledPayoutProviders",
+                              Array.from(new Set([...current, provider.id])),
+                              { shouldDirty: true, shouldValidate: true }
+                            )
+                          } else {
+                            // Enforce at least one provider enabled
+                            if (current.length <= 1) return
+                            form.setValue(
+                              "enabledPayoutProviders",
+                              current.filter((p) => p !== provider.id),
+                              { shouldDirty: true, shouldValidate: true }
+                            )
+                          }
+                        }}
+                        className="mt-0.5"
+                      />
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-sm">
+                            {provider.title}
+                          </span>
+                          {"badge" in provider && provider.badge && (
+                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                              {provider.badge}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {provider.description}
+                        </p>
+                      </div>
+                    </label>
+                  )
+                })}
+              </div>
+
+              {(form.watch("enabledPayoutProviders") ?? []).includes(
+                "tremendous"
+              ) && (
+                <FormSection title="Tremendous Fee Handling" borderTop>
+                  <div className="max-w-md space-y-2">
+                    <SelectField
+                      control={form.control}
+                      name="tremendousFeeMode"
+                      label="Who covers cash payout fees?"
+                      options={[
+                        {
+                          value: "sender_pays",
+                          label:
+                            "Organization pays (4%–5% added in Tremendous)",
+                        },
+                        {
+                          value: "recipient_pays",
+                          label:
+                            "Affiliate pays (6%, capped at $25 USD / €20 / £20)",
+                        },
+                        {
+                          value: "split_50_50",
+                          label:
+                            "Split 50/50 (gross up half the capped fee)",
+                        },
+                      ]}
+                      icon={BadgeDollarSign}
+                      affiliate={false}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Gift cards and prepaid Visa cards are fee-free. For{" "}
+                      <strong>Split 50/50</strong>, set your Tremendous campaign
+                      to <strong>Pass fees to recipients</strong> (6% capped at
+                      $25 USD / €20 EUR / £20 GBP / $35 CAD & AUD)—RefearnApp
+                      adds half the expected fee to each exported CSV amount.
+                    </p>
+                  </div>
+                </FormSection>
+              )}
             </CardContent>
           </Card>
 

@@ -2,7 +2,9 @@
 
 import * as React from "react"
 import { useEffect, useMemo, useState } from "react"
-import { Download, ShieldAlert, X } from "lucide-react"
+import { Download, ShieldAlert, ShieldCheck, X } from "lucide-react"
+import { ColumnDef } from "@tanstack/react-table"
+import { useQueryClient } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
@@ -11,11 +13,15 @@ import {
   createAffiliatePayouts,
   createExportAffiliatePayouts,
   createExportAffiliatePayoutsBulk,
+  fetchPayoutHistory,
+  markPayoutAsPaidUnverified,
 } from "@/app/(organization)/organization/[orgId]/dashboard/payout/action"
 import {
   createTeamAffiliatePayouts,
   createTeamExportAffiliatePayouts,
   createTeamExportAffiliatePayoutsBulk,
+  fetchTeamPayoutHistory,
+  markTeamPayoutAsPaidUnverified,
 } from "@/app/(organization)/organization/[orgId]/teams/dashboard/payout/action"
 import MonthSelect from "@/components/ui-custom/MonthSelect"
 import UnpaidSelect from "@/components/ui-custom/UnpaidPicker"
@@ -44,22 +50,38 @@ import { api } from "@/lib/apiClient"
 import { cn } from "@/lib/utils"
 import { UnpaidMonth } from "@/lib/types/organization/unpaidMonth"
 import { PayoutResult } from "@/lib/types/organization/payoutResult"
-import { AffiliatePayout } from "@/lib/types/affiliate/affiliateStats"
+import {
+  AffiliatePayout,
+  PayoutRecordRow,
+} from "@/lib/types/affiliate/affiliateStats"
 import { ActionResult } from "@/lib/types/organization/response"
 import { PayoutSortKeys } from "@/lib/types/organization/PayoutSortKeys"
+import { buildTremendousCSV } from "@/lib/payout/tremendous"
+import type { Currency, PayoutProvider, PayoutVerificationStatus } from "@/db/schema"
+
+const formatCurrency = (value: number, currency: string = "USD") =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+  }).format(value)
 
 interface AffiliatesTablePayoutProps {
   orgId: string
   affiliate: boolean
   isTeam?: boolean
+  enabledProviders?: PayoutProvider[]
 }
 
 export default function PayoutTable({
   orgId,
   affiliate = false,
   isTeam = false,
+  enabledProviders = ["tremendous"],
 }: AffiliatesTablePayoutProps) {
   useVerifyTeamSession(orgId, isTeam)
+  const queryClient = useQueryClient()
+  const showTremendous = enabledProviders.includes("tremendous")
+  const showPaypal = enabledProviders.includes("paypal")
 
   const [, setMonthYear] = useState<{ month?: number; year?: number }>({})
   const [unpaidMonths, setUnpaidMonths] = useState<UnpaidMonth[]>([])
@@ -84,6 +106,7 @@ export default function PayoutTable({
   const createExportPayoutsBulk = isTeam
     ? createTeamExportAffiliatePayoutsBulk
     : createExportAffiliatePayoutsBulk
+  const fetchHistory = isTeam ? fetchTeamPayoutHistory : fetchPayoutHistory
 
   const createExportPayoutMutation = useAppMutation(createExportPayout, {
     affiliate,
@@ -100,6 +123,25 @@ export default function PayoutTable({
     affiliate,
     disableSuccessToast: true,
   })
+
+  const markPaidMutation = useAppMutation<
+    ActionResult<{ updatedInvoices: number }>,
+    { recordId: string }
+  >(
+    ({ recordId }) =>
+      isTeam
+        ? markTeamPayoutAsPaidUnverified(orgId, recordId)
+        : markPayoutAsPaidUnverified(orgId, recordId),
+    {
+      affiliate: false,
+      onSuccess: (res) => {
+        if (!res.ok) return
+        queryClient.invalidateQueries({ queryKey: ["payout-history", orgId] })
+        queryClient.invalidateQueries({ queryKey: ["regular-payouts", orgId] })
+        queryClient.invalidateQueries({ queryKey: ["unpaid-payouts", orgId] })
+      },
+    }
+  )
 
   const normalizedMonths = getNormalizedMonths(
     isUnpaidMode,
@@ -207,6 +249,17 @@ export default function PayoutTable({
     { enabled: !affiliate && unpaidOpen }
   )
 
+  const {
+    data: payoutHistory,
+    error: historyError,
+    isPending: isPendingHistory,
+  } = useAppQuery(
+    ["payout-history", orgId],
+    (id) => fetchHistory(id),
+    [orgId] as const,
+    { enabled: !affiliate && viewMode === "history" }
+  )
+
   useEffect(() => {
     if (unpaidMonthData) {
       setUnpaidMonths(unpaidMonthData)
@@ -226,11 +279,11 @@ export default function PayoutTable({
         affiliate: false,
       }),
     errorMessage:
-      "No eligible unpaid commissions meet the minimum payout threshold, hold period, and PayPal email requirements",
+      "No eligible unpaid commissions meet the minimum payout threshold, hold period, and payout email requirements",
     maxCacheSize: 10,
   })
 
-  async function generateCSV(tableData: any[]) {
+  async function generatePaypalCSV(tableData: any[]) {
     const header = "PayPal Email,Amount,Currency,Note\n"
     const rows = await Promise.all(
       tableData
@@ -244,21 +297,28 @@ export default function PayoutTable({
     return header + rows.join("\n")
   }
 
-  const downloadCSV = (csv: string) => {
-    const blob = new Blob([csv], { type: "text/csv" })
+  function generateTremendousCSV(tableData: any[]) {
+    return buildTremendousCSV(
+      tableData
+        .filter((r) => r.unpaid > 0 && r.tremendousEmail)
+        .map((r) => ({
+          recipientName: r.name ?? "",
+          recipientEmail: r.tremendousEmail,
+          amount: r.unpaid,
+          currency: (r.currency ?? "USD") as Currency,
+        }))
+    )
+  }
+
+  const downloadCSV = (csv: string, prefix: PayoutProvider) => {
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" })
     const url = URL.createObjectURL(blob)
     const a = document.createElement("a")
     a.href = url
 
     const today = new Date()
-    const yyyy = today.getFullYear()
-    const mm = String(today.getMonth() + 1).padStart(2, "0")
-    const dd = String(today.getDate()).padStart(2, "0")
-    const hh = String(today.getHours()).padStart(2, "0")
-    const min = String(today.getMinutes()).padStart(2, "0")
-    const ss = String(today.getSeconds()).padStart(2, "0")
-
-    a.download = `paypal_payouts_${yyyy}-${mm}-${dd}_${hh}${min}${ss}.csv`
+    const ts = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}_${String(today.getHours()).padStart(2, "0")}${String(today.getMinutes()).padStart(2, "0")}${String(today.getSeconds()).padStart(2, "0")}`
+    a.download = `${prefix}_payouts_${ts}.csv`
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -278,27 +338,35 @@ export default function PayoutTable({
 
   const buildPayoutKey = (
     months: { year: number; month: number }[],
-    unpaidMode: boolean
+    unpaidMode: boolean,
+    provider: PayoutProvider
   ) => {
     const serialized = months
       .map((m) => `${m.year}-${m.month}`)
       .sort()
       .join("|")
-    return `mode:${unpaidMode ? "unpaid" : "regular"}|months:${serialized}`
+    return `provider:${provider}|mode:${unpaidMode ? "unpaid" : "regular"}|months:${serialized}`
   }
 
   const createRefAndDownloadCSV = (
     res: ActionResult<PayoutResult<AffiliatePayout>>,
-    months: { year: number; month: number }[]
+    months: { year: number; month: number }[],
+    provider: PayoutProvider
   ) => {
     if (!res.ok || !res.data) return
-    const affiliateIds = res.data.rows.map((r) => r.id)
+    const items = res.data.rows.map((r) => ({
+      affiliateId: r.id,
+      amount: r.unpaid,
+      currency: (r.currency ?? "USD") as Currency,
+    }))
     createPayoutMutation.mutate(
       {
         orgId,
-        affiliateIds,
+        affiliateIds: items.map((i) => i.affiliateId),
         isUnpaid: isUnpaidMode,
         months,
+        provider,
+        items,
       },
       {
         onSuccess: async (resPayout) => {
@@ -310,15 +378,21 @@ export default function PayoutTable({
             ...row,
             refId: refMap[row.id] ?? null,
           }))
-          const csv = await generateCSV(enrichedRows)
-          downloadCSV(csv)
+          const csv =
+            provider === "tremendous"
+              ? generateTremendousCSV(enrichedRows)
+              : await generatePaypalCSV(enrichedRows)
+          downloadCSV(csv, provider)
         },
       }
     )
   }
 
   const runExportMutation = (
-    params: { months: { year: number; month: number }[] },
+    params: {
+      months: { year: number; month: number }[]
+      provider: PayoutProvider
+    },
     onSuccess: (res: ActionResult<PayoutResult<AffiliatePayout>>) => void
   ) => {
     if (isUnpaidMode) {
@@ -329,6 +403,7 @@ export default function PayoutTable({
           orderBy: filters.orderBy,
           orderDir: filters.orderDir,
           email: filters.email,
+          provider: params.provider,
         },
         { onSuccess }
       )
@@ -341,40 +416,50 @@ export default function PayoutTable({
           orderBy: filters.orderBy,
           orderDir: filters.orderDir,
           email: filters.email,
+          provider: params.provider,
         },
         { onSuccess }
       )
     }
   }
 
-  const handleExport = () => {
+  const handleExport = (provider: PayoutProvider) => {
     const months = getSelectedMonths()
-    const key = buildPayoutKey(months, isUnpaidMode)
+    const key = buildPayoutKey(months, isUnpaidMode, provider)
     if (payoutCache.shouldSkip(key)) return
-    runExportMutation({ months }, (res) => {
+    runExportMutation({ months, provider }, (res) => {
       if (!res.ok || !res.data || res.data.rows.length === 0) {
         payoutCache.addFailedValue(key)
         return
       }
-      createRefAndDownloadCSV(res, months)
+      createRefAndDownloadCSV(res, months, provider)
     })
   }
 
   const handleMassPayout = () => {
+    const provider: PayoutProvider = "paypal"
     const months = getSelectedMonths()
     const isDev = process.env.NODE_ENV === "development"
     const baseUrl = isDev
       ? "https://www.sandbox.paypal.com/mep/payoutsweb"
       : "https://www.paypal.com/mep/payoutsweb"
-    const key = buildPayoutKey(months, isUnpaidMode)
+    const key = buildPayoutKey(months, isUnpaidMode, provider)
     if (payoutCache.shouldSkip(key)) return
-    runExportMutation({ months }, (res) => {
+    runExportMutation({ months, provider }, (res) => {
       if (!res.ok || !res.data || res.data.rows.length === 0) {
         payoutCache.addFailedValue(key)
         return
       }
       window.open(baseUrl, "_blank")
     })
+  }
+
+  const handleOpenTremendous = () => {
+    const isDev = process.env.NODE_ENV === "development"
+    const baseUrl = isDev
+      ? "https://testflight.tremendous.com"
+      : "https://app.tremendous.com"
+    window.open(baseUrl, "_blank")
   }
 
   const applyUnpaidMonths = () => {
@@ -401,8 +486,13 @@ export default function PayoutTable({
   ).length
 
   const columns = useMemo(
-    () => PayoutColumns((id) => setAnalysisAffiliateId(id), viewMode),
-    [viewMode]
+    () =>
+      PayoutColumns(
+        (id) => setAnalysisAffiliateId(id),
+        viewMode,
+        enabledProviders
+      ),
+    [viewMode, enabledProviders]
   )
 
   const { table } = useAppTable({
@@ -412,6 +502,121 @@ export default function PayoutTable({
     manualFiltering: true,
     manualPagination: true,
   })
+
+  const historyColumns = useMemo<ColumnDef<PayoutRecordRow>[]>(
+    () => [
+      {
+        id: "affiliate",
+        header: "Affiliate",
+        cell: ({ row }) => (
+          <div className="min-w-0">
+            <div className="font-medium text-sm truncate">
+              {row.original.affiliateName || "-"}
+            </div>
+            <div className="text-xs text-muted-foreground lowercase truncate">
+              {row.original.affiliateEmail}
+            </div>
+          </div>
+        ),
+      },
+      {
+        accessorKey: "provider",
+        header: "Provider",
+        cell: ({ row }) => (
+          <span className="text-sm capitalize">
+            {row.original.provider === "tremendous" ? "Tremendous" : "PayPal"}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "amount",
+        header: () => <div className="text-right">Amount</div>,
+        cell: ({ row }) => (
+          <div className="text-right font-medium whitespace-nowrap">
+            {formatCurrency(row.original.amount, row.original.currency)}
+          </div>
+        ),
+      },
+      {
+        accessorKey: "refId",
+        header: "Ref ID",
+        cell: ({ row }) => (
+          <span className="font-mono text-xs">
+            {row.original.refId || "-"}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "verificationStatus",
+        header: "Status",
+        cell: ({ row }) => {
+          const status = row.original.verificationStatus
+          const styles: Record<PayoutVerificationStatus, string> = {
+            unverified: "bg-amber-100 text-amber-800",
+            verified: "bg-emerald-100 text-emerald-800",
+            failed: "bg-red-100 text-red-800",
+          }
+          const labels: Record<PayoutVerificationStatus, string> = {
+            unverified: "Unverified",
+            verified: "Verified",
+            failed: "Failed",
+          }
+          return (
+            <span
+              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium leading-tight whitespace-nowrap ${styles[status]}`}
+            >
+              {labels[status]}
+            </span>
+          )
+        },
+      },
+      {
+        id: "paid",
+        header: "Paid",
+        cell: ({ row }) => {
+          const paidAt = row.original.paidAt
+          return (
+            <span className="text-sm text-muted-foreground whitespace-nowrap">
+              {paidAt ? new Date(paidAt).toLocaleDateString() : "-"}
+            </span>
+          )
+        },
+      },
+      {
+        id: "action",
+        header: "",
+        cell: ({ row }) => {
+          if (row.original.paidAt) return null
+          return (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs whitespace-nowrap"
+              disabled={markPaidMutation.isPending}
+              onClick={() =>
+                markPaidMutation.mutate({ recordId: row.original.id })
+              }
+            >
+              Mark Paid (Unverified)
+            </Button>
+          )
+        },
+      },
+    ],
+    [markPaidMutation]
+  )
+
+  const historyData = payoutHistory ?? []
+  const { table: historyTable } = useAppTable<PayoutRecordRow>({
+    data: historyData,
+    columns: historyColumns,
+  })
+
+  const isExportPending =
+    createExportPayoutMutation.isPending ||
+    createExportPayoutsBulkMutation.isPending ||
+    createPayoutMutation.isPending
 
   return (
     <div className="flex flex-col gap-6">
@@ -428,7 +633,7 @@ export default function PayoutTable({
         onOpenChange={setDialogOpen}
         onConfirm={() => setDialogOpen(false)}
         title="Action not available"
-        description="At least one affiliate must have eligible unpaid commission and a PayPal email."
+        description="At least one affiliate must have eligible unpaid commission and a payout email."
         affiliate={false}
         hideCloseIcon={true}
       />
@@ -437,12 +642,14 @@ export default function PayoutTable({
       <Card>
         <CardHeader className="flex flex-row items-center gap-4 md:justify-between">
           <CardTitle>Payment Records</CardTitle>
-          <MonthSelect
-            value={{ year: filters.year, month: filters.month }}
-            onChange={(year, month) => setFilters({ year, month })}
-            disabled={isUnpaidMode && selectedMonths.length > 0}
-            affiliate={false}
-          />
+          {viewMode !== "history" && (
+            <MonthSelect
+              value={{ year: filters.year, month: filters.month }}
+              onChange={(year, month) => setFilters({ year, month })}
+              disabled={isUnpaidMode && selectedMonths.length > 0}
+              affiliate={false}
+            />
+          )}
         </CardHeader>
 
         <CardContent className="space-y-0">
@@ -479,6 +686,19 @@ export default function PayoutTable({
                   </span>
                 )}
               </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("history")}
+                className={cn(
+                  "h-full rounded-md px-3 text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap",
+                  viewMode === "history"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                Verification History
+              </button>
             </div>
 
             {isUnpaidMode && selectedMonths.length > 0 && (
@@ -496,118 +716,155 @@ export default function PayoutTable({
             )}
           </div>
 
-          {/* Search / Sort / Pending Only / Columns */}
-          <TableTop
-            filters={{
-              orderBy: filters.orderBy,
-              orderDir: filters.orderDir,
-              email: filters.email,
-            }}
-            onOrderChange={(orderBy, orderDir) =>
-              setFilters({ orderBy, orderDir })
-            }
-            leftActions={<SyncNotice dataText="Clicks" />}
-            rightActions={
-              <div className="flex h-9 items-center gap-2 rounded-md border bg-background px-3 whitespace-nowrap">
-                <Checkbox
-                  id="pending-only"
-                  checked={filters.pendingOnly}
-                  onCheckedChange={(checked) =>
-                    setFilters({ pendingOnly: checked === true })
-                  }
-                />
-                <Label
-                  htmlFor="pending-only"
-                  className="text-sm font-medium leading-none cursor-pointer"
-                >
-                  Pending Only
-                </Label>
+          {viewMode === "history" ? (
+            <div className="pt-2">
+              <TableView
+                table={historyTable}
+                error={historyError}
+                affiliate={affiliate}
+                columns={historyColumns}
+                isPending={isPendingHistory}
+                tableEmptyText="No payout records found."
+              />
+            </div>
+          ) : (
+            <>
+              {/* Search / Sort / Pending Only / Columns */}
+              <TableTop
+                filters={{
+                  orderBy: filters.orderBy,
+                  orderDir: filters.orderDir,
+                  email: filters.email,
+                }}
+                onOrderChange={(orderBy, orderDir) =>
+                  setFilters({ orderBy, orderDir })
+                }
+                leftActions={<SyncNotice dataText="Clicks" />}
+                rightActions={
+                  <div className="flex h-9 items-center gap-2 rounded-md border bg-background px-3 whitespace-nowrap">
+                    <Checkbox
+                      id="pending-only"
+                      checked={filters.pendingOnly}
+                      onCheckedChange={(checked) =>
+                        setFilters({ pendingOnly: checked === true })
+                      }
+                    />
+                    <Label
+                      htmlFor="pending-only"
+                      className="text-sm font-medium leading-none cursor-pointer"
+                    >
+                      Pending Only
+                    </Label>
+                  </div>
+                }
+                onEmailChange={(email) =>
+                  setFilters({ email: email || undefined })
+                }
+                affiliate={false}
+                table={table}
+              />
+
+              {/* Aligned Action Bar (every control is h-9, clean spacing above table) */}
+              <div className="flex flex-col gap-3 pb-4 mb-2 border-b border-slate-100 xl:flex-row xl:items-center xl:justify-between">
+                <div className="flex flex-wrap items-center gap-2">
+                  <UnpaidSelect
+                    months={unpaidMonths}
+                    selection={selectedMonths}
+                    setSelection={setSelectedMonths}
+                    loading={pendingMonth}
+                    error={pendingMonthError}
+                    onApply={applyUnpaidMonths}
+                    disabled={isUnpaidMode}
+                    open={unpaidOpen}
+                    setOpen={setUnpaidOpen}
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <FeatureDemo
+                    videoId="91532e767a2a4111baf074db8a948f8c"
+                    title="Payouts Walkthrough"
+                    description="Learn how to manage and export your payments."
+                    affiliate={affiliate}
+                  />
+                  {showTremendous && (
+                    <>
+                      <Button
+                        variant="outline"
+                        onClick={() => handleExport("tremendous")}
+                        disabled={isExportPending}
+                        className="h-9 whitespace-nowrap shrink-0"
+                      >
+                        <Download className="w-4 h-4 mr-1.5" />
+                        Tremendous CSV
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={handleOpenTremendous}
+                        className="h-9 whitespace-nowrap shrink-0"
+                      >
+                        Open Tremendous
+                      </Button>
+                    </>
+                  )}
+                  {showPaypal && (
+                    <>
+                      <CsvUploadPopover orgId={orgId} />
+                      <Button
+                        variant="outline"
+                        onClick={() => handleExport("paypal")}
+                        disabled={isExportPending}
+                        className="h-9 whitespace-nowrap shrink-0"
+                      >
+                        <Download className="w-4 h-4 mr-1.5" />
+                        PayPal CSV
+                      </Button>
+                      <Button
+                        onClick={handleMassPayout}
+                        disabled={
+                          createExportPayoutMutation.isPending ||
+                          createExportPayoutsBulkMutation.isPending
+                        }
+                        className="h-9 whitespace-nowrap shrink-0"
+                      >
+                        Mass Payout
+                      </Button>
+                    </>
+                  )}
+                </div>
               </div>
-            }
-            onEmailChange={(email) => setFilters({ email: email || undefined })}
-            affiliate={false}
-            table={table}
-          />
 
-          {/* Aligned Action Bar (every control is h-9, clean spacing above table) */}
-          <div className="flex flex-col gap-3 pb-4 mb-2 border-b border-slate-100 xl:flex-row xl:items-center xl:justify-between">
-            <div className="flex flex-wrap items-center gap-2">
-              <UnpaidSelect
-                months={unpaidMonths}
-                selection={selectedMonths}
-                setSelection={setSelectedMonths}
-                loading={pendingMonth}
-                error={pendingMonthError}
-                onApply={applyUnpaidMonths}
-                disabled={isUnpaidMode}
-                open={unpaidOpen}
-                setOpen={setUnpaidOpen}
-              />
-            </div>
+              {/* Table */}
+              <div className="pt-2">
+                {isUnpaidMode ? (
+                  <TableView
+                    table={table}
+                    error={pendingMonthError || isError}
+                    affiliate={affiliate}
+                    columns={columns}
+                    isPending={pendingMonth || isPending}
+                    tableEmptyText="No Affiliates found."
+                  />
+                ) : (
+                  <TableView
+                    isPending={isPending}
+                    error={isError}
+                    table={table}
+                    columns={columns}
+                    affiliate={affiliate}
+                    tableEmptyText="No Affiliates found."
+                  />
+                )}
+              </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <FeatureDemo
-                videoId="91532e767a2a4111baf074db8a948f8c"
-                title="Payouts Walkthrough"
-                description="Learn how to manage and export your payments."
-                affiliate={affiliate}
+              <PaginationControls
+                offset={filters.offset}
+                hasNext={hasNext}
+                tableDataLength={tableData.length}
+                setFilters={setFilters}
               />
-              <CsvUploadPopover orgId={orgId} />
-              <Button
-                variant="outline"
-                onClick={handleExport}
-                disabled={
-                  createExportPayoutMutation.isPending ||
-                  createExportPayoutsBulkMutation.isPending ||
-                  createPayoutMutation.isPending
-                }
-                className="h-9 whitespace-nowrap shrink-0"
-              >
-                <Download className="w-4 h-4 mr-1.5" />
-                Export CSV
-              </Button>
-              <Button
-                onClick={handleMassPayout}
-                disabled={
-                  createExportPayoutMutation.isPending ||
-                  createExportPayoutsBulkMutation.isPending
-                }
-                className="h-9 whitespace-nowrap shrink-0"
-              >
-                Mass Payout
-              </Button>
-            </div>
-          </div>
-
-          {/* Table */}
-          <div className="pt-2">
-            {isUnpaidMode ? (
-              <TableView
-                table={table}
-                error={pendingMonthError || isError}
-                affiliate={affiliate}
-                columns={columns}
-                isPending={pendingMonth || isPending}
-                tableEmptyText="No Affiliates found."
-              />
-            ) : (
-              <TableView
-                isPending={isPending}
-                error={isError}
-                table={table}
-                columns={columns}
-                affiliate={affiliate}
-                tableEmptyText="No Affiliates found."
-              />
-            )}
-          </div>
-
-          <PaginationControls
-            offset={filters.offset}
-            hasNext={hasNext}
-            tableDataLength={tableData.length}
-            setFilters={setFilters}
-          />
+            </>
+          )}
         </CardContent>
       </Card>
 
