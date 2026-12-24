@@ -3,8 +3,6 @@
 import * as React from "react"
 import { useEffect, useMemo, useState } from "react"
 import { Download, ShieldAlert, ShieldCheck, X } from "lucide-react"
-import { ColumnDef } from "@tanstack/react-table"
-import { useQueryClient } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
@@ -13,15 +11,11 @@ import {
   createAffiliatePayouts,
   createExportAffiliatePayouts,
   createExportAffiliatePayoutsBulk,
-  fetchPayoutHistory,
-  markPayoutAsPaidUnverified,
 } from "@/app/(organization)/organization/[orgId]/dashboard/payout/action"
 import {
   createTeamAffiliatePayouts,
   createTeamExportAffiliatePayouts,
   createTeamExportAffiliatePayoutsBulk,
-  fetchTeamPayoutHistory,
-  markTeamPayoutAsPaidUnverified,
 } from "@/app/(organization)/organization/[orgId]/teams/dashboard/payout/action"
 import MonthSelect from "@/components/ui-custom/MonthSelect"
 import UnpaidSelect from "@/components/ui-custom/UnpaidPicker"
@@ -37,6 +31,7 @@ import { TableView } from "@/components/ui-custom/TableView"
 import { FeatureDemo } from "@/components/ui-custom/FeatureDemo"
 import { SyncNotice } from "@/components/ui-custom/SyncNotice"
 import { useCustomToast } from "@/components/ui-custom/ShowCustomToast"
+import { PayoutHistoryPanel } from "@/components/pages/Dashboard/Payouts/PayoutHistoryPanel"
 import { AffiliateAnalysisDialog } from "@/components/pages/Dashboard/Affiliates/AffiliateAnalysisDialog"
 import { useQueryFilter } from "@/hooks/useQueryFilter"
 import { useVerifyTeamSession } from "@/hooks/useVerifyTeamSession"
@@ -50,20 +45,11 @@ import { api } from "@/lib/apiClient"
 import { cn } from "@/lib/utils"
 import { UnpaidMonth } from "@/lib/types/organization/unpaidMonth"
 import { PayoutResult } from "@/lib/types/organization/payoutResult"
-import {
-  AffiliatePayout,
-  PayoutRecordRow,
-} from "@/lib/types/affiliate/affiliateStats"
+import { AffiliatePayout } from "@/lib/types/affiliate/affiliateStats"
 import { ActionResult } from "@/lib/types/organization/response"
 import { PayoutSortKeys } from "@/lib/types/organization/PayoutSortKeys"
 import { buildTremendousCSV } from "@/lib/payout/tremendous"
-import type { Currency, PayoutProvider, PayoutVerificationStatus } from "@/db/schema"
-
-const formatCurrency = (value: number, currency: string = "USD") =>
-  new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency,
-  }).format(value)
+import type { Currency, PayoutProvider } from "@/db/schema"
 
 interface AffiliatesTablePayoutProps {
   orgId: string
@@ -79,7 +65,6 @@ export default function PayoutTable({
   enabledProviders = ["tremendous"],
 }: AffiliatesTablePayoutProps) {
   useVerifyTeamSession(orgId, isTeam)
-  const queryClient = useQueryClient()
   const showTremendous = enabledProviders.includes("tremendous")
   const showPaypal = enabledProviders.includes("paypal")
 
@@ -106,7 +91,6 @@ export default function PayoutTable({
   const createExportPayoutsBulk = isTeam
     ? createTeamExportAffiliatePayoutsBulk
     : createExportAffiliatePayoutsBulk
-  const fetchHistory = isTeam ? fetchTeamPayoutHistory : fetchPayoutHistory
 
   const createExportPayoutMutation = useAppMutation(createExportPayout, {
     affiliate,
@@ -123,25 +107,6 @@ export default function PayoutTable({
     affiliate,
     disableSuccessToast: true,
   })
-
-  const markPaidMutation = useAppMutation<
-    ActionResult<{ updatedInvoices: number }>,
-    { recordId: string }
-  >(
-    ({ recordId }) =>
-      isTeam
-        ? markTeamPayoutAsPaidUnverified(orgId, recordId)
-        : markPayoutAsPaidUnverified(orgId, recordId),
-    {
-      affiliate: false,
-      onSuccess: (res) => {
-        if (!res.ok) return
-        queryClient.invalidateQueries({ queryKey: ["payout-history", orgId] })
-        queryClient.invalidateQueries({ queryKey: ["regular-payouts", orgId] })
-        queryClient.invalidateQueries({ queryKey: ["unpaid-payouts", orgId] })
-      },
-    }
-  )
 
   const normalizedMonths = getNormalizedMonths(
     isUnpaidMode,
@@ -247,17 +212,6 @@ export default function PayoutTable({
         : api.organization.dashboard.payout.unpaidMonths([id]),
     [orgId] as const,
     { enabled: !affiliate && unpaidOpen }
-  )
-
-  const {
-    data: payoutHistory,
-    error: historyError,
-    isPending: isPendingHistory,
-  } = useAppQuery(
-    ["payout-history", orgId],
-    (id) => fetchHistory(id),
-    [orgId] as const,
-    { enabled: !affiliate && viewMode === "history" }
   )
 
   useEffect(() => {
@@ -503,116 +457,6 @@ export default function PayoutTable({
     manualPagination: true,
   })
 
-  const historyColumns = useMemo<ColumnDef<PayoutRecordRow>[]>(
-    () => [
-      {
-        id: "affiliate",
-        header: "Affiliate",
-        cell: ({ row }) => (
-          <div className="min-w-0">
-            <div className="font-medium text-sm truncate">
-              {row.original.affiliateName || "-"}
-            </div>
-            <div className="text-xs text-muted-foreground lowercase truncate">
-              {row.original.affiliateEmail}
-            </div>
-          </div>
-        ),
-      },
-      {
-        accessorKey: "provider",
-        header: "Provider",
-        cell: ({ row }) => (
-          <span className="text-sm capitalize">
-            {row.original.provider === "tremendous" ? "Tremendous" : "PayPal"}
-          </span>
-        ),
-      },
-      {
-        accessorKey: "amount",
-        header: () => <div className="text-right">Amount</div>,
-        cell: ({ row }) => (
-          <div className="text-right font-medium whitespace-nowrap">
-            {formatCurrency(row.original.amount, row.original.currency)}
-          </div>
-        ),
-      },
-      {
-        accessorKey: "refId",
-        header: "Ref ID",
-        cell: ({ row }) => (
-          <span className="font-mono text-xs">
-            {row.original.refId || "-"}
-          </span>
-        ),
-      },
-      {
-        accessorKey: "verificationStatus",
-        header: "Status",
-        cell: ({ row }) => {
-          const status = row.original.verificationStatus
-          const styles: Record<PayoutVerificationStatus, string> = {
-            unverified: "bg-amber-100 text-amber-800",
-            verified: "bg-emerald-100 text-emerald-800",
-            failed: "bg-red-100 text-red-800",
-          }
-          const labels: Record<PayoutVerificationStatus, string> = {
-            unverified: "Unverified",
-            verified: "Verified",
-            failed: "Failed",
-          }
-          return (
-            <span
-              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium leading-tight whitespace-nowrap ${styles[status]}`}
-            >
-              {labels[status]}
-            </span>
-          )
-        },
-      },
-      {
-        id: "paid",
-        header: "Paid",
-        cell: ({ row }) => {
-          const paidAt = row.original.paidAt
-          return (
-            <span className="text-sm text-muted-foreground whitespace-nowrap">
-              {paidAt ? new Date(paidAt).toLocaleDateString() : "-"}
-            </span>
-          )
-        },
-      },
-      {
-        id: "action",
-        header: "",
-        cell: ({ row }) => {
-          if (row.original.paidAt) return null
-          return (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-8 text-xs whitespace-nowrap"
-              disabled={markPaidMutation.isPending}
-              onClick={() =>
-                markPaidMutation.mutate({ recordId: row.original.id })
-              }
-            >
-              Mark Paid (Unverified)
-            </Button>
-          )
-        },
-      },
-    ],
-    [markPaidMutation]
-  )
-
-  const historyData = payoutHistory ?? []
-  const { table: historyTable } = useAppTable<PayoutRecordRow>({
-    data: historyData,
-    columns: historyColumns,
-  })
-
   const isExportPending =
     createExportPayoutMutation.isPending ||
     createExportPayoutsBulkMutation.isPending ||
@@ -697,7 +541,7 @@ export default function PayoutTable({
                 )}
               >
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-                Verification History
+                Payout History
               </button>
             </div>
 
@@ -717,16 +561,7 @@ export default function PayoutTable({
           </div>
 
           {viewMode === "history" ? (
-            <div className="pt-2">
-              <TableView
-                table={historyTable}
-                error={historyError}
-                affiliate={affiliate}
-                columns={historyColumns}
-                isPending={isPendingHistory}
-                tableEmptyText="No payout records found."
-              />
-            </div>
+            <PayoutHistoryPanel orgId={orgId} isTeam={isTeam} />
           ) : (
             <>
               {/* Search / Sort / Pending Only / Columns */}
@@ -787,6 +622,9 @@ export default function PayoutTable({
                     description="Learn how to manage and export your payments."
                     affiliate={affiliate}
                   />
+                  {(showTremendous || showPaypal) && (
+                    <CsvUploadPopover orgId={orgId} isTeam={isTeam} />
+                  )}
                   {showTremendous && (
                     <>
                       <Button
@@ -809,7 +647,6 @@ export default function PayoutTable({
                   )}
                   {showPaypal && (
                     <>
-                      <CsvUploadPopover orgId={orgId} />
                       <Button
                         variant="outline"
                         onClick={() => handleExport("paypal")}

@@ -1,9 +1,5 @@
 import { db } from "@/db/drizzle"
-import {
-  payoutRecord,
-  payoutReference,
-  payoutReferencePeriods,
-} from "@/db/schema"
+import { payoutReference, payoutReferencePeriods } from "@/db/schema"
 import { customAlphabet } from "nanoid"
 import { InsertedRef } from "@/lib/types/organization/insertedRef"
 import { CreatePayoutInput } from "@/lib/types/organization/createPayoutInput"
@@ -31,13 +27,20 @@ export async function createOrganizationAffiliatePayout({
 
   await db.transaction(async (tx) => {
     await tx.insert(payoutReference).values(
-      insertedRefs.map((r) => ({
-        refId: r.refId,
-        orgId,
-        affiliateId: r.affiliateId,
-        isUnpaid,
-        createdAt: new Date(),
-      }))
+      insertedRefs.map((r) => {
+        const item = itemMap.get(r.affiliateId)
+        return {
+          refId: r.refId,
+          orgId,
+          affiliateId: r.affiliateId,
+          provider,
+          expectedAmount:
+            item?.amount !== undefined ? item.amount.toFixed(2) : null,
+          currency: item?.currency ?? null,
+          isUnpaid,
+          createdAt: new Date(),
+        }
+      })
     )
 
     if (months.length > 0) {
@@ -50,21 +53,6 @@ export async function createOrganizationAffiliatePayout({
       )
       await tx.insert(payoutReferencePeriods).values(periodsData)
     }
-
-    await tx.insert(payoutRecord).values(
-      insertedRefs.map((r) => {
-        const item = itemMap.get(r.affiliateId)
-        return {
-          refId: r.refId,
-          orgId,
-          affiliateId: r.affiliateId,
-          provider,
-          amount: (item?.amount ?? 0).toFixed(2),
-          currency: item?.currency ?? "USD",
-          verificationStatus: "unverified" as const,
-        }
-      })
-    )
   })
 
   return insertedRefs

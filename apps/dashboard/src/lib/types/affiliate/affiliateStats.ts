@@ -41,7 +41,10 @@ export interface AffiliateBasePayout extends Omit<AffiliateStats, "currency"> {
 
 export interface PayoutRecordRow {
   id: string
+  batchId: string | null
   refId: string | null
+  externalRewardId: string | null
+  externalOrderId: string | null
   affiliateId: string
   affiliateName: string | null
   affiliateEmail: string
@@ -53,4 +56,17 @@ export interface PayoutRecordRow {
   verifiedAt: string | Date | null
   failureReason: string | null
   createdAt: string | Date
+}
+
+export interface PayoutBatchGroup {
+  id: string
+  provider: PayoutProvider
+  totalAmount: number
+  currency: Currency
+  itemCount: number
+  paidCount: number
+  pendingCount: number
+  failedCount: number
+  createdAt: string | Date
+  records: PayoutRecordRow[]
 }

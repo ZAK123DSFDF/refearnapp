@@ -506,6 +506,9 @@ export const payoutReference = pgTable(
     affiliateId: uuid("affiliate_id")
       .notNull()
       .references(() => affiliate.id, { onDelete: "cascade" }),
+    provider: text("provider").$type<PayoutProvider>(),
+    expectedAmount: numeric("expected_amount", { precision: 10, scale: 2 }),
+    currency: text("currency").$type<Currency>(),
     isUnpaid: boolean("is_unpaid").notNull().default(false),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
@@ -532,10 +535,45 @@ export const payoutReferencePeriods = pgTable(
   },
   (t) => [primaryKey({ columns: [t.refId, t.month, t.year] })]
 )
+export type PaidInvoiceSnapshot = {
+  invoiceId: string
+  amount: string
+  previousStatus: CommissionStatus
+}
+
+export const payoutBatch = pgTable(
+  "payout_batch",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    provider: text("provider").$type<PayoutProvider>().notNull(),
+    totalAmount: numeric("total_amount", { precision: 12, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    currency: text("currency").$type<Currency>().notNull().default("USD"),
+    itemCount: integer("item_count").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("payout_batch_org_id_created_at_idx").on(
+      table.orgId,
+      table.createdAt
+    ),
+  ]
+)
+
 export const payoutRecord = pgTable(
   "payout_record",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    batchId: uuid("batch_id").references(() => payoutBatch.id, {
+      onDelete: "set null",
+    }),
+    paidInvoiceSnapshot: jsonb("paid_invoice_snapshot").$type<
+      PaidInvoiceSnapshot[]
+    >(),
     refId: varchar("ref_id", { length: 12 }).references(
       () => payoutReference.refId,
       { onDelete: "set null" }
@@ -569,9 +607,11 @@ export const payoutRecord = pgTable(
     ),
     index("payout_record_affiliate_id_idx").on(table.affiliateId),
     index("payout_record_ref_id_idx").on(table.refId),
-    uniqueIndex("payout_record_external_order_uidx")
-      .on(table.externalOrderId)
-      .where(sql`${table.externalOrderId} IS NOT NULL`),
+    index("payout_record_batch_id_idx").on(table.batchId),
+    index("payout_record_external_order_idx").on(table.externalOrderId),
+    uniqueIndex("payout_record_external_reward_uidx")
+      .on(table.externalRewardId)
+      .where(sql`${table.externalRewardId} IS NOT NULL`),
   ]
 )
 export const affiliate = pgTable(

@@ -1,0 +1,3 @@
+DROP INDEX IF EXISTS "payout_record_external_order_uidx";--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "payout_record_external_order_idx" ON "payout_record" USING btree ("external_order_id");--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "payout_record_external_reward_uidx" ON "payout_record" USING btree ("external_reward_id") WHERE "payout_record"."external_reward_id" IS NOT NULL;

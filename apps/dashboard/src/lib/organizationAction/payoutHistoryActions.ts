@@ -1,62 +1,95 @@
 import { db } from "@/db/drizzle"
-import { affiliate, payoutRecord } from "@/db/schema"
-import { and, desc, eq } from "drizzle-orm"
-import { PayoutRecordRow } from "@/lib/types/affiliate/affiliateStats"
-import { bulkUpdateInvoices } from "@/lib/server/internal/processTransactions"
-import { AppError } from "@/lib/exceptions"
+import { affiliate, payoutBatch, payoutRecord } from "@/db/schema"
+import { desc, eq } from "drizzle-orm"
+import {
+  PayoutBatchGroup,
+  PayoutRecordRow,
+} from "@/lib/types/affiliate/affiliateStats"
 
-export async function getOrgPayoutHistory(
-  orgId: string
-): Promise<PayoutRecordRow[]> {
-  const rows = await db
-    .select({
-      id: payoutRecord.id,
-      refId: payoutRecord.refId,
-      affiliateId: payoutRecord.affiliateId,
-      affiliateName: affiliate.name,
-      affiliateEmail: affiliate.email,
-      provider: payoutRecord.provider,
-      amount: payoutRecord.amount,
-      currency: payoutRecord.currency,
-      verificationStatus: payoutRecord.verificationStatus,
-      paidAt: payoutRecord.paidAt,
-      verifiedAt: payoutRecord.verifiedAt,
-      failureReason: payoutRecord.failureReason,
-      createdAt: payoutRecord.createdAt,
-    })
-    .from(payoutRecord)
-    .innerJoin(affiliate, eq(affiliate.id, payoutRecord.affiliateId))
-    .where(eq(payoutRecord.orgId, orgId))
-    .orderBy(desc(payoutRecord.createdAt))
-    .limit(200)
+function summarizeGroup(
+  base: Pick<
+    PayoutBatchGroup,
+    "id" | "provider" | "totalAmount" | "currency" | "createdAt"
+  >,
+  records: PayoutRecordRow[]
+): PayoutBatchGroup {
+  let paidCount = 0
+  let pendingCount = 0
+  let failedCount = 0
 
-  return rows.map((r) => ({
-    ...r,
-    amount: Number(r.amount),
-  }))
+  for (const r of records) {
+    if (r.verificationStatus === "failed") failedCount++
+    else if (r.paidAt) paidCount++
+    else pendingCount++
+  }
+
+  return {
+    ...base,
+    itemCount: records.length,
+    paidCount,
+    pendingCount,
+    failedCount,
+    records,
+  }
 }
 
-export async function markManualPayoutPaid(
-  orgId: string,
-  recordId: string
-): Promise<{ updatedInvoices: number }> {
-  const record = await db.query.payoutRecord.findFirst({
-    where: and(eq(payoutRecord.id, recordId), eq(payoutRecord.orgId, orgId)),
-  })
+export async function getOrgPayoutBatches(
+  orgId: string
+): Promise<PayoutBatchGroup[]> {
+  const [batches, rawRecords] = await Promise.all([
+    db
+      .select()
+      .from(payoutBatch)
+      .where(eq(payoutBatch.orgId, orgId))
+      .orderBy(desc(payoutBatch.createdAt))
+      .limit(100),
+    db
+      .select({
+        id: payoutRecord.id,
+        batchId: payoutRecord.batchId,
+        refId: payoutRecord.refId,
+        externalRewardId: payoutRecord.externalRewardId,
+        externalOrderId: payoutRecord.externalOrderId,
+        affiliateId: payoutRecord.affiliateId,
+        affiliateName: affiliate.name,
+        affiliateEmail: affiliate.email,
+        provider: payoutRecord.provider,
+        amount: payoutRecord.amount,
+        currency: payoutRecord.currency,
+        verificationStatus: payoutRecord.verificationStatus,
+        paidAt: payoutRecord.paidAt,
+        verifiedAt: payoutRecord.verifiedAt,
+        failureReason: payoutRecord.failureReason,
+        createdAt: payoutRecord.createdAt,
+      })
+      .from(payoutRecord)
+      .innerJoin(affiliate, eq(affiliate.id, payoutRecord.affiliateId))
+      .where(eq(payoutRecord.orgId, orgId))
+      .orderBy(desc(payoutRecord.createdAt))
+      .limit(1000),
+  ])
 
-  if (!record) {
-    throw new AppError({ status: 404, toast: "Payout record not found" })
-  }
-  if (record.paidAt) {
-    return { updatedInvoices: 0 }
-  }
-  if (!record.refId) {
-    throw new AppError({
-      status: 400,
-      toast: "Missing payout reference for this record",
+  const byBatch = new Map<string, PayoutRecordRow[]>()
+  for (const r of rawRecords) {
+    if (!r.batchId) continue
+    const list = byBatch.get(r.batchId) ?? []
+    list.push({
+      ...r,
+      amount: Number(r.amount),
     })
+    byBatch.set(r.batchId, list)
   }
 
-  const { rowCount } = await bulkUpdateInvoices([record.refId])
-  return { updatedInvoices: rowCount }
+  return batches.map((b) =>
+    summarizeGroup(
+      {
+        id: b.id,
+        provider: b.provider,
+        totalAmount: Number(b.totalAmount),
+        currency: b.currency,
+        createdAt: b.createdAt,
+      },
+      byBatch.get(b.id) ?? []
+    )
+  )
 }

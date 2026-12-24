@@ -5,9 +5,7 @@ import { getValidatedOrgFromParams } from "@/util/getValidatedOrgFromParams"
 import { requireOrganizationWithOrg } from "@/lib/server/auth/authGuards"
 import { Metadata } from "next"
 import { buildMetadata } from "@/util/BuildMetadata"
-import { db } from "@/db/drizzle"
-import { organization } from "@/db/schema"
-import { eq } from "drizzle-orm"
+import { getEffectivePayoutProviders } from "@/lib/server/organization/getEffectivePayoutProviders"
 export async function generateMetadata({
   params,
 }: OrgIdProps): Promise<Metadata> {
@@ -23,18 +21,13 @@ export async function generateMetadata({
 const payoutPage = async ({ params }: OrgIdProps) => {
   const orgId = await getValidatedOrgFromParams({ params })
   await requireOrganizationWithOrg(orgId)
-  const orgPayoutConfig = await db.query.organization.findFirst({
-    where: eq(organization.id, orgId),
-    columns: { enabledPayoutProviders: true, currency: true },
-  })
+  const effectiveProviders = await getEffectivePayoutProviders(orgId)
   return (
     <>
       <PayoutTable
         affiliate={false}
         orgId={orgId}
-        enabledProviders={
-          orgPayoutConfig?.enabledPayoutProviders ?? ["tremendous"]
-        }
+        enabledProviders={effectiveProviders}
       />
     </>
   )

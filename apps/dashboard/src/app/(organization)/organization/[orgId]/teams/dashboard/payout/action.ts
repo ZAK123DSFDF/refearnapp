@@ -1,6 +1,9 @@
 "use server"
 import { ActionResult } from "@/lib/types/organization/response"
-import { AffiliatePayout, PayoutRecordRow } from "@/lib/types/affiliate/affiliateStats"
+import {
+  AffiliatePayout,
+  PayoutBatchGroup,
+} from "@/lib/types/affiliate/affiliateStats"
 import { handleAction } from "@/lib/handleAction"
 
 import { createOrganizationAffiliatePayout } from "@/lib/organizationAction/createOrganizationAffiliatePayout"
@@ -12,10 +15,7 @@ import { InsertedRef } from "@/lib/types/organization/insertedRef"
 import { CreatePayoutInput } from "@/lib/types/organization/createPayoutInput"
 import { ExportAffiliatePayouts } from "@/lib/types/affiliate/exportAffiliatePayout"
 import { ExportAffiliatePayoutsBulk } from "@/lib/types/affiliate/exportAffiliatePayoutBulk"
-import {
-  getOrgPayoutHistory,
-  markManualPayoutPaid,
-} from "@/lib/organizationAction/payoutHistoryActions"
+import { getOrgPayoutBatches } from "@/lib/organizationAction/payoutHistoryActions"
 
 export async function createTeamExportAffiliatePayouts({
   orgId,
@@ -95,25 +95,11 @@ export async function createTeamAffiliatePayouts({
 
 export async function fetchTeamPayoutHistory(
   orgId: string
-): Promise<ActionResult<PayoutRecordRow[]>> {
+): Promise<ActionResult<PayoutBatchGroup[]>> {
   return handleAction("fetchTeamPayoutHistory", async () => {
     await getTeamAuthAction(orgId)
-    const rows = await getOrgPayoutHistory(orgId)
+    const rows = await getOrgPayoutBatches(orgId)
     return { ok: true, data: rows }
   })
 }
 
-export async function markTeamPayoutAsPaidUnverified(
-  orgId: string,
-  recordId: string
-): Promise<ActionResult<{ updatedInvoices: number }>> {
-  return handleAction("markTeamPayoutAsPaidUnverified", async () => {
-    await getTeamAuthAction(orgId)
-    const data = await markManualPayoutPaid(orgId, recordId)
-    return {
-      ok: true,
-      data,
-      toast: "Marked as paid (unverified)",
-    }
-  })
-}

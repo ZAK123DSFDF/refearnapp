@@ -1,7 +1,10 @@
 "use server"
 import { ActionResult } from "@/lib/types/organization/response"
 import { getOrgAuth } from "@/lib/server/organization/GetOrgAuth"
-import { AffiliatePayout, PayoutRecordRow } from "@/lib/types/affiliate/affiliateStats"
+import {
+  AffiliatePayout,
+  PayoutBatchGroup,
+} from "@/lib/types/affiliate/affiliateStats"
 import { handleAction } from "@/lib/handleAction"
 import { createOrganizationAffiliatePayout } from "@/lib/organizationAction/createOrganizationAffiliatePayout"
 import { PayoutResult } from "@/lib/types/organization/payoutResult"
@@ -11,10 +14,7 @@ import { InsertedRef } from "@/lib/types/organization/insertedRef"
 import { CreatePayoutInput } from "@/lib/types/organization/createPayoutInput"
 import { ExportAffiliatePayoutsBulk } from "@/lib/types/affiliate/exportAffiliatePayoutBulk"
 import { ExportAffiliatePayouts } from "@/lib/types/affiliate/exportAffiliatePayout"
-import {
-  getOrgPayoutHistory,
-  markManualPayoutPaid,
-} from "@/lib/organizationAction/payoutHistoryActions"
+import { getOrgPayoutBatches } from "@/lib/organizationAction/payoutHistoryActions"
 
 export async function createExportAffiliatePayouts({
   orgId,
@@ -94,25 +94,11 @@ export async function createAffiliatePayouts({
 
 export async function fetchPayoutHistory(
   orgId: string
-): Promise<ActionResult<PayoutRecordRow[]>> {
+): Promise<ActionResult<PayoutBatchGroup[]>> {
   return handleAction("fetchPayoutHistory", async () => {
     await getOrgAuth(orgId)
-    const rows = await getOrgPayoutHistory(orgId)
+    const rows = await getOrgPayoutBatches(orgId)
     return { ok: true, data: rows }
   })
 }
 
-export async function markPayoutAsPaidUnverified(
-  orgId: string,
-  recordId: string
-): Promise<ActionResult<{ updatedInvoices: number }>> {
-  return handleAction("markPayoutAsPaidUnverified", async () => {
-    await getOrgAuth(orgId)
-    const data = await markManualPayoutPaid(orgId, recordId)
-    return {
-      ok: true,
-      data,
-      toast: "Marked as paid (unverified)",
-    }
-  })
-}
