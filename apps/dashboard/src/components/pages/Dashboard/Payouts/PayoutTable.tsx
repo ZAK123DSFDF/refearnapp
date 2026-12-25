@@ -51,6 +51,7 @@ import { PayoutSortKeys } from "@/lib/types/organization/PayoutSortKeys"
 import { buildTremendousCSV } from "@/lib/payout/tremendous"
 import type { Currency, PayoutProvider } from "@/db/schema"
 import { TremendousAutomationCard } from "@/components/pages/Dashboard/Payouts/TremendousAutomationCard"
+import { PaypalAutomationCard } from "@/components/pages/Dashboard/Payouts/PaypalAutomationCard"
 
 interface AffiliatesTablePayoutProps {
   orgId: string
@@ -474,6 +475,9 @@ export default function PayoutTable({
       </div>
       {!affiliate && !isTeam && enabledProviders.includes("tremendous") && (
         <TremendousAutomationCard orgId={orgId} />
+      )}
+      {!affiliate && !isTeam && enabledProviders.includes("paypal") && (
+        <PaypalAutomationCard orgId={orgId} />
       )}
       <AppDialog
         open={dialogOpen}

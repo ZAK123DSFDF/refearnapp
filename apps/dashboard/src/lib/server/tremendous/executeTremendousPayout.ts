@@ -17,6 +17,7 @@ import {
 } from "@/lib/server/tremendous/client"
 import { markRefInvoicesPaidWithSnapshot } from "@/lib/server/internal/processTransactions"
 import { customAlphabet } from "nanoid"
+import { getInFlightAffiliateIds } from "@/lib/server/payout/getInFlightAffiliateIds"
 
 const alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 const generateRefId = customAlphabet(alphabet, 8)
@@ -104,6 +105,12 @@ export async function executeTremendousPayout(
     )
     if (res.ok && res.data.mode === "EXPORT") {
       exportRows = res.data.rows
+      const inFlightIds = await getInFlightAffiliateIds(orgId)
+      exportRows = exportRows.filter((row) => !inFlightIds.has(row.id))
+
+      if (exportRows.length === 0) {
+        return { status: "skipped_empty", count: 0, totalAmount: 0 }
+      }
     }
   } catch (err: any) {
     if (err?.status === 400) {

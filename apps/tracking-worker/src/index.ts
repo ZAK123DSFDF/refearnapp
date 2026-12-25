@@ -186,10 +186,7 @@ export default {
 
 			if (!canTrack) {
 				console.log('⛔ Tracking disabled for org metadata:', org.paymentType, org.expiresAt);
-				return new Response(
-					JSON.stringify({ success: false, reason: 'Tracking disabled' }),
-					{ status: 200, headers: corsHeaders },
-				);
+				return new Response(JSON.stringify({ success: false, reason: 'Tracking disabled' }), { status: 200, headers: corsHeaders });
 			}
 			// 🚀 THE HIGH-SCALE AGGREGATION ENGINE
 			const now = new Date();

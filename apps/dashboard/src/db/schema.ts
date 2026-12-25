@@ -529,6 +529,34 @@ export const organizationTremendousAccount = pgTable(
   ]
 )
 
+export const organizationPaypalAccount = pgTable(
+  "organization_paypal_account",
+  {
+    orgId: text("org_id")
+      .primaryKey()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    encryptedClientId: text("encrypted_client_id").notNull(),
+    encryptedClientSecret: text("encrypted_client_secret").notNull(),
+    webhookId: text("webhook_id"),
+    environment: text("environment")
+      .$type<"sandbox" | "production">()
+      .notNull()
+      .default("sandbox"),
+    autoPayoutEnabled: boolean("auto_payout_enabled").notNull().default(false),
+    nextPayoutAt: timestamp("next_payout_at"),
+    lastPayoutRunAt: timestamp("last_payout_run_at"),
+    lastPayoutError: text("last_payout_error"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("org_paypal_auto_payout_idx").on(
+      table.autoPayoutEnabled,
+      table.nextPayoutAt
+    ),
+  ]
+)
+
 export const payoutReference = pgTable(
   "payout_reference",
   {
