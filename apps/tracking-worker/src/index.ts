@@ -291,6 +291,17 @@ export default {
 				return new Response('Currency seed triggered manually', { status: 200 });
 			}
 
+			if (type === 'payouts') {
+				const res = await fetch(`${VERCEL_ORIGIN}/api/internal/auto-payouts`, {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json',
+						'x-internal-secret': env.INTERNAL_SECRET,
+					},
+				});
+				return new Response(await res.text(), { status: res.status });
+			}
+
 			return new Response('System Live. Use ?type=sync|seed to test.', { status: 200 });
 		}
 		const headers = new Headers(request.headers);

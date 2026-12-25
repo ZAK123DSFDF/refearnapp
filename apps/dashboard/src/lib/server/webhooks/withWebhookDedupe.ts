@@ -1,21 +1,21 @@
 import { NextResponse } from "next/server"
 import { and, eq, isNull, lt } from "drizzle-orm"
 import { db } from "@/db/drizzle"
-import { processedWebhookEvents, PaymentProvider } from "@/db/schema"
+import { processedWebhookEvents, WebhookProvider } from "@/db/schema"
 
 // A claim that was never completed is treated as dead after this long
 const STALE_CLAIM_MS = 10 * 60 * 1000
 
 export type ClaimResult = "claimed" | "duplicate" | "in_progress"
 
-const same = (provider: PaymentProvider, eventId: string) =>
+const same = (provider: WebhookProvider, eventId: string) =>
   and(
     eq(processedWebhookEvents.provider, provider),
     eq(processedWebhookEvents.eventId, eventId)
   )
 
 export async function claimWebhookEvent(
-  provider: PaymentProvider,
+  provider: WebhookProvider,
   eventId: string
 ): Promise<ClaimResult> {
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -53,7 +53,7 @@ export async function claimWebhookEvent(
 }
 
 export const completeWebhookEvent = (
-  provider: PaymentProvider,
+  provider: WebhookProvider,
   eventId: string
 ) =>
   db
@@ -62,7 +62,7 @@ export const completeWebhookEvent = (
     .where(same(provider, eventId))
 
 export const releaseWebhookEvent = (
-  provider: PaymentProvider,
+  provider: WebhookProvider,
   eventId: string
 ) =>
   db
@@ -72,7 +72,7 @@ export const releaseWebhookEvent = (
     )
 
 export async function withWebhookDedupe(
-  provider: PaymentProvider,
+  provider: WebhookProvider,
   eventId: string,
   run: () => Promise<NextResponse | Response>
 ): Promise<NextResponse | Response> {

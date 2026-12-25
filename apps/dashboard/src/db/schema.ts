@@ -74,6 +74,8 @@ export type AttributionModel = (typeof ATTRIBUTION_MODELS)[number]
 export const PAYOUT_PROVIDERS = ["tremendous", "paypal"] as const
 export type PayoutProvider = (typeof PAYOUT_PROVIDERS)[number]
 
+export type WebhookProvider = PaymentProvider | PayoutProvider
+
 export const TREMENDOUS_FEE_MODES = [
   "sender_pays",
   "recipient_pays",
@@ -494,6 +496,37 @@ export const organizationPolarAccount = pgTable(
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
   (table) => [uniqueIndex("polar_org_unique_idx").on(table.polarOrganizationId)]
+)
+
+export const organizationTremendousAccount = pgTable(
+  "organization_tremendous_account",
+  {
+    orgId: text("org_id")
+      .primaryKey()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    encryptedApiKey: text("encrypted_api_key").notNull(),
+    // Null when the org already had another webhook registered (Tremendous allows 1 per org)
+    encryptedWebhookSecret: text("encrypted_webhook_secret"),
+    webhookId: text("webhook_id"),
+    campaignId: text("campaign_id"),
+    fundingSourceId: text("funding_source_id").notNull().default("balance"),
+    environment: text("environment")
+      .$type<"sandbox" | "production">()
+      .notNull()
+      .default("sandbox"),
+    autoPayoutEnabled: boolean("auto_payout_enabled").notNull().default(false),
+    nextPayoutAt: timestamp("next_payout_at"),
+    lastPayoutRunAt: timestamp("last_payout_run_at"),
+    lastPayoutError: text("last_payout_error"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("org_tremendous_auto_payout_idx").on(
+      table.autoPayoutEnabled,
+      table.nextPayoutAt
+    ),
+  ]
 )
 
 export const payoutReference = pgTable(
@@ -1074,7 +1107,7 @@ export const processedWebhookEvents = pgTable(
   "processed_webhook_events",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    provider: text("provider").$type<PaymentProvider>().notNull(),
+    provider: text("provider").$type<WebhookProvider>().notNull(),
     eventId: text("event_id").notNull(),
     claimedAt: timestamp("claimed_at").defaultNow().notNull(),
     completedAt: timestamp("completed_at"),

@@ -169,6 +169,13 @@
       "when": 1798122190858,
       "tag": "0023_same_randall_flagg",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798149792248,
+      "tag": "0024_strange_puck",
+      "breakpoints": true
     }
   ]
 }

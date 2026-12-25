@@ -44,6 +44,22 @@ export async function handleScheduled(event: any, env: any, ctx: any) {
 	if (hour === 0 && minute < 10) {
 		console.log('🌙 Midnight Check: Triggering Seed Workflow...');
 		ctx.waitUntil(triggerWorkflow('0 0 * * *', env));
+
+		// 4. AUTO-PAYOUT CHECK (Runs once a day at 00:00 UTC; DB checks nextPayoutAt <= NOW())
+		console.log('💸 Daily Check: Triggering Auto-Payouts...');
+		ctx.waitUntil(
+			fetch(`${env.MAIN_APP_URL}/api/internal/auto-payouts`, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					'x-internal-secret': env.INTERNAL_SECRET,
+				},
+			})
+				.then((res) => {
+					if (!res.ok) console.error('❌ Auto-payout API failed:', res.status);
+				})
+				.catch((err) => console.error('❌ Auto-payout API Error:', err)),
+		);
 	}
 }
 
