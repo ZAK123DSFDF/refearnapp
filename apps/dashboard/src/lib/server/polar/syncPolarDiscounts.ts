@@ -3,11 +3,12 @@ import { and, eq } from "drizzle-orm"
 import { db } from "@/db/drizzle"
 import { promotionCodes } from "@/db/schema"
 import { getCurrencyDecimals } from "@/util/CurrencyDecimal"
+import { convertToUSD } from "@/util/CurrencyConvert"
 import { polarFetch } from "@/lib/server/polar/polarApi"
 
 // Maps a Polar discount (raw snake_case payload) to our promotionCodes columns.
 // Returns null for discounts without a code: those can't be used as affiliate promo codes.
-function mapDiscount(d: any) {
+async function mapDiscount(d: any) {
   if (!d?.id || !d.code) return null
 
   const now = Date.now()
@@ -17,7 +18,6 @@ function mapDiscount(d: any) {
 
   let discountType: "PERCENTAGE" | "FLAT_FEE"
   let discountValue: string
-  let currency = "USD"
 
   if (d.type === "percentage") {
     discountType = "PERCENTAGE"
@@ -34,8 +34,20 @@ function mapDiscount(d: any) {
         : (Object.keys(amounts)[0] ?? "usd")
       : (d.currency ?? "usd")
     const minor = Number(amounts ? amounts[cur] : d.amount) || 0
-    currency = cur.toUpperCase().slice(0, 3)
-    discountValue = String(minor / 10 ** getCurrencyDecimals(currency))
+    const sourceCurrency = cur.toUpperCase().slice(0, 3)
+
+    if (minor === 0) {
+      discountValue = "0"
+    } else if (sourceCurrency === "USD") {
+      discountValue = String(minor / 10 ** getCurrencyDecimals(sourceCurrency))
+    } else {
+      const converted = await convertToUSD(
+        minor,
+        sourceCurrency,
+        getCurrencyDecimals(sourceCurrency)
+      )
+      discountValue = converted.amount
+    }
   }
 
   return {
@@ -44,7 +56,7 @@ function mapDiscount(d: any) {
     isActive: !ended && !soldOut,
     discountType,
     discountValue,
-    currency,
+    currency: "USD",
   }
 }
 
@@ -53,7 +65,7 @@ function mapDiscount(d: any) {
  * commission settings the organization configured.
  */
 export async function upsertPolarDiscount(orgId: string, discount: any) {
-  const mapped = mapDiscount(discount)
+  const mapped = await mapDiscount(discount)
 
   if (!mapped) {
     // Code was removed from a discount we already track: deactivate it

@@ -530,6 +530,40 @@ describe("processTransactions (PayPal batch mode)", () => {
       pendingCount: 0,
     })
   })
+
+  it("uses payout_reference currency for both batch and record when CSV Currency is omitted", async () => {
+    const { org } = await createTestOrg({ currency: "EUR" })
+    const aff = await createAffiliate(org.id)
+    await insertEligibleInvoice((await createLink(org.id, aff.id)).id, "100.00")
+
+    const [ref] = await createOrganizationAffiliatePayout({
+      orgId: org.id,
+      affiliateIds: [aff.id],
+      isUnpaid: false,
+      months: [],
+      provider: "paypal",
+      items: [{ affiliateId: aff.id, amount: 80, currency: "EUR" }],
+    })
+
+    const res = await processTransactions(
+      [
+        {
+          Unique_Identifier: ref.refId,
+          Recipient: "eur@paypal.test",
+          Status: "Completed",
+          Amount: 80,
+          Transaction_ID: newId("TX"),
+          // Currency intentionally omitted
+        },
+      ],
+      { orgId: org.id, orderId: newId("PPBATCH") }
+    )
+
+    expect(res).toMatchObject({ recorded: 1, paid: 1 })
+    const batches = await getOrgPayoutBatches(org.id)
+    expect(batches[0].currency).toBe("EUR")
+    expect(batches[0].records[0].currency).toBe("EUR")
+  })
 })
 
 describe("getEffectivePayoutProviders", () => {

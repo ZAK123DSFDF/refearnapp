@@ -18,7 +18,11 @@ describe("paddle discounts → promo codes", () => {
   })
 
   it("percentage discount is created as an active promo code", async () => {
-    const d = buildDiscount({ type: "percentage", amount: "10", code: "SAVE10" })
+    const d = buildDiscount({
+      type: "percentage",
+      amount: "10",
+      code: "SAVE10",
+    })
     const res = await send(s, paddleEvent("discount.created", d))
     expect(res.status).toBe(200)
 
@@ -45,12 +49,16 @@ describe("paddle discounts → promo codes", () => {
   })
 
   it("flat discount in a zero-decimal currency (500 JPY stays 500)", async () => {
-    const d = buildDiscount({ type: "flat_per_seat", amount: "500", currency: "JPY" })
+    const d = buildDiscount({
+      type: "flat_per_seat",
+      amount: "500",
+      currency: "JPY",
+    })
     await send(s, paddleEvent("discount.created", d))
     expect(await promoByExternalId(s.orgId, d.id)).toMatchObject({
       discountType: "FLAT_FEE",
-      discountValue: "500.00",
-      currency: "JPY",
+      discountValue: "3.33",
+      currency: "USD",
     })
   })
 
@@ -65,7 +73,9 @@ describe("paddle discounts → promo codes", () => {
   it("discount.updated for an unknown discount creates it", async () => {
     const d = buildDiscount({ code: "LATE1" })
     await send(s, paddleEvent("discount.updated", d))
-    expect(await promoByExternalId(s.orgId, d.id)).toMatchObject({ code: "LATE1" })
+    expect(await promoByExternalId(s.orgId, d.id)).toMatchObject({
+      code: "LATE1",
+    })
   })
 
   it("archiving deactivates the code but keeps the affiliate and commission settings", async () => {
@@ -77,7 +87,10 @@ describe("paddle discounts → promo codes", () => {
     })
     await send(
       s,
-      paddleEvent("discount.updated", buildDiscount({ id: promo.externalId, status: "archived" }))
+      paddleEvent(
+        "discount.updated",
+        buildDiscount({ id: promo.externalId, status: "archived" })
+      )
     )
     expect(await promoByExternalId(s.orgId, promo.externalId)).toMatchObject({
       isActive: false,
@@ -110,9 +123,14 @@ describe("paddle discounts → promo codes", () => {
     })
     await send(
       s,
-      paddleEvent("discount.updated", buildDiscount({ id: promo.externalId, code: null }))
+      paddleEvent(
+        "discount.updated",
+        buildDiscount({ id: promo.externalId, code: null })
+      )
     )
-    expect((await promoByExternalId(s.orgId, promo.externalId))!.isActive).toBe(false)
+    expect((await promoByExternalId(s.orgId, promo.externalId))!.isActive).toBe(
+      false
+    )
   })
 
   it("checkout-recovery (custom mode) discounts are ignored", async () => {

@@ -509,18 +509,36 @@ export const POST = handleRoute("Stripe Affiliate Webhook", async (req) => {
         })
 
         if (linkedOrgs.length === 0) break
+
+        const isFlatFee = promo.coupon.amount_off != null
+        let discountValue = promo.coupon.percent_off?.toString() ?? "0"
+
+        if (isFlatFee) {
+          const sourceCurrency = (promo.coupon.currency ?? "usd").toUpperCase()
+          const minor = promo.coupon.amount_off!
+          const decimals = getCurrencyDecimals(sourceCurrency)
+
+          if (minor === 0) {
+            discountValue = "0"
+          } else if (sourceCurrency === "USD") {
+            discountValue = String(minor / 10 ** decimals)
+          } else {
+            const converted = await convertToUSD(minor, sourceCurrency, decimals)
+            discountValue = converted.amount
+          }
+        }
+
         const promoInserts = linkedOrgs.map((link) => ({
           code: promo.code,
           externalId: promo.id,
           stripeCouponId: promo.coupon.id,
           provider: "stripe" as const,
           isActive: promo.active,
-          discountType: promo.coupon.amount_off
+          discountType: isFlatFee
             ? ("FLAT_FEE" as const)
             : ("PERCENTAGE" as const),
-          discountValue:
-            promo.coupon.percent_off?.toString() ||
-            (promo.coupon.amount_off! / 100).toString(),
+          discountValue,
+          currency: "USD",
           commissionValue: "0.00",
           organizationId: link.orgId,
         }))

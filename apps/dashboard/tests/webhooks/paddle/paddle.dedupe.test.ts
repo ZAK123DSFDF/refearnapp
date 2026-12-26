@@ -169,4 +169,30 @@ describe("paddle dedupe: transaction.completed", () => {
     expect(await invoicesByTx(a.id, "paddle")).toHaveLength(1)
     expect(await invoicesByTx(b.id, "paddle")).toHaveLength(1)
   })
+
+  it("normalizes flat-fee EUR discountValue to USD on discount.created", async () => {
+    const externalId = newId("dsc")
+    const event = paddleEvent("discount.created", {
+      id: externalId,
+      code: "EUR10OFF",
+      type: "flat",
+      amount: "1000", // €10.00
+      currency_code: "EUR",
+      status: "active",
+      enabled_for_checkout: true,
+    })
+
+    const res = await send(s, event)
+    expect(res.status).toBe(200)
+
+    const saved = await db.query.promotionCodes.findFirst({
+      where: (t, { eq, and }) =>
+        and(eq(t.externalId, externalId), eq(t.organizationId, s.orgId)),
+    })
+    expect(saved).toMatchObject({
+      discountType: "FLAT_FEE",
+      discountValue: "12.50", // €10.00 / 0.8 = $12.50
+      currency: "USD",
+    })
+  })
 })

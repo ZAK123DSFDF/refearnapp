@@ -3,23 +3,37 @@ import { and, eq } from "drizzle-orm"
 import { db } from "@/db/drizzle"
 import { promotionCodes } from "@/db/schema"
 import { getCurrencyDecimals } from "@/util/CurrencyDecimal"
+import { convertToUSD } from "@/util/CurrencyConvert"
 import { paddleFetch } from "@/lib/server/paddle/paddleApi"
 
 // Maps a Paddle discount payload to our promotionCodes columns.
-function mapDiscount(d: any) {
+async function mapDiscount(d: any) {
   if (!d?.id) return null
 
   const isPercent = d.type === "percentage"
   // percentage: "10" means 10%. flat / flat_per_seat: minor units ("500" = $5.00)
-  const currency = isPercent
+  const sourceCurrency = isPercent
     ? "USD"
     : String(d.currency_code ?? "USD")
         .toUpperCase()
         .slice(0, 3)
   const amount = Number(d.amount) || 0
-  const discountValue = isPercent
-    ? String(amount)
-    : String(amount / 10 ** getCurrencyDecimals(currency))
+  let discountValue: string
+
+  if (isPercent) {
+    discountValue = String(amount)
+  } else if (amount === 0) {
+    discountValue = "0"
+  } else if (sourceCurrency === "USD") {
+    discountValue = String(amount / 10 ** getCurrencyDecimals(sourceCurrency))
+  } else {
+    const converted = await convertToUSD(
+      amount,
+      sourceCurrency,
+      getCurrencyDecimals(sourceCurrency)
+    )
+    discountValue = converted.amount
+  }
 
   const expired = d.expires_at
     ? new Date(d.expires_at).getTime() <= Date.now()
@@ -31,9 +45,10 @@ function mapDiscount(d: any) {
     isActive:
       d.status === "active" && d.enabled_for_checkout === true && !expired,
     discountType: (isPercent ? "PERCENTAGE" : "FLAT_FEE") as
-      "PERCENTAGE" | "FLAT_FEE",
+      | "PERCENTAGE"
+      | "FLAT_FEE",
     discountValue,
-    currency,
+    currency: "USD",
   }
 }
 
@@ -45,7 +60,7 @@ export async function upsertPaddleDiscount(orgId: string, discount: any) {
   // Checkout-recovery / API-only discounts are not catalog promo codes
   if (discount?.mode === "custom") return
 
-  const mapped = mapDiscount(discount)
+  const mapped = await mapDiscount(discount)
   if (!mapped) return
 
   if (!mapped.code) {

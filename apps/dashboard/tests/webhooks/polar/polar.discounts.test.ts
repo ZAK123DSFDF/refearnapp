@@ -75,8 +75,8 @@ describe("polar discount.* → promo code sync", () => {
     await send(discountCreated(d))
     expect(await promoByExternalId(s.orgId, d.id)).toMatchObject({
       discountType: "FLAT_FEE",
-      discountValue: "4.50",
-      currency: "EUR",
+      discountValue: "5.63",
+      currency: "USD",
     })
   })
 
