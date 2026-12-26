@@ -36,6 +36,7 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   createAffiliatePayouts,
   createExportAffiliatePayouts,
@@ -117,7 +118,7 @@ export default function PayoutTable({
   const queryClient = useQueryClient()
   const canManageAutomation = !affiliate && !isTeam
 
-  const { data: tremendousStatus } = useQuery({
+  const { data: tremendousStatus, isPending: isTremendousPending } = useQuery({
     queryKey: ["tremendous-status", orgId],
     enabled: canManageAutomation && showTremendous && Boolean(orgId),
     queryFn: async () => {
@@ -127,7 +128,7 @@ export default function PayoutTable({
     },
   })
 
-  const { data: paypalStatus } = useQuery({
+  const { data: paypalStatus, isPending: isPaypalPending } = useQuery({
     queryKey: ["paypal-status", orgId],
     enabled: canManageAutomation && showPaypal && Boolean(orgId),
     queryFn: async () => {
@@ -136,6 +137,15 @@ export default function PayoutTable({
       return res.data
     },
   })
+
+  const tremendousStatusLoading =
+    canManageAutomation &&
+    showTremendous &&
+    Boolean(orgId) &&
+    isTremendousPending
+  const paypalStatusLoading =
+    canManageAutomation && showPaypal && Boolean(orgId) && isPaypalPending
+  const anyPayoutStatusLoading = tremendousStatusLoading || paypalStatusLoading
 
   const invalidateAfterPayout = (
     providerKey: "tremendous-status" | "paypal-status"
@@ -680,46 +690,53 @@ export default function PayoutTable({
             )}
             {canManageAutomation && (
               <div className="flex flex-wrap items-center gap-2">
-                {showTremendous && (
-                  <Link
-                    href={
-                      tremendousConnected
-                        ? `/organization/${orgId}/dashboard/settings#payout-automation`
-                        : `/organization/${orgId}/dashboard/integration`
-                    }
-                    className={cn(
-                      "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition-colors whitespace-nowrap",
-                      tremendousConnected && tremendousStatus.autoPayoutEnabled
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                        : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                    )}
-                  >
-                    <Zap className="h-3 w-3" />
-                    {tremendousConnected
-                      ? `Tremendous Auto: ${tremendousStatus.autoPayoutEnabled ? "On" : "Off"}`
-                      : "Connect Tremendous"}
-                  </Link>
-                )}
-                {showPaypal && (
-                  <Link
-                    href={
-                      paypalConnected
-                        ? `/organization/${orgId}/dashboard/settings#payout-automation`
-                        : `/organization/${orgId}/dashboard/integration`
-                    }
-                    className={cn(
-                      "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition-colors whitespace-nowrap",
-                      paypalConnected && paypalStatus.autoPayoutEnabled
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                        : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                    )}
-                  >
-                    <Zap className="h-3 w-3" />
-                    {paypalConnected
-                      ? `PayPal Auto: ${paypalStatus.autoPayoutEnabled ? "On" : "Off"}`
-                      : "Connect PayPal"}
-                  </Link>
-                )}
+                {showTremendous &&
+                  (tremendousStatusLoading ? (
+                    <Skeleton className="h-7 w-36 rounded-full" />
+                  ) : (
+                    <Link
+                      href={
+                        tremendousConnected
+                          ? `/organization/${orgId}/dashboard/settings#payout-automation`
+                          : `/organization/${orgId}/dashboard/integration`
+                      }
+                      className={cn(
+                        "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition-colors whitespace-nowrap",
+                        tremendousConnected &&
+                          tremendousStatus.autoPayoutEnabled
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                          : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                      )}
+                    >
+                      <Zap className="h-3 w-3" />
+                      {tremendousConnected
+                        ? `Tremendous Auto: ${tremendousStatus.autoPayoutEnabled ? "On" : "Off"}`
+                        : "Connect Tremendous"}
+                    </Link>
+                  ))}
+                {showPaypal &&
+                  (paypalStatusLoading ? (
+                    <Skeleton className="h-7 w-32 rounded-full" />
+                  ) : (
+                    <Link
+                      href={
+                        paypalConnected
+                          ? `/organization/${orgId}/dashboard/settings#payout-automation`
+                          : `/organization/${orgId}/dashboard/integration`
+                      }
+                      className={cn(
+                        "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition-colors whitespace-nowrap",
+                        paypalConnected && paypalStatus.autoPayoutEnabled
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                          : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                      )}
+                    >
+                      <Zap className="h-3 w-3" />
+                      {paypalConnected
+                        ? `PayPal Auto: ${paypalStatus.autoPayoutEnabled ? "On" : "Off"}`
+                        : "Connect PayPal"}
+                    </Link>
+                  ))}
               </div>
             )}
           </div>
@@ -797,7 +814,10 @@ export default function PayoutTable({
                       <DropdownMenuTrigger asChild>
                         <Button
                           variant={
-                            connectedPayNowCount > 0 ? "outline" : "default"
+                            !anyPayoutStatusLoading &&
+                            connectedPayNowCount === 0
+                              ? "default"
+                              : "outline"
                           }
                           disabled={isExportPending}
                           className="h-9 whitespace-nowrap shrink-0"
@@ -863,53 +883,61 @@ export default function PayoutTable({
                     </DropdownMenu>
                   )}
 
-                  {/* Pay Now: single button if 1 connected, dropdown if both */}
-                  {connectedPayNowCount === 1 && showTremendousPayNow && (
-                    <Button
-                      type="button"
-                      onClick={() => setConfirmProvider("tremendous")}
-                      disabled={
-                        !tremendousStatus.campaignId ||
-                        tremendousPayNowMutation.isPending
-                      }
-                      className="h-9 whitespace-nowrap shrink-0"
-                    >
-                      {tremendousPayNowMutation.isPending ? (
-                        <>
-                          <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
-                          Paying...
-                        </>
-                      ) : (
-                        <>
-                          <Send className="w-4 h-4 mr-1.5" />
-                          Pay Now via Tremendous
-                        </>
-                      )}
-                    </Button>
+                  {/* Pay Now: skeleton while loading, single button if 1 connected, dropdown if both */}
+                  {anyPayoutStatusLoading && (
+                    <Skeleton className="h-9 w-32 rounded-md shrink-0" />
                   )}
 
-                  {connectedPayNowCount === 1 && showPaypalPayNow && (
-                    <Button
-                      type="button"
-                      onClick={() => setConfirmProvider("paypal")}
-                      disabled={paypalPayNowMutation.isPending}
-                      className="h-9 whitespace-nowrap shrink-0"
-                    >
-                      {paypalPayNowMutation.isPending ? (
-                        <>
-                          <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
-                          Paying...
-                        </>
-                      ) : (
-                        <>
-                          <Send className="w-4 h-4 mr-1.5" />
-                          Pay Now via PayPal
-                        </>
-                      )}
-                    </Button>
-                  )}
+                  {!anyPayoutStatusLoading &&
+                    connectedPayNowCount === 1 &&
+                    showTremendousPayNow && (
+                      <Button
+                        type="button"
+                        onClick={() => setConfirmProvider("tremendous")}
+                        disabled={
+                          !tremendousCampaignId ||
+                          tremendousPayNowMutation.isPending
+                        }
+                        className="h-9 whitespace-nowrap shrink-0"
+                      >
+                        {tremendousPayNowMutation.isPending ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+                            Paying...
+                          </>
+                        ) : (
+                          <>
+                            <Send className="w-4 h-4 mr-1.5" />
+                            Pay Now via Tremendous
+                          </>
+                        )}
+                      </Button>
+                    )}
 
-                  {connectedPayNowCount === 2 && (
+                  {!anyPayoutStatusLoading &&
+                    connectedPayNowCount === 1 &&
+                    showPaypalPayNow && (
+                      <Button
+                        type="button"
+                        onClick={() => setConfirmProvider("paypal")}
+                        disabled={paypalPayNowMutation.isPending}
+                        className="h-9 whitespace-nowrap shrink-0"
+                      >
+                        {paypalPayNowMutation.isPending ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+                            Paying...
+                          </>
+                        ) : (
+                          <>
+                            <Send className="w-4 h-4 mr-1.5" />
+                            Pay Now via PayPal
+                          </>
+                        )}
+                      </Button>
+                    )}
+
+                  {!anyPayoutStatusLoading && connectedPayNowCount === 2 && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button
