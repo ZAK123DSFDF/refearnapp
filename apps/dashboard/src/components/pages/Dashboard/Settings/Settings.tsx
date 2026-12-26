@@ -42,6 +42,7 @@ import { Button } from "@/components/ui/button"
 import { SwitchField } from "@/components/ui-custom/SwitchField"
 import { Checkbox } from "@/components/ui/checkbox"
 import type { PayoutProvider } from "@/db/schema"
+import { PayoutAutomationSettings } from "@/components/pages/Dashboard/Settings/PayoutAutomationSettings"
 
 type OrgFormData = z.infer<typeof orgSettingsSchema>
 type Props = {
@@ -462,12 +463,13 @@ export default function Settings({ orgData, plan, isTeam = false }: Props) {
                       id: "paypal" as const,
                       title: "PayPal Mass Payout",
                       description:
-                        "Export a PayPal Mass Pay CSV and upload it back to reconcile completed payouts.",
+                        "Send automated payouts via the PayPal Payouts API, or export a PayPal Mass Pay CSV and upload it back to reconcile.",
                     },
                   ] as const
                 ).map((provider) => {
-                  const selected: PayoutProvider[] =
-                    form.watch("enabledPayoutProviders") ?? ["tremendous"]
+                  const selected: PayoutProvider[] = form.watch(
+                    "enabledPayoutProviders"
+                  ) ?? ["tremendous"]
                   const isChecked = selected.includes(provider.id)
                   return (
                     <label
@@ -477,10 +479,9 @@ export default function Settings({ orgData, plan, isTeam = false }: Props) {
                       <Checkbox
                         checked={isChecked}
                         onCheckedChange={(checked) => {
-                          const current: PayoutProvider[] =
-                            form.getValues("enabledPayoutProviders") ?? [
-                              "tremendous",
-                            ]
+                          const current: PayoutProvider[] = form.getValues(
+                            "enabledPayoutProviders"
+                          ) ?? ["tremendous"]
                           if (checked) {
                             form.setValue(
                               "enabledPayoutProviders",
@@ -541,8 +542,7 @@ export default function Settings({ orgData, plan, isTeam = false }: Props) {
                         },
                         {
                           value: "split_50_50",
-                          label:
-                            "Split 50/50 (gross up half the capped fee)",
+                          label: "Split 50/50 (gross up half the capped fee)",
                         },
                       ]}
                       icon={BadgeDollarSign}
@@ -557,6 +557,20 @@ export default function Settings({ orgData, plan, isTeam = false }: Props) {
                     </p>
                   </div>
                 </FormSection>
+              )}
+              {!isTeam && (
+                <p className="text-xs text-muted-foreground pt-1">
+                  These checkboxes only affect which payout methods affiliates
+                  can select. Connect API keys in Integrations and manage
+                  auto-payout toggles in{" "}
+                  <a
+                    href="#payout-automation"
+                    className="text-primary underline underline-offset-4"
+                  >
+                    Payout Automation
+                  </a>{" "}
+                  below.
+                </p>
               )}
             </CardContent>
           </Card>
@@ -622,6 +636,7 @@ export default function Settings({ orgData, plan, isTeam = false }: Props) {
           </Card>
         </form>
       </Form>
+      {!isTeam && <PayoutAutomationSettings orgId={orgData.id} />}
     </div>
   )
 }

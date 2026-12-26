@@ -19,6 +19,10 @@ import {
 } from "@/lib/server/tremendous/executeTremendousPayout"
 import { getWebhookBaseUrl } from "@/lib/server/webhooks/getWebhookBaseUrl"
 import { ActionResult } from "@/lib/types/organization/response"
+import {
+  getPayoutPreview,
+  type PayoutPreview,
+} from "@/lib/server/payout/previewPayout"
 
 export type TremendousAccountStatus =
   | { connected: false }
@@ -261,5 +265,15 @@ export async function disconnectTremendousApiKey(orgId: string) {
       .delete(organizationTremendousAccount)
       .where(eq(organizationTremendousAccount.orgId, orgId))
     return { ok: true, toast: "Tremendous API key disconnected." }
+  })
+}
+
+export async function previewTremendousPayout(
+  orgId: string
+): Promise<ActionResult<PayoutPreview>> {
+  return handleAction("previewTremendousPayout", async () => {
+    await getOrgAuth(orgId)
+    const preview = await getPayoutPreview(orgId, "tremendous")
+    return { ok: true, data: preview }
   })
 }

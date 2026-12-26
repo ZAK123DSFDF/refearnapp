@@ -17,6 +17,10 @@ import {
 } from "@/lib/server/paypal/client"
 import { executePaypalPayout } from "@/lib/server/paypal/executePaypalPayout"
 import { getNextFirstOfMonthUtc } from "@/lib/server/tremendous/executeTremendousPayout"
+import {
+  getPayoutPreview,
+  type PayoutPreview,
+} from "@/lib/server/payout/previewPayout"
 
 export type PaypalAccountStatus =
   | { connected: false }
@@ -76,7 +80,11 @@ export async function connectPaypalApiKey(
         webhookId = exactMatch.id
       } else if (webhookUrl.startsWith("https://")) {
         if (staleRefearnHook) {
-          await deletePaypalWebhook(accessToken, environment, staleRefearnHook.id)
+          await deletePaypalWebhook(
+            accessToken,
+            environment,
+            staleRefearnHook.id
+          )
         }
         const created = await createPaypalWebhook(
           accessToken,
@@ -196,7 +204,10 @@ export async function runPaypalPayoutNow(orgId: string) {
         toast: "No eligible affiliates ready for PayPal payout right now.",
       })
     }
-    if (result.status === "config_error" || result.status === "transient_error") {
+    if (
+      result.status === "config_error" ||
+      result.status === "transient_error"
+    ) {
       throw new AppError({
         status: 400,
         toast: result.error ?? "PayPal payout failed.",
@@ -224,7 +235,11 @@ export async function disconnectPaypalApiKey(orgId: string) {
           decrypt(existing.encryptedClientSecret),
           existing.environment
         )
-        await deletePaypalWebhook(token, existing.environment, existing.webhookId)
+        await deletePaypalWebhook(
+          token,
+          existing.environment,
+          existing.webhookId
+        )
       } catch {
         // Best-effort cleanup if credentials were revoked
       }
@@ -234,5 +249,15 @@ export async function disconnectPaypalApiKey(orgId: string) {
       .delete(organizationPaypalAccount)
       .where(eq(organizationPaypalAccount.orgId, orgId))
     return { ok: true, toast: "PayPal API credentials disconnected." }
+  })
+}
+
+export async function previewPaypalPayout(
+  orgId: string
+): Promise<ActionResult<PayoutPreview>> {
+  return handleAction("previewPaypalPayout", async () => {
+    await getOrgAuth(orgId)
+    const preview = await getPayoutPreview(orgId, "paypal")
+    return { ok: true, data: preview }
   })
 }
