@@ -16,7 +16,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useAppMutation } from "@/hooks/useAppMutation"
-import type { PayoutProvider } from "@/db/schema"
 import {
   getTremendousAccountStatus,
   updateTremendousAutomationConfig,
