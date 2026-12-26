@@ -49,9 +49,15 @@ type Props = {
   orgData: OrgData
   plan: string
   isTeam?: boolean
+  currencyLocked?: boolean
 }
 
-export default function Settings({ orgData, plan, isTeam = false }: Props) {
+export default function Settings({
+  orgData,
+  plan,
+  isTeam = false,
+  currencyLocked = false,
+}: Props) {
   useVerifyTeamSession(orgData.id, isTeam)
   const safeDefaults: OrgFormData = useMemo(
     () => ({
@@ -417,21 +423,39 @@ export default function Settings({ orgData, plan, isTeam = false }: Props) {
                 </div>
               </FormSection>
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                <SelectField
-                  control={form.control}
-                  name="currency"
-                  label="Currency"
-                  placeholder="Currency"
-                  options={[
-                    { value: "USD", label: "USD" },
-                    { value: "EUR", label: "EUR" },
-                    { value: "GBP", label: "GBP" },
-                    { value: "CAD", label: "CAD" },
-                    { value: "AUD", label: "AUD" },
-                  ]}
-                  icon={BadgeDollarSign}
-                  affiliate={false}
-                />
+                <div className="space-y-1.5">
+                  <SelectField
+                    control={form.control}
+                    name="currency"
+                    label="Currency"
+                    placeholder="Currency"
+                    options={[
+                      { value: "USD", label: "USD" },
+                      { value: "EUR", label: "EUR" },
+                      { value: "GBP", label: "GBP" },
+                      { value: "CAD", label: "CAD" },
+                      { value: "AUD", label: "AUD" },
+                    ]}
+                    icon={BadgeDollarSign}
+                    disabled={currencyLocked}
+                    affiliate={false}
+                  />
+                  {currencyLocked ? (
+                    <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                      <Lock className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                      <span>
+                        Currency is locked because an affiliate has already
+                        earned a commission or payout. This keeps historical
+                        totals and invoices consistent.
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      Choose your final currency carefully. Once an affiliate
+                      earns a commission or payout, it can no longer be changed.
+                    </p>
+                  )}
+                </div>
               </div>
             </CardContent>
           </Card>

@@ -250,21 +250,27 @@ const CreateCompany = ({ mode, embed }: CreateCompanyProps) => {
             />
           </div>
         </FormSection>
-        <SelectField
-          control={form.control}
-          name="currency"
-          label="Currency"
-          placeholder="Select currency"
-          options={[
-            { value: "USD", label: "USD" },
-            { value: "EUR", label: "EUR" },
-            { value: "GBP", label: "GBP" },
-            { value: "CAD", label: "CAD" },
-            { value: "AUD", label: "AUD" },
-          ]}
-          icon={BadgeDollarSign}
-          affiliate={false}
-        />
+        <div className="space-y-1.5">
+          <SelectField
+            control={form.control}
+            name="currency"
+            label="Currency"
+            placeholder="Select currency"
+            options={[
+              { value: "USD", label: "USD" },
+              { value: "EUR", label: "EUR" },
+              { value: "GBP", label: "GBP" },
+              { value: "CAD", label: "CAD" },
+              { value: "AUD", label: "AUD" },
+            ]}
+            icon={BadgeDollarSign}
+            affiliate={false}
+          />
+          <p className="text-xs text-muted-foreground">
+            Choose your final currency carefully. You can change it in Settings
+            only before an affiliate earns a commission or payout.
+          </p>
+        </div>
         {/* --- ADDED SECTION --- */}
         <FormSection title="Program Privacy" borderTop>
           <div className="flex flex-col gap-2">
