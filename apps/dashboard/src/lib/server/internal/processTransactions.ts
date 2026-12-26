@@ -327,7 +327,8 @@ export async function processTransactions(
         continue
       }
 
-      const activeBatchId = await ensureBatch(rowOrgId, row.Currency ?? "USD")
+      const rowCurrency = row.Currency || ref.currency || "USD"
+      const activeBatchId = await ensureBatch(rowOrgId, rowCurrency)
       const snapshot = rowCompleted
         ? await markRefInvoicesPaidWithSnapshot(tx, ref.refId)
         : []
@@ -339,7 +340,7 @@ export async function processTransactions(
         affiliateId: ref.affiliateId,
         provider: "paypal",
         amount: (Number(row.Amount) || 0).toFixed(2),
-        currency: (row.Currency || ref.currency || "USD") as Currency,
+        currency: rowCurrency as Currency,
         verificationStatus: rowFailed ? "failed" : "unverified",
         externalRewardId: txId,
         externalOrderId: opts?.orderId ?? null,

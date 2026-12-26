@@ -114,7 +114,7 @@ export const POST = handleRoute(
       Status: t.Status,
       Amount: t.Amount.amount,
       Transaction_ID: t.Transaction_ID,
-      Currency: t.Amount.currency ?? "USD",
+      Currency: t.Amount.currency || undefined,
     }))
 
     const batchOrderId =

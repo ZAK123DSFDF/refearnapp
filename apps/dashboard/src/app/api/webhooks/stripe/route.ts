@@ -4,6 +4,7 @@ import { db } from "@/db/drizzle"
 import { affiliateInvoice, promotionCodes } from "@/db/schema"
 import { eq } from "drizzle-orm"
 import { convertToUSD } from "@/util/CurrencyConvert"
+import { ExchangeRate } from "@/util/ExchangeRate"
 import { getCurrencyDecimals } from "@/util/CurrencyDecimal"
 import { safeFormatAmount } from "@/util/SafeParse"
 import { invoicePaidUpdate } from "@/util/InvoicePaidUpdate"
@@ -265,12 +266,14 @@ export const POST = handleRoute("Stripe Affiliate Webhook", async (req) => {
           )
         }
         if (commission > 0) {
+          const orgCurrency = organizationRecord.currency ?? "USD"
+          const rate = await ExchangeRate(orgCurrency)
           await notifyAffiliateSale({
             orgId: organizationRecord.id,
             affiliateId: winningAffiliateId,
-            saleAmount: amount.toString(),
-            commissionAmount: commission.toString(),
-            currency: "USD",
+            saleAmount: (parseFloat(amount) * rate).toFixed(2),
+            commissionAmount: (commission * rate).toFixed(2),
+            currency: orgCurrency,
           })
         }
         break
@@ -408,12 +411,14 @@ export const POST = handleRoute("Stripe Affiliate Webhook", async (req) => {
               calculatedCommission = parseFloat(commValue)
             }
             if (calculatedCommission > 0) {
+              const orgCurrency = organizationRecord.currency ?? "USD"
+              const rate = await ExchangeRate(orgCurrency)
               await notifyAffiliateSale({
                 orgId: resolvedOrgId,
                 affiliateId: finalAffiliateId,
-                saleAmount: convertedAmount.toString(),
-                commissionAmount: calculatedCommission.toFixed(2),
-                currency: "USD",
+                saleAmount: (parseFloat(convertedAmount) * rate).toFixed(2),
+                commissionAmount: (calculatedCommission * rate).toFixed(2),
+                currency: orgCurrency,
               })
             } else {
               console.log("ℹ️ Commission is 0.00, skipping email notification.")

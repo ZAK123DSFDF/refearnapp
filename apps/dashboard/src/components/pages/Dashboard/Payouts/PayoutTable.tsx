@@ -70,7 +70,6 @@ import { useAppQuery } from "@/hooks/useAppQuery"
 import { useAppTable } from "@/hooks/useAppTable"
 import { useCachedValidation } from "@/hooks/useCachedValidation"
 import { getNormalizedMonths } from "@/util/Months"
-import { ExchangeRate } from "@/util/ExchangeRate"
 import { api } from "@/lib/apiClient"
 import { cn } from "@/lib/utils"
 import { UnpaidMonth } from "@/lib/types/organization/unpaidMonth"
@@ -353,17 +352,14 @@ export default function PayoutTable({
     maxCacheSize: 10,
   })
 
-  async function generatePaypalCSV(tableData: any[]) {
+  function generatePaypalCSV(tableData: any[]) {
     const header = "PayPal Email,Amount,Currency,Note\n"
-    const rows = await Promise.all(
-      tableData
-        .filter((r) => r.unpaid > 0 && r.paypalEmail)
-        .map(async (r) => {
-          const rate = await ExchangeRate(r.currency)
-          const amountUSD = r.unpaid / rate
-          return `${r.paypalEmail},${amountUSD.toFixed(2)},USD,${r.refId ?? ""}`
-        })
-    )
+    const rows = tableData
+      .filter((r) => r.unpaid > 0 && r.paypalEmail)
+      .map((r) => {
+        const currency = (r.currency ?? "USD") as Currency
+        return `${r.paypalEmail},${Number(r.unpaid).toFixed(2)},${currency},${r.refId ?? ""}`
+      })
     return header + rows.join("\n")
   }
 
@@ -451,7 +447,7 @@ export default function PayoutTable({
           const csv =
             provider === "tremendous"
               ? generateTremendousCSV(enrichedRows)
-              : await generatePaypalCSV(enrichedRows)
+              : generatePaypalCSV(enrichedRows)
           downloadCSV(csv, provider)
         },
       }
