@@ -13,6 +13,21 @@ GLOBAL_MODE=""
 AUTO_CONFIRM=false
 POS_ARGS=()
 IGNORE_SPECS=()
+INCLUDE_MODIFIED=false
+IGNORE_MODIFIED=false
+MODIFIED_ONLY=false
+MODIFIED_TARGET=""
+GIT_MODIFIED_FILES=()
+COMMIT_SPECS=()
+IGNORE_COMMIT_SPECS=()
+GIT_COMMIT_FILES=()
+GIT_COMMIT_LABELS=()
+# Windows filesystems are case-insensitive; deduplicate case-insensitively there
+ICASE=0
+case "$(uname -s 2>/dev/null || true)" in
+MINGW* | MSYS* | CYGWIN*) ICASE=1 ;;
+esac
+[ "${OS:-}" = "Windows_NT" ] && ICASE=1
 RAW_ARGS="$*"
 
 IGNORED_TMP=""
@@ -69,6 +84,264 @@ add_ignore_specs() {
         _ign=$(trim "$_ign")
         [ -n "$_ign" ] && IGNORE_SPECS+=("$_ign")
     done
+}
+
+# Collect git modified, staged, renamed/copied (new path), and untracked non-ignored files.
+# Populates GIT_MODIFIED_FILES (sorted, deduplicated, existing files only).
+collect_git_modified() {
+    GIT_MODIFIED_FILES=()
+    if ! command -v git >/dev/null 2>&1 || ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        echo "❌ Error: Not inside a git repository (required for --modified / --ignore-modified / --modified-only)." >&2
+        exit 1
+    fi
+
+    local entry status path _orig
+    local raw_list=()
+    while IFS= read -r -d '' entry; do
+        [ -z "$entry" ] && continue
+        status="${entry:0:2}"
+        path="${entry:3}"
+        # In porcelain=v1 -z, R and C emit "XY <new>\0<old>\0" — consume and discard <old>
+        if [[ "$status" == *R* || "$status" == *C* ]]; then
+            IFS= read -r -d '' _orig || true
+        fi
+        path="${path//\\//}"
+        [ -f "$path" ] && raw_list+=("$path")
+    done < <(git status --porcelain=v1 -z -uall)
+
+    if [ ${#raw_list[@]} -gt 0 ]; then
+        local sorted_line
+        while IFS= read -r sorted_line; do
+            [ -n "$sorted_line" ] && GIT_MODIFIED_FILES+=("$sorted_line")
+        done < <(printf "%s\n" "${raw_list[@]}" | awk -v icase="$ICASE" '
+            {
+                key = icase ? tolower($0) : $0
+                if (!(key in seen)) {
+                    seen[key] = 1
+                    print $0
+                }
+            }' | LC_ALL=C sort)
+    fi
+}
+
+# Append comma-separated commit hashes to COMMIT_SPECS or IGNORE_COMMIT_SPECS
+add_commit_specs() {
+    local target_var="$1"
+    local raw="$2"
+    local _arr=() _h
+    IFS=',' read -ra _arr <<<"$raw"
+    for _h in "${_arr[@]}"; do
+        _h=$(trim "$_h")
+        [ -z "$_h" ] && continue
+        if [ "$target_var" = "ignore" ]; then
+            IGNORE_COMMIT_SPECS+=("$_h")
+        else
+            COMMIT_SPECS+=("$_h")
+        fi
+    done
+}
+
+# Collect existing files changed in the given commit hash(es), restricted to current branch (HEAD).
+# Populates GIT_COMMIT_FILES (sorted, deduplicated) and GIT_COMMIT_LABELS (unique short SHAs).
+collect_git_commit_files() {
+    local hashes=("$@")
+    GIT_COMMIT_FILES=()
+    GIT_COMMIT_LABELS=()
+
+    if ! command -v git >/dev/null 2>&1 || ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        echo "❌ Error: Not inside a git repository (required for --commit / --ignore-commit)." >&2
+        exit 1
+    fi
+
+    local branch_name
+    branch_name=$(git branch --show-current 2>/dev/null || true)
+    [ -z "$branch_name" ] && branch_name="HEAD (detached)"
+
+    local raw full_hash short_hash seen_shas=() already_seen s
+    local raw_files=()
+    local missing_seen=() missing_count=0 path key
+
+    for raw in "${hashes[@]}"; do
+        if ! full_hash=$(git rev-parse --verify "${raw}^{commit}" 2>/dev/null); then
+            echo "❌ Error: Invalid git commit hash '$raw'." >&2
+            exit 1
+        fi
+
+        # Enforce current-branch history only
+        if ! git merge-base --is-ancestor "$full_hash" HEAD 2>/dev/null; then
+            echo "❌ Error: Commit '$raw' is not on the current branch '$branch_name' (HEAD)." >&2
+            exit 1
+        fi
+
+        # Deduplicate resolved SHAs (handles short + full hash pointing to same commit)
+        already_seen=false
+        for s in "${seen_shas[@]}"; do
+            [ "$s" = "$full_hash" ] && already_seen=true && break
+        done
+        [ "$already_seen" = true ] && continue
+        seen_shas+=("$full_hash")
+
+        short_hash=$(git rev-parse --short "$full_hash")
+        GIT_COMMIT_LABELS+=("$short_hash")
+
+        # --root: handle initial commit; -m --first-parent: handle merge commits; --diff-filter=d: skip deletes
+        while IFS= read -r -d '' path; do
+            [ -z "$path" ] && continue
+            path="${path//\\//}"
+            if [ -f "$path" ]; then
+                raw_files+=("$path")
+            else
+                key="$path"
+                [ "$ICASE" = "1" ] && key=$(printf "%s" "$path" | tr '[:upper:]' '[:lower:]')
+                local m_seen=false ms
+                for ms in "${missing_seen[@]}"; do
+                    [ "$ms" = "$key" ] && m_seen=true && break
+                done
+                if [ "$m_seen" = false ]; then
+                    missing_seen+=("$key")
+                    missing_count=$((missing_count + 1))
+                fi
+            fi
+        done < <(git diff-tree --no-commit-id --name-only -r -z --root -m --first-parent --diff-filter=d "$full_hash")
+    done
+
+    if [ "$missing_count" -gt 0 ]; then
+        echo "ℹ️  Skipped ${missing_count} file(s) from commit(s) that no longer exist in the working tree." >&2
+    fi
+
+    if [ ${#raw_files[@]} -gt 0 ]; then
+        local sorted_line
+        while IFS= read -r sorted_line; do
+            [ -n "$sorted_line" ] && GIT_COMMIT_FILES+=("$sorted_line")
+        done < <(printf "%s\n" "${raw_files[@]}" | awk -v icase="$ICASE" '
+            {
+                key = icase ? tolower($0) : $0
+                if (!(key in seen)) {
+                    seen[key] = 1
+                    print $0
+                }
+            }' | LC_ALL=C sort)
+    fi
+}
+
+# Resolve destination file path + optional insert line for --modified-only.
+# Sets: TARGET_SPEC_FILE, TARGET_START_LINE
+resolve_output_spec_target() {
+    local raw="$1"
+    TARGET_START_LINE=""
+
+    if [[ "$raw" =~ ^(.+):([0-9]+)$ ]]; then
+        raw="${BASH_REMATCH[1]}"
+        TARGET_START_LINE="${BASH_REMATCH[2]}"
+        if [ "$TARGET_START_LINE" -lt 1 ]; then
+            echo "❌ Error: Invalid start line '$TARGET_START_LINE' (must be >= 1)." >&2
+            exit 1
+        fi
+    fi
+
+    if [ -f "$raw" ]; then
+        TARGET_SPEC_FILE="$raw"
+    elif [ -f "${raw}.repomix.sh" ]; then
+        TARGET_SPEC_FILE="${raw}.repomix.sh"
+    elif [ -f "$SPEC_DIR/$raw" ]; then
+        TARGET_SPEC_FILE="$SPEC_DIR/$raw"
+    elif [ -f "$SPEC_DIR/${raw}.repomix.sh" ]; then
+        TARGET_SPEC_FILE="$SPEC_DIR/${raw}.repomix.sh"
+    elif [[ "$raw" == */* || "$raw" == *\\* ]]; then
+        TARGET_SPEC_FILE="${raw//\\//}"
+        if [[ "$TARGET_SPEC_FILE" != *.repomix.sh && "$TARGET_SPEC_FILE" != *.sh ]]; then
+            TARGET_SPEC_FILE="${TARGET_SPEC_FILE}.repomix.sh"
+        fi
+    elif [[ "$raw" == *.repomix.sh || "$raw" == *.sh ]]; then
+        TARGET_SPEC_FILE="$SPEC_DIR/$raw"
+    else
+        TARGET_SPEC_FILE="$SPEC_DIR/${raw}.repomix.sh"
+    fi
+}
+
+# Write/insert/append path lines into a .repomix.sh file and print the exact line range.
+write_paths_to_spec_file() {
+    local target="$1"
+    local start_line="$2"
+    shift 2
+    local new_lines=("$@")
+    local new_count=${#new_lines[@]}
+
+    mkdir -p "$(dirname "$target")"
+
+    local new_tmp out_tmp note_tmp range_info
+    new_tmp=$(mktemp)
+    out_tmp=$(mktemp)
+    note_tmp=$(mktemp)
+    printf "%s\n" "${new_lines[@]}" >"$new_tmp"
+
+    if [ ! -f "$target" ] || [ ! -s "$target" ]; then
+        if [ -n "$start_line" ] && [ "$start_line" -gt 1 ]; then
+            echo "ℹ️  '$target' is new/empty; writing from line 1 instead of line $start_line." >&2
+        fi
+        cat "$new_tmp" >"$target"
+        range_info="1-${new_count}"
+        [ "$new_count" -eq 1 ] && range_info="1"
+    else
+        range_info=$(awk -v start_line="${start_line:-0}" -v out_file="$out_tmp" '
+            FNR == NR {
+                line = $0
+                sub(/\r$/, "", line)
+                existing[++en] = line
+                next
+            }
+            {
+                line = $0
+                sub(/\r$/, "", line)
+                added[++an] = line
+            }
+            END {
+                if (an == 0) exit 0
+
+                if (start_line > 0 && start_line <= en + 1) {
+                    # Insert at start_line (shifting existing lines at/after start_line down)
+                    for (i = 1; i < start_line; i++) print existing[i] > out_file
+                    first = start_line
+                    for (i = 1; i <= an; i++) print added[i] > out_file
+                    last = start_line + an - 1
+                    for (i = start_line; i <= en; i++) print existing[i] > out_file
+                } else {
+                    # Append after 1 blank line (unless the last line is already blank)
+                    if (start_line > en + 1) {
+                        print en > "/dev/stderr"
+                    }
+                    for (i = 1; i <= en; i++) print existing[i] > out_file
+                    offset = en
+                    if (en > 0 && existing[en] != "") {
+                        print "" > out_file
+                        offset++
+                    }
+                    first = offset + 1
+                    for (i = 1; i <= an; i++) print added[i] > out_file
+                    last = offset + an
+                }
+                close(out_file)
+                if (first == last) {
+                    printf "%d\n", first
+                } else {
+                    printf "%d-%d\n", first, last
+                }
+            }
+        ' "$target" "$new_tmp" 2>"$note_tmp")
+
+        if [ -s "$note_tmp" ]; then
+            echo "ℹ️  '$target' only has $(cat "$note_tmp") line(s); appending after 1 blank line instead of line $start_line." >&2
+        fi
+        cat "$out_tmp" >"$target"
+    fi
+
+    rm -f "$new_tmp" "$out_tmp" "$note_tmp"
+
+    local short_ref="${target#${SPEC_DIR}/}"
+    short_ref="${short_ref%.repomix.sh}"
+    echo "✅ Wrote ${new_count} path(s) to ${target}:${range_info}"
+    echo "💡 Pack them:   pnpm run pack:custom ${short_ref}:${range_info}"
+    echo "💡 Ignore them: pnpm run pack:custom <spec> --ignore ${short_ref}:${range_info}"
 }
 
 copy_to_clipboard() {
@@ -161,6 +434,52 @@ while [ $# -gt 0 ]; do
         add_ignore_specs "$_ign_raw"
         shift
         ;;
+    --modified | --git-modified)
+        INCLUDE_MODIFIED=true
+        shift
+        ;;
+    --ignore-modified)
+        IGNORE_MODIFIED=true
+        shift
+        ;;
+    --commit | --commits)
+        if [ -z "${2:-}" ]; then
+            echo "❌ Error: $1 requires at least one commit hash (e.g. a1b2c3d or a1b2c3d,e4f5g6h)." >&2
+            exit 1
+        fi
+        add_commit_specs "include" "$2"
+        shift 2
+        ;;
+    --commit=* | --commits=*)
+        _c_raw="${1#*=}"
+        if [ -z "$_c_raw" ]; then
+            echo "❌ Error: --commit requires a non-empty commit hash." >&2
+            exit 1
+        fi
+        add_commit_specs "include" "$_c_raw"
+        shift
+        ;;
+    --ignore-commit | --ignore-commits)
+        if [ -z "${2:-}" ]; then
+            echo "❌ Error: $1 requires at least one commit hash." >&2
+            exit 1
+        fi
+        add_commit_specs "ignore" "$2"
+        shift 2
+        ;;
+    --ignore-commit=* | --ignore-commits=*)
+        _ic_raw="${1#*=}"
+        if [ -z "$_ic_raw" ]; then
+            echo "❌ Error: --ignore-commit requires a non-empty commit hash." >&2
+            exit 1
+        fi
+        add_commit_specs "ignore" "$_ic_raw"
+        shift
+        ;;
+    --modified-only)
+        MODIFIED_ONLY=true
+        shift
+        ;;
     -y | --yes)
         AUTO_CONFIRM=true
         shift
@@ -175,18 +494,45 @@ done
 SPECS=()
 COUNT=${#POS_ARGS[@]}
 
-if [ $COUNT -eq 0 ]; then
-    SPECS=("$DEFAULT_FILE")
+HAS_GIT_SOURCE=false
+if [ "$INCLUDE_MODIFIED" = true ] || [ ${#COMMIT_SPECS[@]} -gt 0 ]; then
+    HAS_GIT_SOURCE=true
+fi
+
+if [ "$MODIFIED_ONLY" = true ]; then
+    if [ -n "$BUNDLE_NAME" ]; then
+        MODIFIED_TARGET="$BUNDLE_NAME"
+    elif [ $COUNT -eq 1 ]; then
+        MODIFIED_TARGET="${POS_ARGS[0]}"
+    elif [ $COUNT -eq 0 ]; then
+        if [ ${#COMMIT_SPECS[@]} -gt 0 ] && [ "$INCLUDE_MODIFIED" = false ]; then
+            MODIFIED_TARGET="commits"
+        else
+            MODIFIED_TARGET="modified"
+        fi
+    else
+        echo "❌ Error: --modified-only accepts at most one target (e.g. -o modified or -o auth:10)." >&2
+        exit 1
+    fi
+elif [ $COUNT -eq 0 ]; then
+    if [ "$HAS_GIT_SOURCE" = true ]; then
+        SPECS=()
+    else
+        SPECS=("$DEFAULT_FILE")
+    fi
 elif [ $COUNT -eq 1 ] &&
     [ -z "$BUNDLE_NAME" ] &&
     [[ ! "${POS_ARGS[0]}" =~ :[0-9]+(-[0-9]+)?$ ]] &&
     [[ "${POS_ARGS[0]}" != *.repomix.sh && "${POS_ARGS[0]}" != *.sh ]] &&
     ! resolve_spec_file "${POS_ARGS[0]}" >/dev/null; then
-    # Single non-file arg: bundle name for default file
-    SPECS=("$DEFAULT_FILE")
+    # Single non-file arg: bundle name for default file (or for --modified)
+    if [ "$HAS_GIT_SOURCE" = true ]; then
+        SPECS=()
+    else
+        SPECS=("$DEFAULT_FILE")
+    fi
     BUNDLE_NAME="${POS_ARGS[0]}"
 else
-    # One or more file specs: file, file:start-end, or file:line (with or without .repomix.sh)
     SPECS=("${POS_ARGS[@]}")
 fi
 
@@ -415,13 +761,6 @@ expand_stream_entries() {
     done <<<"$stream"
 }
 
-# Windows filesystems are case-insensitive; deduplicate case-insensitively there
-ICASE=0
-case "$(uname -s 2>/dev/null || true)" in
-MINGW* | MSYS* | CYGWIN*) ICASE=1 ;;
-esac
-[ "${OS:-}" = "Windows_NT" ] && ICASE=1
-
 normalize_paths() {
     local emit_depth="$1"
     awk -F'\t' -v icase="$ICASE" -v emit_depth="$emit_depth" '
@@ -513,47 +852,191 @@ tag_ignored_rows() {
     }' "$ignore_file" -
 }
 
-# 1. Load and expand --ignore specs first (including their own --imports)
+# 1. Load and expand --ignore specs and/or --ignore-modified
 IGNORE_SOURCES_DESC=""
-if [ ${#IGNORE_SPECS[@]} -gt 0 ]; then
+IGNORE_DESC_PARTS=()
+if [ ${#IGNORE_SPECS[@]} -gt 0 ] || [ "$IGNORE_MODIFIED" = true ] || [ ${#IGNORE_COMMIT_SPECS[@]} -gt 0 ]; then
     IGNORED_TMP=$(mktemp)
+fi
+
+if [ ${#IGNORE_SPECS[@]} -gt 0 ]; then
     load_specs "${IGNORE_SPECS[@]}"
-    IGNORE_SOURCES_DESC=$(printf ", %s" "${PARSED_SOURCES[@]}")
-    IGNORE_SOURCES_DESC="${IGNORE_SOURCES_DESC:2}"
+    _spec_ign_desc=$(printf ", %s" "${PARSED_SOURCES[@]}")
+    _spec_ign_desc="${_spec_ign_desc:2}"
+    IGNORE_DESC_PARTS+=("$_spec_ign_desc")
 
     expand_stream_entries "$PARSED_STREAM" "full" "0"
     IGNORE_ENTRIES=("${PARSED_ENTRIES[@]}")
     IGNORE_HAS_IMPORTS="$PARSED_HAS_IMPORTS"
 
     if [ ${#IGNORE_ENTRIES[@]} -eq 0 ]; then
-        echo "⚠️  Warning: --ignore matched no files ($IGNORE_SOURCES_DESC)." >&2
+        echo "⚠️  Warning: --ignore matched no files ($_spec_ign_desc)." >&2
     elif [ "$IGNORE_HAS_IMPORTS" = true ]; then
         printf "%s\n" "${IGNORE_ENTRIES[@]}" |
             normalize_paths 1 |
             node "$SCRIPT_DIR/resolve-imports.mjs" --tagged "--import-mode=full" |
-            awk -F'\t' '{ print $3 }' >"$IGNORED_TMP"
+            awk -F'\t' '{ print $3 }' >>"$IGNORED_TMP"
     else
         printf "%s\n" "${IGNORE_ENTRIES[@]}" |
             normalize_paths 0 |
-            awk -F'\t' '{ print $2 }' >"$IGNORED_TMP"
+            awk -F'\t' '{ print $2 }' >>"$IGNORED_TMP"
     fi
+fi
+
+if [ "$IGNORE_MODIFIED" = true ]; then
+    collect_git_modified
+    IGNORE_DESC_PARTS+=("git modified")
+    if [ ${#GIT_MODIFIED_FILES[@]} -eq 0 ]; then
+        echo "⚠️  Warning: --ignore-modified found 0 modified/new git files." >&2
+    else
+        printf "%s\n" "${GIT_MODIFIED_FILES[@]}" >>"$IGNORED_TMP"
+    fi
+fi
+
+if [ ${#IGNORE_COMMIT_SPECS[@]} -gt 0 ]; then
+    collect_git_commit_files "${IGNORE_COMMIT_SPECS[@]}"
+    _ign_clabels=$(printf ", %s" "${GIT_COMMIT_LABELS[@]}")
+    _ign_clabels="${_ign_clabels:2}"
+    IGNORE_DESC_PARTS+=("git commits (${_ign_clabels})")
+    if [ ${#GIT_COMMIT_FILES[@]} -eq 0 ]; then
+        echo "⚠️  Warning: --ignore-commit matched 0 existing files (${_ign_clabels})." >&2
+    else
+        printf "%s\n" "${GIT_COMMIT_FILES[@]}" >>"$IGNORED_TMP"
+    fi
+fi
+
+if [ ${#IGNORE_DESC_PARTS[@]} -gt 0 ]; then
+    IGNORE_SOURCES_DESC=$(printf ", %s" "${IGNORE_DESC_PARTS[@]}")
+    IGNORE_SOURCES_DESC="${IGNORE_SOURCES_DESC:2}"
     if [ -s "$IGNORED_TMP" ]; then
-        _ign_count=$(wc -l <"$IGNORED_TMP" | tr -d '[:space:]')
+        _ign_count=$(awk -v icase="$ICASE" '{ k = icase ? tolower($0) : $0; if (!(k in s)) { s[k]=1; c++ } } END { print c+0 }' "$IGNORED_TMP")
         echo "🔍 Ignore set loaded: ${_ign_count} file(s) from $IGNORE_SOURCES_DESC" >&2
     else
         echo "⚠️  Warning: --ignore resolved to 0 files ($IGNORE_SOURCES_DESC)." >&2
     fi
 fi
 
-# 2. Load and expand main specs
-load_specs "${SPECS[@]}"
-STREAM="$PARSED_STREAM"
-RESOLVED_SOURCES=("${PARSED_SOURCES[@]}")
-UNIQUE_BASES=("${PARSED_BASES[@]}")
+# 1.5. Export-only mode: write git modified and/or commit paths into a .repomix.sh file and exit
+if [ "$MODIFIED_ONLY" = true ]; then
+    EXPORT_RAW_FILES=()
 
-# Default bundle name to the first input spec's name if -o/--out wasn't provided
+    # Include working-tree modified/new files when --modified is passed, OR when no --commit was given
+    if [ "$INCLUDE_MODIFIED" = true ] || [ ${#COMMIT_SPECS[@]} -eq 0 ]; then
+        collect_git_modified
+        EXPORT_RAW_FILES+=("${GIT_MODIFIED_FILES[@]}")
+    fi
+
+    if [ ${#COMMIT_SPECS[@]} -gt 0 ]; then
+        collect_git_commit_files "${COMMIT_SPECS[@]}"
+        EXPORT_RAW_FILES+=("${GIT_COMMIT_FILES[@]}")
+    fi
+
+    if [ ${#EXPORT_RAW_FILES[@]} -eq 0 ]; then
+        echo "ℹ️  No matching modified or commit files found."
+        exit 0
+    fi
+
+    # Deduplicate and sort combined list
+    EXPORT_DEDUP_FILES=()
+    while IFS= read -r _ef; do
+        [ -n "$_ef" ] && EXPORT_DEDUP_FILES+=("$_ef")
+    done < <(printf "%s\n" "${EXPORT_RAW_FILES[@]}" | awk -v icase="$ICASE" '
+        {
+            key = icase ? tolower($0) : $0
+            if (!(key in seen)) {
+                seen[key] = 1
+                print $0
+            }
+        }' | LC_ALL=C sort)
+
+    MOD_OUT_LINES=()
+    MOD_SKIPPED=0
+    _mode_suffix=""
+    if [ "$GLOBAL_MODE" = "outline" ] || [ "$GLOBAL_MODE" = "tree" ]; then
+        _mode_suffix=" --$GLOBAL_MODE"
+    fi
+
+    while IFS=$'\t' read -r status mpath; do
+        [ -z "$mpath" ] && continue
+        if [ "$status" = "SKIP" ]; then
+            MOD_SKIPPED=$((MOD_SKIPPED + 1))
+            continue
+        fi
+        MOD_OUT_LINES+=("${mpath}${_mode_suffix}")
+    done < <(printf "%s\n" "${EXPORT_DEDUP_FILES[@]}" | tag_ignored_rows "$IGNORED_TMP" 1)
+
+    if [ ${#MOD_OUT_LINES[@]} -eq 0 ]; then
+        echo "ℹ️  All matched files (${MOD_SKIPPED}) were excluded by --ignore ($IGNORE_SOURCES_DESC). Nothing written."
+        exit 0
+    fi
+    if [ "$MOD_SKIPPED" -gt 0 ]; then
+        echo "ℹ️  Ignored ${MOD_SKIPPED} duplicate file(s) from $IGNORE_SOURCES_DESC."
+    fi
+
+    resolve_output_spec_target "$MODIFIED_TARGET"
+    write_paths_to_spec_file "$TARGET_SPEC_FILE" "$TARGET_START_LINE" "${MOD_OUT_LINES[@]}"
+    exit 0
+fi
+
+# 2. Load and expand main specs (+ optional --modified)
+STREAM=""
+RESOLVED_SOURCES=()
+UNIQUE_BASES=()
+
+if [ ${#SPECS[@]} -gt 0 ]; then
+    load_specs "${SPECS[@]}"
+    STREAM="$PARSED_STREAM"
+    RESOLVED_SOURCES=("${PARSED_SOURCES[@]}")
+    UNIQUE_BASES=("${PARSED_BASES[@]}")
+fi
+
+MODIFIED_ENTRIES=()
+MOD_HAS_IMPORTS=false
+if [ "$INCLUDE_MODIFIED" = true ]; then
+    collect_git_modified
+    RESOLVED_SOURCES+=("git modified")
+    _mod_mode="${GLOBAL_MODE:-full}"
+    _mod_imports="${GLOBAL_IMPORTS:-0}"
+    for _mf in "${GIT_MODIFIED_FILES[@]}"; do
+        MODIFIED_ENTRIES+=("${_mod_imports}"$'\t'"${_mod_mode}"$'\t'"${_mf}")
+    done
+    if [ "$_mod_imports" != "0" ] && [ ${#MODIFIED_ENTRIES[@]} -gt 0 ]; then
+        MOD_HAS_IMPORTS=true
+    fi
+    if [ ${#GIT_MODIFIED_FILES[@]} -eq 0 ]; then
+        echo "ℹ️  --modified found 0 modified/new git files." >&2
+    fi
+fi
+
+COMMIT_ENTRIES=()
+COMMIT_HAS_IMPORTS=false
+if [ ${#COMMIT_SPECS[@]} -gt 0 ]; then
+    collect_git_commit_files "${COMMIT_SPECS[@]}"
+    _clabels=$(printf ", %s" "${GIT_COMMIT_LABELS[@]}")
+    _clabels="${_clabels:2}"
+    RESOLVED_SOURCES+=("git commits (${_clabels})")
+    _c_mode="${GLOBAL_MODE:-full}"
+    _c_imports="${GLOBAL_IMPORTS:-0}"
+    for _cf in "${GIT_COMMIT_FILES[@]}"; do
+        COMMIT_ENTRIES+=("${_c_imports}"$'\t'"${_c_mode}"$'\t'"${_cf}")
+    done
+    if [ "$_c_imports" != "0" ] && [ ${#COMMIT_ENTRIES[@]} -gt 0 ]; then
+        COMMIT_HAS_IMPORTS=true
+    fi
+    if [ ${#GIT_COMMIT_FILES[@]} -eq 0 ]; then
+        echo "ℹ️  --commit (${_clabels}) found 0 existing files." >&2
+    fi
+fi
+
+# Default bundle name if -o wasn't provided
 if [ -z "$BUNDLE_NAME" ]; then
-    BUNDLE_NAME="${UNIQUE_BASES[0]}"
+    if [ ${#UNIQUE_BASES[@]} -gt 0 ]; then
+        BUNDLE_NAME="${UNIQUE_BASES[0]}"
+    elif [ "$INCLUDE_MODIFIED" = true ]; then
+        BUNDLE_NAME="modified"
+    else
+        BUNDLE_NAME="commits"
+    fi
 fi
 
 RESOLVED_SPECS_DESC=$(printf ", %s" "${RESOLVED_SOURCES[@]}")
@@ -561,9 +1044,23 @@ RESOLVED_SPECS_DESC="${RESOLVED_SPECS_DESC:2}"
 
 OUTPUT_FILE="bundles/${BUNDLE_NAME}.xml"
 
-expand_stream_entries "$STREAM" "${GLOBAL_MODE:-full}" "${GLOBAL_IMPORTS:-0}"
-EXPANDED_ENTRIES=("${PARSED_ENTRIES[@]}")
-HAS_IMPORTS="$PARSED_HAS_IMPORTS"
+EXPANDED_ENTRIES=()
+HAS_IMPORTS="$MOD_HAS_IMPORTS"
+if [ -n "$STREAM" ]; then
+    expand_stream_entries "$STREAM" "${GLOBAL_MODE:-full}" "${GLOBAL_IMPORTS:-0}"
+    EXPANDED_ENTRIES=("${PARSED_ENTRIES[@]}")
+    [ "$PARSED_HAS_IMPORTS" = true ] && HAS_IMPORTS=true
+fi
+
+# Put git sources first so explicit lines in spec files win on mode/depth (last-match-wins)
+if [ ${#MODIFIED_ENTRIES[@]} -gt 0 ]; then
+    EXPANDED_ENTRIES=("${MODIFIED_ENTRIES[@]}" "${EXPANDED_ENTRIES[@]}")
+fi
+
+[ "$COMMIT_HAS_IMPORTS" = true ] && HAS_IMPORTS=true
+if [ ${#COMMIT_ENTRIES[@]} -gt 0 ]; then
+    EXPANDED_ENTRIES=("${COMMIT_ENTRIES[@]}" "${EXPANDED_ENTRIES[@]}")
+fi
 
 # Ensure we actually have files to pack
 if [ ${#EXPANDED_ENTRIES[@]} -eq 0 ]; then

@@ -1,6 +1,7 @@
 # Dependencies
 node_modules
 .pnpm-debug.log
+opencode.json
 
 # Next.js (Dashboard)
 apps/dashboard/.next/
