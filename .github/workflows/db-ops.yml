@@ -17,6 +17,18 @@ on:
         options:
           - dev
           - prod
+      operation:
+        description: "Database Operation"
+        required: true
+        default: "sync"
+        type: choice
+        options:
+          - sync
+          - migrate
+          - reset-and-seed
+
+permissions:
+  contents: write
 
 jobs:
   database-tasks:
@@ -26,21 +38,40 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
           bun-download-url: "https://github.com"
 
       - name: Install Dependencies
-        run: bun install
+        run: pnpm install --frozen-lockfile
 
-      - name: Auto Migrate Schema
+      - name: Sync Schema (Generate & Migrate)
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.operation == 'sync'
+        env:
+          DATABASE_URL: ${{ (github.event.inputs.target == 'prod') && secrets.PROD_DATABASE_URL || secrets.DEV_DATABASE_URL }}
+        run: cd apps/dashboard && pnpm run db:sync
+
+      - name: Commit Generated Migrations
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.operation == 'sync'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@github.com"
+          git add apps/dashboard/migrations
+          git diff --staged --quiet || git commit -m "chore(db): generate drizzle migrations [skip ci]"
+          git push
+
+      - name: Auto or Manual Migrate Schema
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.operation == 'migrate')
         env:
           DATABASE_URL: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event.inputs.target == 'prod') && secrets.PROD_DATABASE_URL || secrets.DEV_DATABASE_URL }}
-        run: cd apps/dashboard && bun run db:migrate
+        run: cd apps/dashboard && pnpm run db:migrate
 
       - name: Manual Reset and Seed
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.operation == 'reset-and-seed'
         env:
           DATABASE_URL: ${{ (github.event.inputs.target == 'prod') && secrets.PROD_DATABASE_URL || secrets.DEV_DATABASE_URL }}
           UPSTASH_REDIS_REST_URL: ${{ (github.event.inputs.target == 'prod') && secrets.PROD_REDIS_URL || secrets.DEV_REDIS_URL }}
