@@ -141,6 +141,14 @@ export const fakeRedis = {
   pipeline() {
     const ops: Array<() => Promise<unknown>> = []
     const api = {
+      set: (
+        key: string,
+        value: unknown,
+        opts?: { nx?: boolean; ex?: number }
+      ) => {
+        ops.push(() => fakeRedis.set(key, value, opts))
+        return api
+      },
       del: (...keys: string[]) => {
         ops.push(() => fakeRedis.del(...keys))
         return api

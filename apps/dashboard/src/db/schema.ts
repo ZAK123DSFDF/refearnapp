@@ -62,7 +62,7 @@ export const BILLING_PROVIDERS = ["paddle", "polar"] as const
 export type BillingProvider = (typeof BILLING_PROVIDERS)[number]
 
 // --- 3. AFFILIATE SPECIFIC ---
-export const REFERRAL_PARAMS = ["ref", "via", "aff"] as const
+export const REFERRAL_PARAMS = ["ref", "via", "aff", "fpr"] as const
 export type ReferralParam = (typeof REFERRAL_PARAMS)[number]
 
 export const DURATION_UNITS = ["day", "week", "month", "year"] as const
