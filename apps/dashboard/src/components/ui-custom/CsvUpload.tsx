@@ -13,13 +13,21 @@ import { addFileAtom, removeFileAtom, uploadsAtom } from "@/store/UploadAtom"
 import { useAtomValue, useSetAtom } from "jotai"
 interface CsvUploadPopoverProps {
   orgId?: string
+  isTeam?: boolean
 }
-export default function CsvUploadPopover({ orgId }: CsvUploadPopoverProps) {
+export default function CsvUploadPopover({
+  orgId,
+  isTeam = false,
+}: CsvUploadPopoverProps) {
   const queryClient = useQueryClient()
   const uploads = useAtomValue(uploadsAtom)
   const removeFile = useSetAtom(removeFileAtom)
   const addFile = useSetAtom(addFileAtom)
   const { showCustomToast } = useCustomToast()
+
+  const uploadEndpoint = orgId
+    ? `/api/upload/csv?orgId=${encodeURIComponent(orgId)}${isTeam ? "&team=true" : ""}`
+    : "/api/upload/csv"
   const handleUploadSuccess = (
     file: File,
     fileId: string,
@@ -43,6 +51,10 @@ export default function CsvUploadPopover({ orgId }: CsvUploadPopoverProps) {
     queryClient
       .invalidateQueries({ queryKey: ["unpaid-payouts", orgId] })
       .then(() => console.log("Unpaid payouts invalidated"))
+
+    queryClient
+      .invalidateQueries({ queryKey: ["payout-history", orgId] })
+      .then(() => console.log("Payout history invalidated"))
   }
 
   const handleUploadError = (file: File) => {
@@ -94,7 +106,7 @@ export default function CsvUploadPopover({ orgId }: CsvUploadPopoverProps) {
             uploadId="csvUpload"
             type="csv"
             affiliate={false}
-            endpoint="/api/upload/csv"
+            endpoint={uploadEndpoint}
             path="csvUpload"
             maxFiles={100}
             onUploadSuccess={handleUploadSuccess}

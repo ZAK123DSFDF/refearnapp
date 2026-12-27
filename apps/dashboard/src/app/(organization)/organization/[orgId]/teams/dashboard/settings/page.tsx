@@ -9,6 +9,7 @@ import { buildMetadata } from "@/util/BuildMetadata"
 import { getTeamOrgSettings } from "@/lib/server/team/getTeamOrgSettings"
 import { getOrgPlan } from "@/lib/server/organization/getUserPlan"
 import { getLicense } from "@/lib/server/organization/getLicense"
+import { isOrgCurrencyLocked } from "@/lib/server/organization/isOrgCurrencyLocked"
 export async function generateMetadata({
   params,
 }: OrgIdProps): Promise<Metadata> {
@@ -24,11 +25,13 @@ export async function generateMetadata({
 const SettingsPage = async ({ params }: OrgIdProps) => {
   const orgId = await getValidatedOrgFromParams({ params })
   await requireTeamWithOrg(orgId)
-  const [orgResponse, planInfo, licenseResult] = await Promise.all([
-    getTeamOrgSettings(orgId),
-    getOrgPlan(orgId),
-    getLicense(),
-  ])
+  const [orgResponse, planInfo, licenseResult, currencyLocked] =
+    await Promise.all([
+      getTeamOrgSettings(orgId),
+      getOrgPlan(orgId),
+      getLicense(),
+      isOrgCurrencyLocked(orgId),
+    ])
   if (!orgResponse.ok) {
     return <ErrorCard message={orgResponse.error || "Something went wrong"} />
   }
@@ -46,6 +49,7 @@ const SettingsPage = async ({ params }: OrgIdProps) => {
     <Settings
       orgData={orgResponse.data}
       plan={isUltimate ? "ULTIMATE" : planInfo.plan}
+      currencyLocked={currencyLocked}
       isTeam
     />
   )

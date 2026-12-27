@@ -1,6 +1,9 @@
 "use server"
 import { ActionResult } from "@/lib/types/organization/response"
-import { AffiliatePayout } from "@/lib/types/affiliate/affiliateStats"
+import {
+  AffiliatePayout,
+  PayoutBatchGroup,
+} from "@/lib/types/affiliate/affiliateStats"
 import { handleAction } from "@/lib/handleAction"
 
 import { createOrganizationAffiliatePayout } from "@/lib/organizationAction/createOrganizationAffiliatePayout"
@@ -12,6 +15,8 @@ import { InsertedRef } from "@/lib/types/organization/insertedRef"
 import { CreatePayoutInput } from "@/lib/types/organization/createPayoutInput"
 import { ExportAffiliatePayouts } from "@/lib/types/affiliate/exportAffiliatePayout"
 import { ExportAffiliatePayoutsBulk } from "@/lib/types/affiliate/exportAffiliatePayoutBulk"
+import { getOrgPayoutBatches } from "@/lib/organizationAction/payoutHistoryActions"
+
 export async function createTeamExportAffiliatePayouts({
   orgId,
   year,
@@ -19,6 +24,7 @@ export async function createTeamExportAffiliatePayouts({
   orderBy,
   orderDir,
   email,
+  provider,
 }: ExportAffiliatePayouts): Promise<
   ActionResult<PayoutResult<AffiliatePayout>>
 > {
@@ -33,7 +39,9 @@ export async function createTeamExportAffiliatePayouts({
       orderBy,
       orderDir,
       undefined,
-      email
+      email,
+      undefined,
+      provider ?? "tremendous"
     )
   })
 }
@@ -43,6 +51,7 @@ export async function createTeamExportAffiliatePayoutsBulk({
   orderBy,
   orderDir,
   email,
+  provider,
 }: ExportAffiliatePayoutsBulk): Promise<
   ActionResult<PayoutResult<AffiliatePayout>>
 > {
@@ -56,7 +65,9 @@ export async function createTeamExportAffiliatePayoutsBulk({
       orderBy,
       orderDir,
       undefined,
-      email
+      email,
+      undefined,
+      provider ?? "tremendous"
     )
   })
 }
@@ -65,6 +76,8 @@ export async function createTeamAffiliatePayouts({
   affiliateIds,
   isUnpaid,
   months,
+  provider,
+  items,
 }: CreatePayoutInput): Promise<ActionResult<InsertedRef[]>> {
   return handleAction("createTeamAffiliatePayouts", async () => {
     await getTeamAuthAction(orgId)
@@ -73,7 +86,20 @@ export async function createTeamAffiliatePayouts({
       affiliateIds,
       isUnpaid,
       months,
+      provider,
+      items,
     })
     return { ok: true, data: insertedRefs }
   })
 }
+
+export async function fetchTeamPayoutHistory(
+  orgId: string
+): Promise<ActionResult<PayoutBatchGroup[]>> {
+  return handleAction("fetchTeamPayoutHistory", async () => {
+    await getTeamAuthAction(orgId)
+    const rows = await getOrgPayoutBatches(orgId)
+    return { ok: true, data: rows }
+  })
+}
+

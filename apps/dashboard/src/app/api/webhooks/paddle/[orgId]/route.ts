@@ -23,6 +23,7 @@ import { getSubscriptionExpiration } from "@/services/getSubscriptionExpiration"
 import { notifyAffiliateSale } from "@/services/notifyAffiliateSale"
 import { calculateExpirationDate } from "@/util/CalculateExpiration"
 import { convertToUSD } from "@/util/CurrencyConvert"
+import { ExchangeRate } from "@/util/ExchangeRate"
 import { getCurrencyDecimals } from "@/util/CurrencyDecimal"
 import { safeFormatAmount } from "@/util/SafeParse"
 import { updatePromoStats } from "@/util/updatePromoStats"
@@ -306,12 +307,14 @@ async function handleTransactionCompleted(orgId: string, tx: any) {
   }
 
   if (!isCredit && commission > 0) {
+    const orgCurrency = attribution.organization.currency ?? "USD"
+    const rate = await ExchangeRate(orgCurrency)
     await notifyAffiliateSale({
       orgId,
       affiliateId: attribution.affiliateId,
-      saleAmount: amountUSD.toString(),
-      commissionAmount: commission.toFixed(2),
-      currency: "USD",
+      saleAmount: (amountNum * rate).toFixed(2),
+      commissionAmount: (commission * rate).toFixed(2),
+      currency: orgCurrency,
     })
   }
 }

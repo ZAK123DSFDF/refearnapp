@@ -2,7 +2,7 @@ import { Redis } from '@upstash/redis/cloudflare';
 import { shouldTrackRedis } from './shouldTrackRedis';
 import { getOrgSettings } from './getOrgSettings';
 import { beautifyReferrer } from './beautifyReferrer';
-import { handleScheduled, triggerWorkflow } from './scheduled';
+import { handleScheduled, triggerDbBackup, triggerWorkflow } from './scheduled';
 const BOT_REGEX = /bot|googlebot|crawler|spider|robot|crawling|facebookexternalhit|facebookcatalog/i;
 export default {
 	async fetch(request: Request, env: any, ctx: any): Promise<Response> {
@@ -186,10 +186,7 @@ export default {
 
 			if (!canTrack) {
 				console.log('⛔ Tracking disabled for org metadata:', org.paymentType, org.expiresAt);
-				return new Response(
-					JSON.stringify({ success: false, reason: 'Tracking disabled' }),
-					{ status: 200, headers: corsHeaders },
-				);
+				return new Response(JSON.stringify({ success: false, reason: 'Tracking disabled' }), { status: 200, headers: corsHeaders });
 			}
 			// 🚀 THE HIGH-SCALE AGGREGATION ENGINE
 			const now = new Date();
@@ -289,6 +286,23 @@ export default {
 			if (type === 'seed') {
 				await handleScheduled({ cron: '0 0 * * *' }, env, ctx);
 				return new Response('Currency seed triggered manually', { status: 200 });
+			}
+
+			if (type === 'payouts') {
+				const res = await fetch(`${VERCEL_ORIGIN}/api/internal/auto-payouts`, {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json',
+						'x-internal-secret': env.INTERNAL_SECRET,
+					},
+				});
+				return new Response(await res.text(), { status: res.status });
+			}
+			if (type === 'backup') {
+				const res = await triggerDbBackup(env);
+				return new Response(res.ok ? 'Backup dispatched' : 'Backup dispatch failed', {
+					status: res.ok ? 200 : res.status,
+				});
 			}
 
 			return new Response('System Live. Use ?type=sync|seed to test.', { status: 200 });

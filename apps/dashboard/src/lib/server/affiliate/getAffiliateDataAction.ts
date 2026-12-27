@@ -1,8 +1,8 @@
 import { db } from "@/db/drizzle"
 import { eq } from "drizzle-orm"
-import { affiliate } from "@/db/schema"
+import { affiliate, organization, PayoutProvider } from "@/db/schema"
 import { decodedType } from "@/lib/types/organization/decodedType"
-import { getPayoutEmailMethod } from "@/lib/server/organization/getPayoutEmailMethod"
+import { getAllPayoutEmailMethods } from "@/lib/server/organization/getPayoutEmailMethod"
 import { AppError } from "@/lib/exceptions"
 
 export const getAffiliateDataAction = async (decoded: decodedType) => {
@@ -18,11 +18,20 @@ export const getAffiliateDataAction = async (decoded: decodedType) => {
     })
   }
 
-  // Fetch PayPal payout method (if any)
-  const paypalMethod = await getPayoutEmailMethod(decoded)
+  const [payoutEmails, org] = await Promise.all([
+    getAllPayoutEmailMethods(decoded.id),
+    db.query.organization.findFirst({
+      where: eq(organization.id, decoded.orgId),
+      columns: { enabledPayoutProviders: true },
+    }),
+  ])
 
   return {
     ...affiliateData,
-    paypalEmail: paypalMethod?.accountIdentifier ?? null,
+    paypalEmail: payoutEmails.paypalEmail,
+    tremendousEmail: payoutEmails.tremendousEmail,
+    enabledPayoutProviders: (org?.enabledPayoutProviders ?? [
+      "tremendous",
+    ]) as PayoutProvider[],
   }
 }

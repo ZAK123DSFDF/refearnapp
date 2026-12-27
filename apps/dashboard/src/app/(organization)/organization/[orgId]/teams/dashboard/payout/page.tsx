@@ -5,6 +5,7 @@ import { getValidatedOrgFromParams } from "@/util/getValidatedOrgFromParams"
 import { requireTeamWithOrg } from "@/lib/server/auth/authGuards"
 import { Metadata } from "next"
 import { buildMetadata } from "@/util/BuildMetadata"
+import { getEffectivePayoutProviders } from "@/lib/server/organization/getEffectivePayoutProviders"
 export async function generateMetadata({
   params,
 }: OrgIdProps): Promise<Metadata> {
@@ -20,9 +21,15 @@ export async function generateMetadata({
 const payoutPage = async ({ params }: OrgIdProps) => {
   const orgId = await getValidatedOrgFromParams({ params })
   await requireTeamWithOrg(orgId)
+  const effectiveProviders = await getEffectivePayoutProviders(orgId)
   return (
     <>
-      <PayoutTable affiliate={false} orgId={orgId} isTeam />
+      <PayoutTable
+        affiliate={false}
+        orgId={orgId}
+        isTeam
+        enabledProviders={effectiveProviders}
+      />
     </>
   )
 }

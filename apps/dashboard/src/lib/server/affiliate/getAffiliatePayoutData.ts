@@ -7,6 +7,8 @@ import { ActionResult } from "@/lib/types/organization/response"
 import { OrgAuthResult } from "@/lib/types/organization/orgAuth"
 import { AppError } from "@/lib/exceptions"
 import { PayoutSortKeys } from "@/lib/types/organization/PayoutSortKeys"
+import { Currency, PayoutProvider } from "@/db/schema"
+import { calculateTremendousExportAmount } from "@/lib/payout/tremendous"
 
 export async function getAffiliatePayoutData(
   mode: "TABLE" | "EXPORT" = "TABLE",
@@ -18,7 +20,8 @@ export async function getAffiliatePayoutData(
   orderDir?: OrderDir,
   offset?: number,
   email?: string,
-  pendingOnly?: boolean
+  pendingOnly?: boolean,
+  provider: PayoutProvider = "tremendous"
 ): Promise<ActionResult<PayoutResult<AffiliatePayout>>> {
   const PAGE_SIZE = 10
   const isExport = mode === "EXPORT"
@@ -35,22 +38,39 @@ export async function getAffiliatePayoutData(
   const converted = await convertedCurrency<AffiliatePayout>(org.currency, rows)
   if (isExport) {
     const threshold = Number(org.minimumPayoutThreshold ?? 0)
+    const isTremendous = provider === "tremendous"
+    const currency = org.currency as Currency
+
     const validRows = converted
       .filter((r) => {
         const eligible = r.eligibleUnpaid ?? 0
-        return eligible > 0 && eligible >= threshold && r.paypalEmail?.trim()
+        const hasEmail = isTremendous
+          ? Boolean(r.tremendousEmail?.trim())
+          : Boolean(r.paypalEmail?.trim())
+        return eligible > 0 && eligible >= threshold && hasEmail
       })
-      .map((r) => ({
-        ...r,
-        // Ensure CSV generation exports only eligible amount
-        unpaid: r.eligibleUnpaid ?? 0,
-      }))
+      .map((r) => {
+        const baseEligible = r.eligibleUnpaid ?? 0
+        const exportAmount = isTremendous
+          ? calculateTremendousExportAmount(
+              baseEligible,
+              currency,
+              org.tremendousFeeMode ?? ("sender_pays" as const)
+            )
+          : baseEligible
+        return {
+          ...r,
+          // Ensure CSV exports only eligible (and fee-adjusted for Tremendous) amount
+          unpaid: exportAmount,
+        }
+      })
 
     if (validRows.length === 0) {
       throw new AppError({
         status: 400,
-        toast:
-          "No eligible unpaid commissions meet the minimum payout threshold, hold period, and PayPal email requirements",
+        toast: isTremendous
+          ? "No eligible unpaid commissions meet the minimum payout threshold, hold period, and connected Tremendous email requirements"
+          : "No eligible unpaid commissions meet the minimum payout threshold, hold period, and PayPal email requirements",
       })
     }
 

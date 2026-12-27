@@ -108,6 +108,8 @@ export const CreateOrganization = async (
         logoUrl: input.logoUrl || null,
         programType: input.programType,
         isPrivate: isPrivate,
+        enabledPayoutProviders: ["tremendous"],
+        tremendousFeeMode: "sender_pays",
       })
       .returning()
 

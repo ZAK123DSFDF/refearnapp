@@ -71,8 +71,25 @@ export type DurationUnit = (typeof DURATION_UNITS)[number]
 export const ATTRIBUTION_MODELS = ["FIRST_CLICK", "LAST_CLICK"] as const
 export type AttributionModel = (typeof ATTRIBUTION_MODELS)[number]
 
-export const PAYOUT_PROVIDERS = ["paypal", "wise", "payoneer"] as const
+export const PAYOUT_PROVIDERS = ["tremendous", "paypal"] as const
 export type PayoutProvider = (typeof PAYOUT_PROVIDERS)[number]
+
+export type WebhookProvider = PaymentProvider | PayoutProvider
+
+export const TREMENDOUS_FEE_MODES = [
+  "sender_pays",
+  "recipient_pays",
+  "split_50_50",
+] as const
+export type TremendousFeeMode = (typeof TREMENDOUS_FEE_MODES)[number]
+
+export const PAYOUT_VERIFICATION_STATUSES = [
+  "unverified",
+  "verified",
+  "failed",
+] as const
+export type PayoutVerificationStatus =
+  (typeof PAYOUT_VERIFICATION_STATUSES)[number]
 
 export const APPSUMO_STATUSES = ["active", "claimed", "deactivated"] as const
 export type AppSumoStatus = (typeof APPSUMO_STATUSES)[number]
@@ -378,6 +395,15 @@ export const organization = pgTable(
     tosUrl: text("tos_url"),
     privacyPolicyUrl: text("privacy_policy_url"),
     holdPeriodDays: integer("hold_period_days").notNull().default(45),
+    enabledPayoutProviders: text("enabled_payout_providers")
+      .array()
+      .$type<PayoutProvider[]>()
+      .notNull()
+      .default(sql`ARRAY['tremendous']::text[]`),
+    tremendousFeeMode: text("tremendous_fee_mode")
+      .$type<TremendousFeeMode>()
+      .notNull()
+      .default("sender_pays"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -472,6 +498,65 @@ export const organizationPolarAccount = pgTable(
   (table) => [uniqueIndex("polar_org_unique_idx").on(table.polarOrganizationId)]
 )
 
+export const organizationTremendousAccount = pgTable(
+  "organization_tremendous_account",
+  {
+    orgId: text("org_id")
+      .primaryKey()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    encryptedApiKey: text("encrypted_api_key").notNull(),
+    // Null when the org already had another webhook registered (Tremendous allows 1 per org)
+    encryptedWebhookSecret: text("encrypted_webhook_secret"),
+    webhookId: text("webhook_id"),
+    campaignId: text("campaign_id"),
+    fundingSourceId: text("funding_source_id").notNull().default("balance"),
+    environment: text("environment")
+      .$type<"sandbox" | "production">()
+      .notNull()
+      .default("sandbox"),
+    autoPayoutEnabled: boolean("auto_payout_enabled").notNull().default(false),
+    nextPayoutAt: timestamp("next_payout_at"),
+    lastPayoutRunAt: timestamp("last_payout_run_at"),
+    lastPayoutError: text("last_payout_error"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("org_tremendous_auto_payout_idx").on(
+      table.autoPayoutEnabled,
+      table.nextPayoutAt
+    ),
+  ]
+)
+
+export const organizationPaypalAccount = pgTable(
+  "organization_paypal_account",
+  {
+    orgId: text("org_id")
+      .primaryKey()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    encryptedClientId: text("encrypted_client_id").notNull(),
+    encryptedClientSecret: text("encrypted_client_secret").notNull(),
+    webhookId: text("webhook_id"),
+    environment: text("environment")
+      .$type<"sandbox" | "production">()
+      .notNull()
+      .default("sandbox"),
+    autoPayoutEnabled: boolean("auto_payout_enabled").notNull().default(false),
+    nextPayoutAt: timestamp("next_payout_at"),
+    lastPayoutRunAt: timestamp("last_payout_run_at"),
+    lastPayoutError: text("last_payout_error"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("org_paypal_auto_payout_idx").on(
+      table.autoPayoutEnabled,
+      table.nextPayoutAt
+    ),
+  ]
+)
+
 export const payoutReference = pgTable(
   "payout_reference",
   {
@@ -482,6 +567,9 @@ export const payoutReference = pgTable(
     affiliateId: uuid("affiliate_id")
       .notNull()
       .references(() => affiliate.id, { onDelete: "cascade" }),
+    provider: text("provider").$type<PayoutProvider>(),
+    expectedAmount: numeric("expected_amount", { precision: 10, scale: 2 }),
+    currency: text("currency").$type<Currency>(),
     isUnpaid: boolean("is_unpaid").notNull().default(false),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
@@ -507,6 +595,85 @@ export const payoutReferencePeriods = pgTable(
     year: integer("year").notNull(),
   },
   (t) => [primaryKey({ columns: [t.refId, t.month, t.year] })]
+)
+export type PaidInvoiceSnapshot = {
+  invoiceId: string
+  amount: string
+  previousStatus: CommissionStatus
+}
+
+export const payoutBatch = pgTable(
+  "payout_batch",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    provider: text("provider").$type<PayoutProvider>().notNull(),
+    totalAmount: numeric("total_amount", { precision: 12, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    currency: text("currency").$type<Currency>().notNull().default("USD"),
+    itemCount: integer("item_count").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("payout_batch_org_id_created_at_idx").on(
+      table.orgId,
+      table.createdAt
+    ),
+  ]
+)
+
+export const payoutRecord = pgTable(
+  "payout_record",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    batchId: uuid("batch_id").references(() => payoutBatch.id, {
+      onDelete: "set null",
+    }),
+    paidInvoiceSnapshot: jsonb("paid_invoice_snapshot").$type<
+      PaidInvoiceSnapshot[]
+    >(),
+    refId: varchar("ref_id", { length: 12 }).references(
+      () => payoutReference.refId,
+      { onDelete: "set null" }
+    ),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    affiliateId: uuid("affiliate_id")
+      .notNull()
+      .references(() => affiliate.id, { onDelete: "cascade" }),
+    provider: text("provider").$type<PayoutProvider>().notNull(),
+    amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
+    currency: text("currency").$type<Currency>().notNull().default("USD"),
+    verificationStatus: text("verification_status")
+      .$type<PayoutVerificationStatus>()
+      .notNull()
+      .default("unverified"),
+    // Reserved for Step 2 (Option B: Tremendous API / Webhooks)
+    externalOrderId: text("external_order_id"),
+    externalRewardId: text("external_reward_id"),
+    paidAt: timestamp("paid_at"),
+    verifiedAt: timestamp("verified_at"),
+    failureReason: text("failure_reason"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("payout_record_org_id_created_at_idx").on(
+      table.orgId,
+      table.createdAt
+    ),
+    index("payout_record_affiliate_id_idx").on(table.affiliateId),
+    index("payout_record_ref_id_idx").on(table.refId),
+    index("payout_record_batch_id_idx").on(table.batchId),
+    index("payout_record_external_order_idx").on(table.externalOrderId),
+    uniqueIndex("payout_record_external_reward_uidx")
+      .on(table.externalRewardId)
+      .where(sql`${table.externalRewardId} IS NOT NULL`),
+  ]
 )
 export const affiliate = pgTable(
   "affiliate",
@@ -580,6 +747,10 @@ export const affiliatePayoutMethod = pgTable(
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
   (table) => [
+    uniqueIndex("affiliate_payout_method_aff_provider_uidx").on(
+      table.affiliateId,
+      table.provider
+    ),
     index("affiliate_payout_method_affiliate_id_created_at_idx").on(
       table.affiliateId,
       table.createdAt
@@ -964,7 +1135,7 @@ export const processedWebhookEvents = pgTable(
   "processed_webhook_events",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    provider: text("provider").$type<PaymentProvider>().notNull(),
+    provider: text("provider").$type<WebhookProvider>().notNull(),
     eventId: text("event_id").notNull(),
     claimedAt: timestamp("claimed_at").defaultNow().notNull(),
     completedAt: timestamp("completed_at"),

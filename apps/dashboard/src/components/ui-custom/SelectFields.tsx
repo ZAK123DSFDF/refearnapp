@@ -26,6 +26,7 @@ export type SelectFieldProps = {
   onLoadMore?: (e: React.MouseEvent) => void
   isLoading?: boolean
   showDefault?: boolean
+  disabled?: boolean
 }
 
 export const SelectField = ({
@@ -39,6 +40,7 @@ export const SelectField = ({
   hasNext,
   onLoadMore,
   isLoading,
+  disabled = false,
 }: SelectFieldProps) => {
   return (
     <FormField
@@ -52,9 +54,17 @@ export const SelectField = ({
           <FormControl>
             <div className="relative">
               {Icon && (
-                <Icon className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground pointer-events-none" />
+                <Icon
+                  className={`absolute left-3 top-2.5 h-5 w-5 text-muted-foreground pointer-events-none ${
+                    disabled ? "opacity-50" : ""
+                  }`}
+                />
               )}
-              <Select onValueChange={field.onChange} value={field.value}>
+              <Select
+                onValueChange={field.onChange}
+                value={field.value}
+                disabled={disabled}
+              >
                 <SelectTrigger
                   affiliate={affiliate}
                   className={`w-full border ${Icon ? "pl-10" : ""}`}

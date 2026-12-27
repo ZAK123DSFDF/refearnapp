@@ -1,3 +1,5 @@
+import type { PayoutProvider } from "@/db/schema"
+
 interface BaseData {
   id: string
   name: string
@@ -9,6 +11,8 @@ interface BaseData {
 
 export interface AffiliateData extends BaseData {
   paypalEmail: string | null
+  tremendousEmail: string | null
+  enabledPayoutProviders: PayoutProvider[]
 }
 
 export type OrganizationData = BaseData

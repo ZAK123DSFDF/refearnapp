@@ -12,6 +12,8 @@ import { revalidatePath } from "next/cache"
 import { OrgData } from "@/lib/types/organization/organization"
 import { buildRedisUpdates } from "@/util/BuildRedisUpdates"
 import { syncOrgDataToRedisLinks } from "@/lib/server/organization/syncOrgDataToRedisLinks"
+import { AppError } from "@/lib/exceptions"
+import { isOrgCurrencyLocked } from "@/lib/server/organization/isOrgCurrencyLocked"
 
 export async function updateSettings(
   data: Partial<OrgData> & { id: string },
@@ -47,7 +49,25 @@ export async function updateSettings(
 
   if (data.referralParam)
     updateData.referralParam = data.referralParam as ReferralParam
-  if (data.currency) updateData.currency = data.currency as Currency
+  if (data.currency) {
+    const [existingOrg] = await db
+      .select({ currency: organization.currency })
+      .from(organization)
+      .where(eq(organization.id, data.id))
+      .limit(1)
+
+    if (existingOrg && data.currency !== existingOrg.currency) {
+      const locked = await isOrgCurrencyLocked(data.id)
+      if (locked) {
+        throw new AppError({
+          status: 400,
+          toast:
+            "Currency cannot be changed after an affiliate has earned a commission or received a payout.",
+        })
+      }
+      updateData.currency = data.currency as Currency
+    }
+  }
   if (data.attributionModel)
     updateData.attributionModel = data.attributionModel as AttributionModel
 
@@ -86,6 +106,15 @@ export async function updateSettings(
   }
   if (data.holdPeriodDays !== undefined) {
     updateData.holdPeriodDays = Math.round(Number(data.holdPeriodDays))
+  }
+  if (data.enabledPayoutProviders !== undefined) {
+    const unique = Array.from(new Set(data.enabledPayoutProviders))
+    if (unique.length > 0) {
+      updateData.enabledPayoutProviders = unique
+    }
+  }
+  if (data.tremendousFeeMode !== undefined) {
+    updateData.tremendousFeeMode = data.tremendousFeeMode
   }
   if (Object.keys(updateData).length === 0) return
 

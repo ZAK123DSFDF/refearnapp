@@ -28,7 +28,10 @@ import { DashboardCardCustomizationOptions } from "@/components/ui-custom/Custom
 import { useCustomToast } from "@/components/ui-custom/ShowCustomToast"
 import ProfileHeader from "@/components/pages/Dashboard/Profile/ProfileHeader"
 import ProfileCardHeader from "@/components/pages/Dashboard/Profile/ProfileCardHeader"
-import ProfileCardContent from "@/components/pages/Dashboard/Profile/ProfileCardContent"
+import ProfileCardContent, {
+  AffiliateProfileFormValues,
+  ProfileFormValues,
+} from "@/components/pages/Dashboard/Profile/ProfileCardContent"
 import ProfileCardFooter from "@/components/pages/Dashboard/Profile/ProfileCardFooter"
 import ProfileDialog from "@/components/pages/Dashboard/Profile/ProfileDialog"
 import { ProfileProps } from "@/lib/types/organization/profileTypes"
@@ -52,6 +55,7 @@ import { useVerifyTeamSession } from "@/hooks/useVerifyTeamSession"
 import { openEmailApp } from "@/util/OpenEmailApp"
 import { AppDialog } from "@/components/ui-custom/AppDialog"
 import { logoutAction } from "@/lib/server/auth/logout"
+import type { PayoutProvider } from "@/db/schema"
 
 export default function Profile({
   AffiliateData,
@@ -74,6 +78,9 @@ export default function Profile({
       ? (TeamData?.email ?? "")
       : (UserData?.email ?? "")
   const initialPaypalEmail = AffiliateData?.paypalEmail ?? ""
+  const initialTremendousEmail = AffiliateData?.tremendousEmail ?? ""
+  const enabledPayoutProviders: PayoutProvider[] =
+    AffiliateData?.enabledPayoutProviders ?? ["tremendous"]
   const profileForm = useForm({
     resolver: zodResolver(
       affiliate
@@ -87,6 +94,7 @@ export default function Profile({
           name: initialName,
           email: initialEmail,
           paypalEmail: initialPaypalEmail,
+          tremendousEmail: initialTremendousEmail,
         }
       : {
           name: initialName,
@@ -112,13 +120,14 @@ export default function Profile({
         name: initialName,
         email: initialEmail,
         paypalEmail: initialPaypalEmail,
+        tremendousEmail: initialTremendousEmail,
       }
     }
     return {
       name: initialName,
       email: initialEmail,
     }
-  }, [initialName, initialEmail, initialPaypalEmail])
+  }, [initialName, initialEmail, initialPaypalEmail, initialTremendousEmail])
 
   const currentValues = profileForm.watch()
   useVerifyTeamSession(orgId, isTeam)
@@ -166,6 +175,7 @@ export default function Profile({
       name?: string
       email?: string
       paypalEmail?: string
+      tremendousEmail?: string
     }
   >(
     async (data) => {
@@ -330,16 +340,17 @@ export default function Profile({
       },
     }
   )
-  const onSubmit = (data: typeof safeDefaults) => {
-    const changed = (Object.keys(data) as (keyof typeof data)[]).reduce(
-      (acc, key) => {
-        if (!deepEqual(data[key], safeDefaults[key])) {
-          acc[key] = data[key]
-        }
-        return acc
-      },
-      {} as Partial<typeof data>
-    )
+  const onSubmit = (data: ProfileFormValues) => {
+    const changed = (
+      Object.keys(data) as (keyof AffiliateProfileFormValues)[]
+    ).reduce((acc, key) => {
+      const nextVal = (data as Partial<AffiliateProfileFormValues>)[key]
+      const prevVal = (safeDefaults as Partial<AffiliateProfileFormValues>)[key]
+      if (!deepEqual(nextVal, prevVal)) {
+        acc[key] = nextVal
+      }
+      return acc
+    }, {} as Partial<AffiliateProfileFormValues>)
 
     if (Object.keys(changed).length === 0) return
 
@@ -389,6 +400,8 @@ export default function Profile({
             setShowEmailDialog={setShowEmailDialog}
             affiliate={affiliate}
             isPreview={isPreview}
+            enabledPayoutProviders={enabledPayoutProviders}
+            accountEmail={initialEmail}
             data={{
               canChangeEmail: affiliate
                 ? AffiliateData?.canChangeEmail

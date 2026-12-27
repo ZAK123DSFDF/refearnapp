@@ -38,4 +38,11 @@ export const orgSettingsSchema = z.object({
       "Must be between 0 and 365 days"
     )
     .default("45"),
+  enabledPayoutProviders: z
+    .array(z.enum(["tremendous", "paypal"]))
+    .min(1, "Select at least one payout provider")
+    .default(["tremendous"]),
+  tremendousFeeMode: z
+    .enum(["sender_pays", "recipient_pays", "split_50_50"])
+    .default("sender_pays"),
 })

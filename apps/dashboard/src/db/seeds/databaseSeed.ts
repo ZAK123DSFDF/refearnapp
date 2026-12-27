@@ -563,6 +563,8 @@ export const organization_seed = [
     currency: "USD" as const,
     minimumPayoutThreshold: "20.00",
     holdPeriodDays: 30,
+    enabledPayoutProviders: ["tremendous"] as ("tremendous" | "paypal")[],
+    tremendousFeeMode: "sender_pays" as const,
     createdAt: parseDate("2025-07-16 11:44:07.514288"),
     updatedAt: parseDate("2025-07-16 11:44:07.514288"),
     attributionModel: "LAST_CLICK" as const,
@@ -722,17 +724,52 @@ export const affiliate_account_seed = affiliate_seed.map((affiliate) => ({
   updatedAt: new Date(),
 }))
 
-export const affiliate_payout_method_seed = affiliate_seed.map(
-  (affiliate, index) => ({
-    id: crypto.randomUUID(),
-    affiliateId: affiliate.id,
-    provider: "paypal" as const,
-    accountIdentifier:
-      PAYPAL_PERSONAL_EMAILS[index % PAYPAL_PERSONAL_EMAILS.length],
-    isDefault: true,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  })
+export const affiliate_payout_method_seed = affiliate_seed.flatMap(
+  (affiliate, index) => {
+    const methods: {
+      id: string
+      affiliateId: string
+      provider: "tremendous" | "paypal"
+      accountIdentifier: string
+      isDefault: boolean
+      createdAt: Date
+      updatedAt: Date
+    }[] = []
+
+    const hasTremendous = index <= 13 || index === 19
+    const hasPaypal = [0, 2, 7, 10, 11, 12, 13, 14, 15, 16, 19].includes(index)
+
+    if (hasTremendous) {
+      methods.push({
+        id: crypto.randomUUID(),
+        affiliateId: affiliate.id,
+        provider: "tremendous",
+        // Uses @refearnapp.com domain so every row delivers in Tremendous Testflight sandbox
+        accountIdentifier:
+          index === 19
+            ? "support@refearnapp.com"
+            : `support+aff${index}@refearnapp.com`,
+        isDefault: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+    }
+
+    if (hasPaypal) {
+      methods.push({
+        id: crypto.randomUUID(),
+        affiliateId: affiliate.id,
+        provider: "paypal",
+        accountIdentifier:
+          PAYPAL_PERSONAL_EMAILS[index % PAYPAL_PERSONAL_EMAILS.length],
+        isDefault: !hasTremendous,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+    }
+
+    return methods
+  }
 )
 
 export const team_seed = Array.from({ length: 20 }, (_, i) => {

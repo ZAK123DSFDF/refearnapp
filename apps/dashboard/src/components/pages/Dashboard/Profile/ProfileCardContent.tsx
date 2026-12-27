@@ -17,10 +17,12 @@ import {
   dashboardButtonCustomizationAtom,
   dashboardThemeCustomizationAtom,
 } from "@/store/DashboardCustomizationAtom"
+import type { PayoutProvider } from "@/db/schema"
 type UserProfileFormValues = z.infer<typeof userProfileSchema>
-type AffiliateProfileFormValues = z.infer<typeof affiliateProfileSchema>
+export type AffiliateProfileFormValues = z.infer<typeof affiliateProfileSchema>
 
-type ProfileFormValues = UserProfileFormValues | AffiliateProfileFormValues
+export type ProfileFormValues =
+  UserProfileFormValues | AffiliateProfileFormValues
 
 interface ProfileContentProps {
   profileForm: UseFormReturn<ProfileFormValues>
@@ -29,6 +31,8 @@ interface ProfileContentProps {
   setShowEmailDialog: React.Dispatch<React.SetStateAction<boolean>>
   affiliate: boolean
   isPreview?: boolean
+  enabledPayoutProviders?: PayoutProvider[]
+  accountEmail?: string
   data: {
     canChangeEmail?: boolean
     canChangePassword?: boolean
@@ -41,13 +45,18 @@ export default function ProfileCardContent({
   setShowEmailDialog,
   affiliate,
   isPreview,
+  enabledPayoutProviders = ["tremendous"],
+  accountEmail,
   data,
 }: ProfileContentProps) {
+  const affiliateForm =
+    profileForm as unknown as UseFormReturn<AffiliateProfileFormValues>
   const { cardHeaderSecondaryTextColor, separatorColor } = useAtomValue(
     dashboardThemeCustomizationAtom
   )
   const { dashboardButtonBackgroundColor, dashboardButtonTextColor } =
     useAtomValue(dashboardButtonCustomizationAtom)
+  const showRecommendedBadge = isPreview || enabledPayoutProviders.length > 1
   return (
     <Form {...profileForm}>
       <form
@@ -96,15 +105,59 @@ export default function ProfileCardContent({
           </Button>
         )}
         {affiliate && (
-          <InputField
-            control={profileForm.control}
-            name="paypalEmail"
-            label="PayPal Email"
-            placeholder="Enter your PayPal email"
-            type="email"
-            profile
-            affiliate={affiliate}
-          />
+          <div className="space-y-4">
+            {(isPreview || enabledPayoutProviders.includes("tremendous")) && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium">
+                    Tremendous Payout Email
+                  </span>
+                  {showRecommendedBadge && (
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                      Recommended
+                    </span>
+                  )}
+                </div>
+                <InputField
+                  control={profileForm.control}
+                  name="tremendousEmail"
+                  label="Receive via bank, PayPal, Visa card, gift cards & wallets"
+                  placeholder="you@example.com"
+                  type="email"
+                  icon={Mail}
+                  profile
+                  affiliate={affiliate}
+                />
+                {!affiliateForm.watch("tremendousEmail") && accountEmail && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      affiliateForm.setValue("tremendousEmail", accountEmail, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }
+                  >
+                    Connect with {accountEmail}
+                  </Button>
+                )}
+              </div>
+            )}
+
+            {(isPreview || enabledPayoutProviders.includes("paypal")) && (
+              <InputField
+                control={profileForm.control}
+                name="paypalEmail"
+                label="PayPal Email"
+                placeholder="Enter your PayPal email"
+                type="email"
+                profile
+                affiliate={affiliate}
+              />
+            )}
+          </div>
         )}
         {(isPreview || data.canChangePassword) && (
           <div>
