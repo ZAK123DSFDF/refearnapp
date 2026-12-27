@@ -7,7 +7,7 @@ const scriptUrl = new URL(scriptTag?.src || window.location.href)
 const CLOUDFLARE_URL = scriptUrl.origin
 const TRACKING_ENDPOINT = `${CLOUDFLARE_URL}/track`
 const ORGID_ENDPOINT = `${CLOUDFLARE_URL}/org`
-const REF_KEYS = ["ref", "aff", "via"]
+const REF_KEYS = ["ref", "aff", "via", "fpr"]
 
 function convertToSeconds(value: number, unit: string): number {
   const unitToSeconds: Record<string, number> = {

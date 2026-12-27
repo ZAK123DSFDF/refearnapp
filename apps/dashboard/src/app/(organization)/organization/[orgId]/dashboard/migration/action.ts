@@ -15,13 +15,15 @@ import type {
 import type { Currency } from "@/db/schema"
 import { fetchRewardfulData } from "@/lib/server/migration/rewardful"
 import { fetchToltData } from "@/lib/server/migration/tolt"
+import { fetchFirstPromoterData } from "@/lib/server/migration/firstpromoter"
 import { importNormalizedData } from "@/lib/server/migration/importNormalizedData"
 import { getMigrationDomainContext } from "@/lib/server/migration/getMigrationDomainContext"
 
 async function fetchProviderData(
   provider: MigrationProvider,
   apiKey: string,
-  fallbackCurrency: Currency
+  fallbackCurrency: Currency,
+  accountId?: string
 ): Promise<NormalizedMigrationData> {
   switch (provider) {
     case "rewardful":
@@ -29,11 +31,7 @@ async function fetchProviderData(
     case "tolt":
       return fetchToltData(apiKey, fallbackCurrency)
     case "firstpromoter":
-      throw new AppError({
-        status: 501,
-        error: "FirstPromoter adapter not enabled yet",
-        toast: "FirstPromoter migration is coming soon.",
-      })
+      return fetchFirstPromoterData(apiKey, accountId, fallbackCurrency)
     default:
       throw new AppError({
         status: 400,
@@ -59,17 +57,20 @@ export async function previewMigration({
   orgId,
   provider,
   apiKey,
+  accountId,
 }: {
   orgId: string
   provider: MigrationProvider
   apiKey: string
+  accountId?: string
 }): Promise<ActionResult<MigrationPreview>> {
   return handleAction("previewMigration", async () => {
     const auth = await getOrgAuth(orgId)
     const data = await fetchProviderData(
       provider,
       apiKey,
-      (auth.currency as Currency) || "USD"
+      (auth.currency as Currency) || "USD",
+      accountId
     )
 
     const preview: MigrationPreview = {
@@ -101,11 +102,13 @@ export async function runMigration({
   orgId,
   provider,
   apiKey,
+  accountId,
   options,
 }: {
   orgId: string
   provider: MigrationProvider
   apiKey: string
+  accountId?: string
   options: MigrationImportOptions
 }): Promise<ActionResult<MigrationResult>> {
   return handleAction("runMigration", async () => {
@@ -113,7 +116,8 @@ export async function runMigration({
     const data = await fetchProviderData(
       provider,
       apiKey,
-      (auth.currency as Currency) || "USD"
+      (auth.currency as Currency) || "USD",
+      accountId
     )
 
     const result = await importNormalizedData(orgId, data, options)

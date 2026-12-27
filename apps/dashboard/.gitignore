@@ -12,6 +12,7 @@
 self-hosted-migrations/
 # testing
 /coverage
+.rollup.cache
 
 # next.js
 /.next/

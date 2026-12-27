@@ -72,9 +72,10 @@ const PROVIDERS: Array<{
     id: "firstpromoter",
     name: "FirstPromoter",
     description:
-      "Migrate campaigns, promoters, tracking links, leads, and rewards.",
-    available: false,
-    apiKeyHelp: "Coming soon",
+      "Import promoters, tracking links (?fpr=), promo codes, referrals, cash commissions, and completed payouts.",
+    available: true,
+    apiKeyHelp:
+      "FirstPromoter Dashboard → Settings → Integrations → API Key & Account ID",
   },
 ]
 
@@ -116,6 +117,7 @@ export function MigrationClient({ orgId, domainContext }: Props) {
   const [activeTab, setActiveTab] = useState<"migrate" | "domain">("migrate")
   const [provider, setProvider] = useState<MigrationProvider>("rewardful")
   const [apiKey, setApiKey] = useState("")
+  const [accountId, setAccountId] = useState("")
   const [preview, setPreview] = useState<MigrationPreview | null>(null)
   const [result, setResult] = useState<MigrationResult | null>(null)
 
@@ -134,6 +136,9 @@ export function MigrationClient({ orgId, domainContext }: Props) {
     () => PROVIDERS.find((p) => p.id === provider) ?? PROVIDERS[0],
     [provider]
   )
+  const needsAccountId = provider === "firstpromoter"
+  const credentialsReady =
+    Boolean(apiKey.trim()) && (!needsAccountId || Boolean(accountId.trim()))
 
   const previewMutation = useAppMutation(previewMigration, {
     onSuccess: (res) => {
@@ -155,6 +160,7 @@ export function MigrationClient({ orgId, domainContext }: Props) {
       if (res.ok) {
         setResult(res.data)
         setApiKey("") // Clear secret from client state once migrated
+        setAccountId("")
       }
     },
   })
@@ -180,16 +186,22 @@ export function MigrationClient({ orgId, domainContext }: Props) {
 
   const handlePreview = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!apiKey.trim()) return
-    previewMutation.mutate({ orgId, provider, apiKey: apiKey.trim() })
+    if (!credentialsReady) return
+    previewMutation.mutate({
+      orgId,
+      provider,
+      apiKey: apiKey.trim(),
+      ...(needsAccountId ? { accountId: accountId.trim() } : {}),
+    })
   }
 
   const handleRunMigration = () => {
-    if (!apiKey.trim() || !preview) return
+    if (!credentialsReady || !preview) return
     importMutation.mutate({
       orgId,
       provider,
       apiKey: apiKey.trim(),
+      ...(needsAccountId ? { accountId: accountId.trim() } : {}),
       options,
     })
   }
@@ -204,11 +216,25 @@ initRefearnapp("${domainContext.trackingWorkerBaseUrl}");
 await trackSignup(user.email);`
 
   const oldScriptHint =
-    provider === "tolt" ? "cdn.tolt.io/tolt.js" : "r.wdfl.co/rw.js"
+    provider === "tolt"
+      ? "cdn.tolt.io/tolt.js"
+      : provider === "firstpromoter"
+        ? "cdn.firstpromoter.com/fpr.js"
+        : "r.wdfl.co/rw.js"
+
   const oldSignupHint =
     provider === "tolt"
       ? "tolt.signup(email)"
-      : "rewardful('convert', ...)"
+      : provider === "firstpromoter"
+        ? "fpr('referral', { email })"
+        : "rewardful('convert', ...)"
+
+  const refParamHint =
+    provider === "tolt"
+      ? "?ref=... / ?via=..."
+      : provider === "firstpromoter"
+        ? "?fpr=..."
+        : "?via=..."
 
   const affiliateNoticeTemplate = `Hi there,
 
@@ -217,7 +243,7 @@ We've moved our affiliate program to a new dashboard! Your account, referral lin
 To access your new dashboard, please sign up using the exact same email address you used before:
 ${domainContext.affiliatePortalUrl}
 
-Your existing referral link ${provider === "tolt" ? "(?ref=... / ?via=...)" : "(?via=...)"} continues to work without any changes.
+Your existing referral link (${refParamHint}) continues to work without any changes.
 
 Thanks for being a partner!
 — ${domainContext.orgName}`
@@ -333,7 +359,7 @@ Thanks for being a partner!
                     />
                     <Button
                       type="submit"
-                      disabled={!apiKey.trim() || isBusy}
+                      disabled={!credentialsReady || isBusy}
                       className="shrink-0"
                     >
                       {previewMutation.isPending ? (
@@ -350,6 +376,26 @@ Thanks for being a partner!
                     </Button>
                   </div>
                 </div>
+
+                {needsAccountId && (
+                  <div className="space-y-2">
+                    <Label htmlFor="migration-account-id">
+                      FirstPromoter Account ID
+                    </Label>
+                    <Input
+                      id="migration-account-id"
+                      type="text"
+                      autoComplete="off"
+                      placeholder="e.g. 123456 or acc_123456"
+                      value={accountId}
+                      onChange={(e) => {
+                        setAccountId(e.target.value)
+                        if (preview) setPreview(null)
+                      }}
+                      disabled={isBusy}
+                    />
+                  </div>
+                )}
 
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <ShieldCheck className="w-4 h-4 text-green-600 shrink-0" />
@@ -522,7 +568,7 @@ Thanks for being a partner!
                   <Button
                     type="button"
                     onClick={handleRunMigration}
-                    disabled={importMutation.isPending || !apiKey.trim()}
+                    disabled={importMutation.isPending || !credentialsReady}
                   >
                     {importMutation.isPending ? (
                       <>
@@ -748,8 +794,9 @@ Thanks for being a partner!
               />
               <p className="text-xs text-muted-foreground">
                 Existing affiliate links using{" "}
-                <code>?via=&lt;token&gt;</code>, <code>?ref=</code>, or{" "}
-                <code>?aff=</code> are automatically recognized.
+                <code>?via=&lt;token&gt;</code>,{" "}
+                <code>?ref=</code>, <code>?aff=</code>, or <code>?fpr=</code>{" "}
+                are automatically recognized.
               </p>
             </CardContent>
           </Card>

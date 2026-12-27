@@ -80,8 +80,8 @@ export async function importNormalizedData(
         minimumPayoutThreshold: selectedCampaign.minimumPayoutThreshold,
         holdPeriodDays: selectedCampaign.holdPeriodDays,
         currency: selectedCampaign.currency,
-        // Rewardful & Tolt use ?via=
-        referralParam: data.provider === "firstpromoter" ? "ref" : "via",
+        // FirstPromoter uses ?fpr=; Rewardful & Tolt use ?via=
+        referralParam: data.provider === "firstpromoter" ? "fpr" : "via",
         updatedAt: new Date(),
       })
       .where(eq(organization.id, orgId))
