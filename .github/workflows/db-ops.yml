@@ -43,8 +43,6 @@ jobs:
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
-        with:
-          bun-download-url: "https://github.com"
 
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
