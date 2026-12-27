@@ -16,6 +16,7 @@ import {
   TicketPercent,
   MousePointerClick,
   Lock,
+  ArrowLeftRight,
 } from "lucide-react"
 import {
   Sidebar,
@@ -171,6 +172,11 @@ const OrganizationDashboardSidebar = ({
             title: "Manage Domains",
             url: `/organization/${orgId}/dashboard/manageDomains`,
             icon: Globe,
+          },
+          {
+            title: "Migration",
+            url: `/organization/${orgId}/dashboard/migration`,
+            icon: ArrowLeftRight,
           },
           {
             title: "Settings",
