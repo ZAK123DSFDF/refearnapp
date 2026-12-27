@@ -9,6 +9,33 @@
 	"compatibility_date": "2026-01-01",
 	"observability": {
 		"enabled": true
+	},
+	"routes": [
+		{
+			"pattern": "refearnapp.com",
+			"zone_name": "refearnapp.com",
+			"custom_domain": true,
+			"enabled": true,
+			"previews_enabled": false
+		},
+		{
+			"pattern": "www.refearnapp.com",
+			"zone_name": "refearnapp.com",
+			"custom_domain": true,
+			"enabled": true,
+			"previews_enabled": false
+		}
+	],
+	"triggers": {
+		"crons": [
+			"*/10 * * * *"
+		]
+	},
+	"vars": {
+		"IS_SELF_HOSTED": "false",
+		"MAIN_APP_URL": "https://origin.refearnapp.com",
+		"PAGES_URL": "https://refearnapp.pages.dev",
+		"PRIMARY_HOST": "www.refearnapp.com"
 	}
 	/**
 	 * Smart Placement
