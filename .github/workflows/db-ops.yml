@@ -4,15 +4,15 @@ on:
   push:
     branches: [main]
     paths:
-      - 'apps/dashboard/src/db/schema.ts'  # Updated path
-      - 'apps/dashboard/migrations/**'     # Updated path
+      - "apps/dashboard/src/db/schema.ts"
+      - "apps/dashboard/migrations/**"
 
   workflow_dispatch:
     inputs:
       target:
-        description: 'Target Environment'
+        description: "Target Environment"
         required: true
-        default: 'dev'
+        default: "dev"
         type: choice
         options:
           - dev
@@ -21,25 +21,22 @@ on:
 jobs:
   database-tasks:
     runs-on: ubuntu-latest
-    # ❌ REMOVE the 'defaults' block here. We want to control where we run things.
 
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v1
+        uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-download-url: "https://github.com"
 
       - name: Install Dependencies
-        # ✅ Run this at the ROOT (no cd) so workspaces resolve correctly
         run: bun install
 
       - name: Auto Migrate Schema
         env:
-          DATABASE_URL: ${{ (github.ref == 'refs/heads/main' || github.event.inputs.target == 'prod') && secrets.PROD_DATABASE_URL || secrets.DEV_DATABASE_URL }}
-        # ✅ Navigate into the app folder ONLY for the command
+          DATABASE_URL: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event.inputs.target == 'prod') && secrets.PROD_DATABASE_URL || secrets.DEV_DATABASE_URL }}
         run: cd apps/dashboard && bun run db:migrate
 
       - name: Manual Reset and Seed
@@ -50,7 +47,6 @@ jobs:
           UPSTASH_REDIS_REST_TOKEN: ${{ (github.event.inputs.target == 'prod') && secrets.PROD_REDIS_TOKEN || secrets.DEV_REDIS_TOKEN }}
           CURRENCY_API_KEY: ${{ secrets.CURRENCY_API_KEY }}
           MODE: ${{ github.event.inputs.target }}
-        # ✅ Navigate into the app folder for scripts too
         run: |
           cd apps/dashboard
           echo "🚀 Starting Reset and Seed sequence..."
