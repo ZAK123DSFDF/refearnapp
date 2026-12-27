@@ -2,7 +2,7 @@ import { Redis } from '@upstash/redis/cloudflare';
 import { shouldTrackRedis } from './shouldTrackRedis';
 import { getOrgSettings } from './getOrgSettings';
 import { beautifyReferrer } from './beautifyReferrer';
-import { handleScheduled, triggerWorkflow } from './scheduled';
+import { handleScheduled, triggerDbBackup, triggerWorkflow } from './scheduled';
 const BOT_REGEX = /bot|googlebot|crawler|spider|robot|crawling|facebookexternalhit|facebookcatalog/i;
 export default {
 	async fetch(request: Request, env: any, ctx: any): Promise<Response> {
@@ -297,6 +297,12 @@ export default {
 					},
 				});
 				return new Response(await res.text(), { status: res.status });
+			}
+			if (type === 'backup') {
+				const res = await triggerDbBackup(env);
+				return new Response(res.ok ? 'Backup dispatched' : 'Backup dispatch failed', {
+					status: res.ok ? 200 : res.status,
+				});
 			}
 
 			return new Response('System Live. Use ?type=sync|seed to test.', { status: 200 });
