@@ -340,70 +340,120 @@ Thanks for being a partner!
             </CardHeader>
             <CardContent>
               <form onSubmit={handlePreview} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="migration-api-key">
-                    {selectedProvider.name} API Secret
-                  </Label>
-                  <div className="flex flex-col sm:flex-row gap-3">
-                    <Input
-                      id="migration-api-key"
-                      type="password"
-                      autoComplete="off"
-                      placeholder="Paste your API secret key..."
-                      value={apiKey}
-                      onChange={(e) => {
-                        setApiKey(e.target.value)
-                        if (preview) setPreview(null)
-                      }}
-                      disabled={isBusy}
-                    />
-                    <Button
-                      type="submit"
-                      disabled={!credentialsReady || isBusy}
-                      className="shrink-0"
-                    >
-                      {previewMutation.isPending ? (
-                        <>
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          Fetching...
-                        </>
-                      ) : (
-                        <>
-                          Connect & Preview
-                          <ArrowRight className="w-4 h-4 ml-2" />
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                </div>
+                {needsAccountId ? (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-2">
+                        <Label htmlFor="migration-api-key">
+                          {selectedProvider.name} API Key
+                        </Label>
+                        <Input
+                          id="migration-api-key"
+                          type="password"
+                          autoComplete="off"
+                          placeholder="Paste your API key..."
+                          value={apiKey}
+                          onChange={(e) => {
+                            setApiKey(e.target.value)
+                            if (preview) setPreview(null)
+                          }}
+                          disabled={isBusy}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="migration-account-id">
+                          FirstPromoter Account ID
+                        </Label>
+                        <Input
+                          id="migration-account-id"
+                          type="text"
+                          autoComplete="off"
+                          placeholder="e.g. 123456 or acc_123456"
+                          value={accountId}
+                          onChange={(e) => {
+                            setAccountId(e.target.value)
+                            if (preview) setPreview(null)
+                          }}
+                          disabled={isBusy}
+                        />
+                      </div>
+                    </div>
 
-                {needsAccountId && (
-                  <div className="space-y-2">
-                    <Label htmlFor="migration-account-id">
-                      FirstPromoter Account ID
-                    </Label>
-                    <Input
-                      id="migration-account-id"
-                      type="text"
-                      autoComplete="off"
-                      placeholder="e.g. 123456 or acc_123456"
-                      value={accountId}
-                      onChange={(e) => {
-                        setAccountId(e.target.value)
-                        if (preview) setPreview(null)
-                      }}
-                      disabled={isBusy}
-                    />
-                  </div>
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <ShieldCheck className="w-4 h-4 text-green-600 shrink-0" />
+                        <span>
+                          Your API key and Account ID are only used in memory to
+                          fetch your data and are never saved to our database.
+                        </span>
+                      </div>
+                      <Button
+                        type="submit"
+                        disabled={!credentialsReady || isBusy}
+                        className="shrink-0"
+                      >
+                        {previewMutation.isPending ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Fetching...
+                          </>
+                        ) : (
+                          <>
+                            Connect & Preview
+                            <ArrowRight className="w-4 h-4 ml-2" />
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="space-y-2">
+                      <Label htmlFor="migration-api-key">
+                        {selectedProvider.name} API Secret
+                      </Label>
+                      <div className="flex flex-col sm:flex-row gap-3">
+                        <Input
+                          id="migration-api-key"
+                          type="password"
+                          autoComplete="off"
+                          placeholder="Paste your API secret key..."
+                          value={apiKey}
+                          onChange={(e) => {
+                            setApiKey(e.target.value)
+                            if (preview) setPreview(null)
+                          }}
+                          disabled={isBusy}
+                        />
+                        <Button
+                          type="submit"
+                          disabled={!credentialsReady || isBusy}
+                          className="shrink-0"
+                        >
+                          {previewMutation.isPending ? (
+                            <>
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                              Fetching...
+                            </>
+                          ) : (
+                            <>
+                              Connect & Preview
+                              <ArrowRight className="w-4 h-4 ml-2" />
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <ShieldCheck className="w-4 h-4 text-green-600 shrink-0" />
+                      <span>
+                        Your API key is only used in memory to fetch your data
+                        and is never saved to our database.
+                      </span>
+                    </div>
+                  </>
                 )}
-
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <ShieldCheck className="w-4 h-4 text-green-600 shrink-0" />
-                  <span>
-                    Your API key is only used in memory to fetch your data and
-                    is never saved to our database.
-                  </span>
-                </div>
               </form>
             </CardContent>
           </Card>
@@ -474,7 +524,9 @@ Thanks for being a partner!
                       {preview.campaigns.map((c) => (
                         <option key={c.externalId} value={c.externalId}>
                           {c.name} ({c.commissionValue}
-                          {c.commissionType === "PERCENTAGE" ? "%" : ` ${c.currency}`}
+                          {c.commissionType === "PERCENTAGE"
+                            ? "%"
+                            : ` ${c.currency}`}
                           , {c.cookieLifetimeValue}d cookie
                           {c.isDefault ? " • Default" : ""})
                         </option>
@@ -681,7 +733,14 @@ Thanks for being a partner!
               </CardTitle>
               <CardDescription>
                 Point your custom domain (e.g.{" "}
-                <code>affiliates.{domainContext.websiteUrl.replace(/^https?:\/\//, "").split("/")[0]}</code>
+                <code>
+                  affiliates.
+                  {
+                    domainContext.websiteUrl
+                      .replace(/^https?:\/\//, "")
+                      .split("/")[0]
+                  }
+                </code>
                 ) to RefearnApp, then remove the old platform&apos;s DNS record.
               </CardDescription>
             </CardHeader>
@@ -793,8 +852,7 @@ Thanks for being a partner!
                 onCopy={handleCopy}
               />
               <p className="text-xs text-muted-foreground">
-                Existing affiliate links using{" "}
-                <code>?via=&lt;token&gt;</code>,{" "}
+                Existing affiliate links using <code>?via=&lt;token&gt;</code>,{" "}
                 <code>?ref=</code>, <code>?aff=</code>, or <code>?fpr=</code>{" "}
                 are automatically recognized.
               </p>
