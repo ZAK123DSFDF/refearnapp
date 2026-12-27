@@ -63,6 +63,8 @@ export interface NormalizedAffiliate {
   status: AffiliateStatus
   paypalEmail: string | null
   wiseEmail: string | null
+  websiteUrl?: string | null
+  onboardingCompleted?: boolean
   campaignExternalId: string | null
   createdAt: Date
   links: NormalizedAffiliateLink[]
@@ -75,6 +77,10 @@ export interface NormalizedCoupon {
   provider: PaymentProvider
   isActive: boolean
   affiliateExternalId: string | null
+  discountType?: ValueType
+  discountValue?: string
+  durationValue?: number
+  durationUnit?: DurationUnit
 }
 
 export interface NormalizedReferral {
@@ -93,6 +99,7 @@ export interface NormalizedCommission {
   externalId: string
   saleExternalId: string | null
   transactionId: string
+  subscriptionId?: string | null
   paymentProvider: PaymentProvider
   customerId: string
   buyerEmail: string | null

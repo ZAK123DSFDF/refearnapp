@@ -145,8 +145,9 @@ export async function importNormalizedData(
           email,
           type: "AFFILIATE",
           status: aff.status,
+          websiteUrl: aff.websiteUrl ?? null,
           organizationId: orgId,
-          onboardingCompleted: true,
+          onboardingCompleted: aff.onboardingCompleted ?? true,
           createdAt: aff.createdAt,
           updatedAt: new Date(),
         })
@@ -398,8 +399,8 @@ export async function importNormalizedData(
           stripeCouponId: coupon.stripeCouponId,
           provider: coupon.provider,
           isActive: coupon.isActive,
-          discountType: "PERCENTAGE",
-          discountValue: "0.00",
+          discountType: coupon.discountType || "PERCENTAGE",
+          discountValue: coupon.discountValue || "0.00",
           currency: selectedCampaign?.currency || org.currency || "USD",
           commissionType:
             selectedCampaign?.commissionType ||
@@ -408,11 +409,15 @@ export async function importNormalizedData(
           commissionValue:
             selectedCampaign?.commissionValue || org.commissionValue || "0.00",
           commissionDurationValue:
+            coupon.durationValue ||
             selectedCampaign?.commissionDurationValue ||
             org.commissionDurationValue ||
             1,
           commissionDurationUnit:
-            selectedCampaign?.commissionDurationUnit || "month",
+            coupon.durationUnit ||
+            selectedCampaign?.commissionDurationUnit ||
+            org.commissionDurationUnit ||
+            "month",
           affiliateId: affId,
           isSeenByAffiliate: true,
           organizationId: orgId,
@@ -567,6 +572,7 @@ export async function importNormalizedData(
         .values({
           paymentProvider: comm.paymentProvider,
           transactionId: comm.transactionId,
+          subscriptionId: comm.subscriptionId ?? null,
           customerId: comm.customerId,
           amount: comm.amount,
           currency: comm.currency,

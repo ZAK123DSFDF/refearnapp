@@ -14,6 +14,7 @@ import type {
 } from "@/lib/types/migration"
 import type { Currency } from "@/db/schema"
 import { fetchRewardfulData } from "@/lib/server/migration/rewardful"
+import { fetchToltData } from "@/lib/server/migration/tolt"
 import { importNormalizedData } from "@/lib/server/migration/importNormalizedData"
 import { getMigrationDomainContext } from "@/lib/server/migration/getMigrationDomainContext"
 
@@ -26,11 +27,7 @@ async function fetchProviderData(
     case "rewardful":
       return fetchRewardfulData(apiKey, fallbackCurrency)
     case "tolt":
-      throw new AppError({
-        status: 501,
-        error: "Tolt adapter not enabled yet",
-        toast: "Tolt migration is coming soon.",
-      })
+      return fetchToltData(apiKey, fallbackCurrency)
     case "firstpromoter":
       throw new AppError({
         status: 501,

@@ -63,9 +63,10 @@ const PROVIDERS: Array<{
   {
     id: "tolt",
     name: "Tolt",
-    description: "Migrate programs, partners, links, referrals, and payouts.",
-    available: false,
-    apiKeyHelp: "Coming soon",
+    description:
+      "Import partners, links, clicks, promo codes (with real discounts), customers, commissions, and paid payouts.",
+    available: true,
+    apiKeyHelp: "Tolt Dashboard → Settings → API Keys → Copy API Key",
   },
   {
     id: "firstpromoter",
@@ -202,6 +203,13 @@ initRefearnapp("${domainContext.trackingWorkerBaseUrl}");
 // Call right after a user signs up in your app:
 await trackSignup(user.email);`
 
+  const oldScriptHint =
+    provider === "tolt" ? "cdn.tolt.io/tolt.js" : "r.wdfl.co/rw.js"
+  const oldSignupHint =
+    provider === "tolt"
+      ? "tolt.signup(email)"
+      : "rewardful('convert', ...)"
+
   const affiliateNoticeTemplate = `Hi there,
 
 We've moved our affiliate program to a new dashboard! Your account, referral link, and referral history have been transferred over.
@@ -209,7 +217,7 @@ We've moved our affiliate program to a new dashboard! Your account, referral lin
 To access your new dashboard, please sign up using the exact same email address you used before:
 ${domainContext.affiliatePortalUrl}
 
-Your existing referral link (?via=...) continues to work without any changes.
+Your existing referral link ${provider === "tolt" ? "(?ref=... / ?via=...)" : "(?via=...)"} continues to work without any changes.
 
 Thanks for being a partner!
 — ${domainContext.orgName}`
@@ -727,8 +735,8 @@ Thanks for being a partner!
                 Step 2: Swap Your Website Tracking Script
               </CardTitle>
               <CardDescription>
-                Remove the old Rewardful script tag (
-                <code>r.wdfl.co/rw.js</code>) from your website{" "}
+                Remove the old {selectedProvider.name} script tag (
+                <code>{oldScriptHint}</code>) from your website{" "}
                 <code>&lt;head&gt;</code> and paste this RefearnApp snippet.
               </CardDescription>
             </CardHeader>
@@ -753,7 +761,7 @@ Thanks for being a partner!
                 Step 3: Replace Signup Attribution Call
               </CardTitle>
               <CardDescription>
-                Replace <code>rewardful(&apos;convert&apos;, ...)</code> with{" "}
+                Replace <code>{oldSignupHint}</code> with{" "}
                 <code>trackSignup(email)</code> right after a user signs up so
                 their referral is attributed to the affiliate.
               </CardDescription>
