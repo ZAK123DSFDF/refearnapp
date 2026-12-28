@@ -29,6 +29,9 @@
     "test:watch": "vitest",
     "test:polar": "vitest run polar",
     "test:stripe": "vitest run stripe",
+    "generate:prefixes": "tsx src/scripts/generate-reserved-prefixes.ts",
+    "predev": "pnpm run generate:prefixes",
+    "prebuild": "pnpm run generate:prefixes",
     "env:example": "tsx src/scripts/generate-env-example.ts"
   },
   "dependencies": {

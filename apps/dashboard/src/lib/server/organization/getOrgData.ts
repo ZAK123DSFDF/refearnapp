@@ -53,6 +53,9 @@ export const getOrgData = async (
       supportEmail: org.supportEmail ?? "",
       openGraphUrl: org.openGraphUrl ?? "",
       referralParam: org.referralParam as "ref" | "via" | "aff",
+      brandedLinksEnabled: org.brandedLinksEnabled,
+      brandedLinkPrefix: org.brandedLinkPrefix,
+      brandedLinkPreviousPrefixes: org.brandedLinkPreviousPrefixes ?? [],
       cookieLifetimeValue: org.cookieLifetimeValue,
       cookieLifetimeUnit: org.cookieLifetimeUnit as
         "day" | "week" | "month" | "year",

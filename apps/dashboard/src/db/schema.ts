@@ -353,6 +353,14 @@ export const organization = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     referralParam: text("referral_param").$type<ReferralParam>().default("ref"),
+    brandedLinksEnabled: boolean("branded_links_enabled")
+      .notNull()
+      .default(false),
+    brandedLinkPrefix: text("branded_link_prefix").notNull().default("go"),
+    brandedLinkPreviousPrefixes: text("branded_link_previous_prefixes")
+      .array()
+      .notNull()
+      .default(sql`ARRAY[]::text[]`),
     cookieLifetimeValue: integer("cookie_lifetime_value").default(30),
     cookieLifetimeUnit: text("cookie_lifetime_unit")
       .$type<DurationUnit>()

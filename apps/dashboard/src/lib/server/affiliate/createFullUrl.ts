@@ -4,6 +4,8 @@ import { affiliateLink } from "@/db/schema"
 import { redis } from "@/lib/redis"
 import { RedisLinkMetadata } from "@/lib/types/organization/redisLinkMetadata"
 import { AppError } from "@/lib/exceptions"
+import { buildAffiliateReferralUrl } from "@/lib/constants/brandedLinks"
+import { getPrimaryActiveDomain } from "@/lib/server/organization/getOrgBaseUrl"
 
 export const createFullUrl = async (decoded: { id: string; orgId: string }) => {
   const org = await db.query.organization.findFirst({
@@ -15,13 +17,14 @@ export const createFullUrl = async (decoded: { id: string; orgId: string }) => {
       toast: "failed to fetch organization data",
     })
   }
-  const [userSub, userPurchase] = await Promise.all([
+  const [userSub, userPurchase, primaryDomain] = await Promise.all([
     db.query.subscription.findFirst({
       where: (s, { eq }) => eq(s.userId, org.userId),
     }),
     db.query.purchase.findFirst({
       where: (p, { eq }) => eq(p.userId, org.userId),
     }),
+    getPrimaryActiveDomain(org.id),
   ])
   const existingLinks = await db.query.affiliateLink.findMany({
     where: (a, { eq }) => eq(a.affiliateId, decoded.id),
@@ -34,10 +37,16 @@ export const createFullUrl = async (decoded: { id: string; orgId: string }) => {
     })
   }
   const code = generateAffiliateCode() // e.g., "7hjKpQ"
-  const param = org.referralParam
   const domain = org.websiteUrl.replace(/^https?:\/\//, "")
 
-  const fullUrl = `https://${domain}/?${param}=${code}`
+  const fullUrl = buildAffiliateReferralUrl({
+    websiteUrl: org.websiteUrl,
+    referralParam: org.referralParam,
+    code,
+    brandedLinksEnabled: org.brandedLinksEnabled,
+    brandedLinkPrefix: org.brandedLinkPrefix,
+    primaryDomain,
+  })
 
   await db.insert(affiliateLink).values({
     id: code,

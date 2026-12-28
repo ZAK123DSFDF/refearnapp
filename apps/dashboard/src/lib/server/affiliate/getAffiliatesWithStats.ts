@@ -8,6 +8,7 @@ import {
   affiliatePayoutMethod,
   referrals,
   promotionCodes,
+  websiteDomain,
   AffiliateStatus, // Added import
 } from "@/db/schema"
 import { and, desc, eq, ilike, isNull, sql } from "drizzle-orm"
@@ -62,12 +63,27 @@ export async function getAffiliatesWithStatsAction(
       clicks: sql`count(distinct ${affiliateClick.id})`.as("clicks"),
       links: sql`
         ARRAY_AGG(
-          DISTINCT ('https://' || ${organization.websiteUrl} || '?' || ${organization.referralParam} || '=' || ${affiliateLink.id})
+          DISTINCT (
+            CASE
+              WHEN ${organization.brandedLinksEnabled} = true
+                AND ${websiteDomain.domainName} IS NOT NULL
+              THEN 'https://' || ${websiteDomain.domainName} || '/' || ${organization.brandedLinkPrefix} || '/' || ${affiliateLink.id}
+              ELSE 'https://' || ${organization.websiteUrl} || '?' || ${organization.referralParam} || '=' || ${affiliateLink.id}
+            END
+          )
         )
       `.as("links"),
     })
     .from(affiliate)
     .leftJoin(organization, eq(organization.id, orgId))
+    .leftJoin(
+      websiteDomain,
+      and(
+        eq(websiteDomain.orgId, orgId),
+        eq(websiteDomain.isPrimary, true),
+        eq(websiteDomain.isActive, true)
+      )
+    )
     .leftJoin(affiliateLink, eq(affiliateLink.affiliateId, affiliate.id))
     .leftJoin(
       affiliateClick,
@@ -86,7 +102,14 @@ export async function getAffiliatesWithStatsAction(
         eq(affiliate.status, targetStatus)
       )
     )
-    .groupBy(affiliate.id, organization.websiteUrl, organization.referralParam)
+    .groupBy(
+      affiliate.id,
+      organization.websiteUrl,
+      organization.referralParam,
+      organization.brandedLinksEnabled,
+      organization.brandedLinkPrefix,
+      websiteDomain.domainName
+    )
     .as("click_sq")
 
   // 2. Signups

@@ -5,9 +5,11 @@ import {
   affiliateLink,
   organization,
   referrals,
+  websiteDomain,
 } from "@/db/schema"
 import { and, eq, sql } from "drizzle-orm"
 import { buildWhereWithDate } from "@/util/BuildWhereWithDate"
+import { buildAffiliateReferralUrl } from "@/lib/constants/brandedLinks"
 
 export async function getAffiliateLinksWithStatsAction(
   decoded: { id: string; orgId: string },
@@ -73,7 +75,7 @@ export async function getAffiliateLinksWithStatsAction(
     .as("invoices_sq")
 
   // 4. Final Join returning data per link
-  return db
+  const rows = await db
     .select({
       id: affiliateLink.id,
       createdAt: affiliateLink.createdAt,
@@ -96,12 +98,22 @@ export async function getAffiliateLinksWithStatsAction(
         coalesce(round((${referralsSq.paidReferrals}::numeric / nullif(${referralsSq.signups}, 0)::numeric) * 100, 2), 0)
       `.mapWith(Number),
 
-      fullUrl: sql<string>`
-        'https://' || ${organization.websiteUrl} || '?' || ${organization.referralParam} || '=' || ${affiliateLink.id}
-      `,
+      websiteUrl: organization.websiteUrl,
+      referralParam: organization.referralParam,
+      brandedLinksEnabled: organization.brandedLinksEnabled,
+      brandedLinkPrefix: organization.brandedLinkPrefix,
+      primaryDomain: websiteDomain.domainName,
     })
     .from(affiliateLink)
     .innerJoin(organization, eq(organization.id, affiliateLink.organizationId))
+    .leftJoin(
+      websiteDomain,
+      and(
+        eq(websiteDomain.orgId, organization.id),
+        eq(websiteDomain.isPrimary, true),
+        eq(websiteDomain.isActive, true)
+      )
+    )
     .leftJoin(clicksSq, eq(clicksSq.linkId, affiliateLink.id))
     .leftJoin(referralsSq, eq(referralsSq.linkId, affiliateLink.id))
     .leftJoin(invoicesSq, eq(invoicesSq.linkId, affiliateLink.id))
@@ -111,4 +123,25 @@ export async function getAffiliateLinksWithStatsAction(
         eq(affiliateLink.organizationId, decoded.orgId)
       )
     )
+
+  return rows.map(
+    ({
+      websiteUrl,
+      referralParam,
+      brandedLinksEnabled,
+      brandedLinkPrefix,
+      primaryDomain,
+      ...rest
+    }) => ({
+      ...rest,
+      fullUrl: buildAffiliateReferralUrl({
+        websiteUrl,
+        referralParam,
+        code: rest.id,
+        brandedLinksEnabled,
+        brandedLinkPrefix,
+        primaryDomain,
+      }),
+    })
+  )
 }
