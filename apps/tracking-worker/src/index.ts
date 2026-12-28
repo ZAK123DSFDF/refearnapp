@@ -64,6 +64,7 @@ export default {
 		// Your Vercel app likely doesn't use this specific folder name.
 		const isCompiledAsset = url.pathname.startsWith('/_astro/');
 		const isDocsPage = url.pathname.startsWith('/docs');
+		const isChangelogPage = url.pathname === '/changelog' || url.pathname.startsWith('/changelog/');
 		const isBlogPage = url.pathname.startsWith('/blog');
 		const shouldServeAstro =
 			isBlogPage ||
@@ -78,7 +79,8 @@ export default {
 					isOneTimePage ||
 					isOpenSourcePage ||
 					isSelfHostedAlternativePage ||
-					isDocsPage));
+					isDocsPage ||
+					isChangelogPage));
 		if (shouldServeAstro) {
 			const resp = await fetch(`${PAGES_URL}${url.pathname}${url.search}`);
 			const newResp = new Response(resp.body, resp);

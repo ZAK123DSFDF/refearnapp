@@ -1,0 +1,331 @@
+---
+import Layout from "../layouts/Layout.astro"
+import Header from "../components/Header.astro"
+import Footer from "../components/Footer.astro"
+import {
+	changelogEntries,
+	GITHUB_RELEASES_URL,
+	type ChangelogCategory,
+} from "../data/changelog"
+
+const pageTitle = "Changelog | RefearnApp"
+const pageDescription =
+	"See what's new in RefearnApp — new features, integrations, security upgrades, and self-hosted release notes."
+
+const filters: ("All" | ChangelogCategory)[] = [
+	"All",
+	"Feature",
+	"Security",
+	"Self-Hosted",
+	"Breaking",
+	"Fix",
+]
+
+const badgeClasses: Record<ChangelogCategory, string> = {
+	Feature: "border-indigo-200 bg-indigo-50 text-indigo-700",
+	Security: "border-emerald-200 bg-emerald-50 text-emerald-700",
+	"Self-Hosted": "border-slate-200 bg-slate-100 text-slate-700",
+	Breaking: "border-amber-200 bg-amber-50 text-amber-800",
+	Fix: "border-sky-200 bg-sky-50 text-sky-700",
+}
+---
+
+<Layout
+	title={pageTitle}
+	description={pageDescription}
+	image="/opengraph-update.png"
+	indexable={true}
+>
+	<Header />
+
+	<main id="main-content" class="grow bg-white pt-28 pb-24 lg:pt-36">
+		<div class="mx-auto max-w-5xl px-6 lg:px-8">
+			{/* Page Header */}
+			<div class="mb-12 max-w-2xl">
+				<span
+					class="mb-3 inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-bold tracking-wide text-indigo-700 uppercase"
+				>
+					<span class="h-1.5 w-1.5 rounded-full bg-indigo-600"></span>
+					Product Updates
+				</span>
+				<h1
+					class="text-4xl font-black tracking-tight text-slate-900 sm:text-5xl"
+				>
+					Changelog
+				</h1>
+				<p class="mt-4 text-lg leading-relaxed text-slate-600">
+					New features, payout integrations, security hardening, and self-hosted
+					upgrade notes for RefearnApp.
+				</p>
+
+				<div class="mt-6 flex flex-wrap items-center gap-3">
+					<a
+						href={GITHUB_RELEASES_URL}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-sm transition-colors hover:border-indigo-200 hover:text-indigo-600"
+					>
+						View on GitHub Releases ↗
+					</a>
+					<a
+						href="/docs"
+						class="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-slate-800"
+					>
+						Self-Hosted Upgrade Docs →
+					</a>
+				</div>
+			</div>
+
+			{/* Category Filters */}
+			<div
+				class="mb-12 flex flex-wrap gap-2 border-b border-slate-200 pb-6"
+				role="tablist"
+				aria-label="Filter changelog by category"
+			>
+				{filters.map((filter, idx) => (
+					<button
+						type="button"
+						data-filter={filter}
+						class:list={[
+							"changelog-filter rounded-full border px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer",
+							idx === 0
+								? "border-slate-900 bg-slate-900 text-white"
+								: "border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-600",
+						]}
+					>
+						{filter}
+					</button>
+				))}
+			</div>
+
+			{/* Timeline Entries */}
+			<div class="space-y-14">
+				{changelogEntries.map((entry) => (
+					<article
+						id={entry.version}
+						data-categories={entry.categories.join(",")}
+						class="changelog-entry scroll-mt-28 grid grid-cols-1 gap-6 lg:grid-cols-[200px_1fr] lg:gap-10"
+					>
+						{/* Left Column: Version & Date */}
+						<div class="lg:sticky lg:top-28 lg:self-start">
+							<div class="flex flex-wrap items-center gap-2">
+								<a
+									href={`#${entry.version}`}
+									class="font-mono text-sm font-black text-slate-900 transition-colors hover:text-indigo-600"
+								>
+									{entry.version}
+								</a>
+								{entry.isLatest && (
+									<span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold tracking-wide text-emerald-800 uppercase">
+										Latest
+									</span>
+								)}
+							</div>
+							<time
+								datetime={entry.date}
+								class="mt-1 block text-xs font-semibold text-slate-500"
+							>
+								{entry.displayDate}
+							</time>
+							<a
+								href={`${GITHUB_RELEASES_URL}/tag/${entry.version}`}
+								target="_blank"
+								rel="noopener noreferrer"
+								class="mt-2 inline-block text-xs font-medium text-indigo-600 hover:underline"
+							>
+								GitHub release ↗
+							</a>
+						</div>
+
+						{/* Right Column: Card Content */}
+						<div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+							<div class="mb-4 flex flex-wrap gap-2">
+								{entry.categories.map((cat) => (
+									<span
+										class={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${badgeClasses[cat]}`}
+									>
+										{cat}
+									</span>
+								))}
+							</div>
+
+							<h2 class="text-2xl font-black tracking-tight text-slate-900">
+								{entry.title}
+							</h2>
+							<p class="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
+								{entry.summary}
+							</p>
+
+							{entry.actionRequired && (
+								<div class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900 sm:text-sm">
+									<strong class="font-bold">Action required:</strong>{" "}
+									{entry.actionRequired}
+								</div>
+							)}
+
+							<div class="mt-6 space-y-6">
+								{entry.highlights.map((section) => (
+									<div>
+										<h3 class="mb-2.5 text-sm font-bold text-slate-900">
+											{section.title}
+										</h3>
+										<ul class="list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-600">
+											{section.items.map((item) => (
+												<li>{item}</li>
+											))}
+										</ul>
+									</div>
+								))}
+							</div>
+
+							{(entry.preMigrationSql ||
+								entry.envVars?.length ||
+								entry.upgradeSteps?.length) && (
+								<details class="group mt-6 rounded-xl border border-slate-200 bg-slate-50/70">
+									<summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-xs font-bold text-slate-800 select-none">
+										<span>Self-hosted upgrade notes</span>
+										<span class="text-slate-400 transition-transform group-open:rotate-180">
+											▾
+										</span>
+									</summary>
+
+									<div class="space-y-4 border-t border-slate-200 p-4 text-xs">
+										{entry.preMigrationSql && (
+											<div>
+												<p class="mb-1.5 font-bold text-amber-900">
+													Pre-migration SQL cleanup
+												</p>
+												<pre class="overflow-x-auto rounded-lg bg-slate-900 p-3 font-mono text-[11px] text-amber-300">
+													<code>{entry.preMigrationSql}</code>
+												</pre>
+											</div>
+										)}
+
+										{entry.envVars && entry.envVars.length > 0 && (
+											<div>
+												<p class="mb-2 font-bold text-slate-800">
+													Environment variables
+												</p>
+												<div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+													<table class="w-full text-left text-[11px]">
+														<thead class="bg-slate-50 text-slate-500 uppercase">
+															<tr>
+																<th class="px-3 py-2 font-bold">Variable</th>
+																<th class="px-3 py-2 font-bold">Status</th>
+																<th class="px-3 py-2 font-bold">Description</th>
+															</tr>
+														</thead>
+														<tbody class="divide-y divide-slate-100">
+															{entry.envVars.map((env) => (
+																<tr>
+																	<td class="px-3 py-2 font-mono font-bold text-indigo-600 whitespace-nowrap">
+																		{env.name}
+																	</td>
+																	<td class="px-3 py-2 text-slate-700 whitespace-nowrap">
+																		{env.status}
+																	</td>
+																	<td class="px-3 py-2 text-slate-600">
+																		{env.description}
+																	</td>
+																</tr>
+															))}
+														</tbody>
+													</table>
+												</div>
+											</div>
+										)}
+
+										{entry.upgradeSteps && entry.upgradeSteps.length > 0 && (
+											<div>
+												<p class="mb-1.5 font-bold text-slate-800">
+													Upgrade steps
+												</p>
+												<ol class="list-decimal space-y-1.5 pl-5 font-mono text-[11px] text-slate-700">
+													{entry.upgradeSteps.map((step) => (
+														<li>{step}</li>
+													))}
+												</ol>
+											</div>
+										)}
+									</div>
+								</details>
+							)}
+						</div>
+					</article>
+				))}
+			</div>
+
+			{/* Empty State for Filters */}
+			<p
+				id="changelog-empty"
+				class="mt-10 hidden text-center text-sm text-slate-500"
+			>
+				No releases match this filter yet.
+			</p>
+
+			{/* Bottom CTA */}
+			<div class="mt-20 rounded-2xl border border-slate-200 bg-slate-50 p-8 text-center">
+				<h2 class="text-2xl font-black tracking-tight text-slate-900">
+					Ready to launch your affiliate program?
+				</h2>
+				<p class="mx-auto mt-2 max-w-xl text-sm text-slate-600">
+					Run RefearnApp on your own VPS for free, or skip the setup with
+					Managed Cloud.
+				</p>
+				<div class="mt-6 flex flex-wrap justify-center gap-3">
+					<a
+						href="/#pricing"
+						class="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-slate-800"
+					>
+						See Pricing
+					</a>
+					<a
+						href="/docs"
+						class="rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 transition-colors hover:border-indigo-200 hover:text-indigo-600"
+					>
+						Read Docs
+					</a>
+				</div>
+			</div>
+		</div>
+	</main>
+
+	<Footer />
+
+	<script>
+		const buttons = document.querySelectorAll<HTMLButtonElement>(".changelog-filter")
+		const entries = document.querySelectorAll<HTMLElement>(".changelog-entry")
+		const emptyState = document.getElementById("changelog-empty")
+
+		const ACTIVE = ["border-slate-900", "bg-slate-900", "text-white"]
+		const INACTIVE = [
+			"border-slate-200",
+			"bg-white",
+			"text-slate-600",
+			"hover:border-indigo-300",
+			"hover:text-indigo-600",
+		]
+
+		buttons.forEach((btn) => {
+			btn.addEventListener("click", () => {
+				const selected = btn.dataset.filter || "All"
+
+				buttons.forEach((b) => {
+					const isActive = b === btn
+					b.classList.remove(...(isActive ? INACTIVE : ACTIVE))
+					b.classList.add(...(isActive ? ACTIVE : INACTIVE))
+				})
+
+				let visibleCount = 0
+				entries.forEach((entry) => {
+					const cats = (entry.dataset.categories || "").split(",")
+					const show = selected === "All" || cats.includes(selected)
+					entry.classList.toggle("hidden", !show)
+					if (show) visibleCount++
+				})
+
+				emptyState?.classList.toggle("hidden", visibleCount > 0)
+			})
+		})
+	</script>
+</Layout>

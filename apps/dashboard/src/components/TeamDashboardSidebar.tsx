@@ -32,6 +32,7 @@ import { useCloseSidebarOnNavigation } from "@/hooks/useCloseSidebarOnNavigation
 import { OrgHeader } from "@/components/ui-custom/OrgHeader"
 import { SidebarHelp } from "@/components/ui-custom/SidebarHelp"
 import { SystemUpdate } from "@/components/ui-custom/SystemUpdate"
+import { SidebarChangelog } from "@/components/ui-custom/Sidebar/SidebarChangelog"
 
 // Menu items for the sidebar
 
@@ -163,6 +164,7 @@ const TeamDashboardSidebar = ({
             Support & Updates
           </div>
           <SidebarGroupContent className="px-4 space-y-4">
+            <SidebarChangelog />
             <div className="flex items-center gap-2 pb-4">
               <div className="flex-1">
                 <SidebarHelp />

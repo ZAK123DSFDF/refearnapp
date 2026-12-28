@@ -57,6 +57,7 @@ import { InputField } from "@/components/Auth/FormFields"
 import { SidebarBilling } from "@/components/ui-custom/Sidebar/SidebarBilling"
 import { SidebarDiscord } from "@/components/ui-custom/Sidebar/SidebarDiscord"
 import { usePolarPortal } from "@/hooks/usePolarPortal"
+import { SidebarChangelog } from "@/components/ui-custom/Sidebar/SidebarChangelog"
 
 // Menu items for the sidebar
 
@@ -407,6 +408,7 @@ const OrganizationDashboardSidebar = ({
               isDeactivating={deactivateMutation.isPending}
               onOpenPortal={openPortal}
             />
+            <SidebarChangelog />
             <div className="flex items-center gap-2 pb-4">
               <div className="flex-1">
                 <SidebarHelp />
