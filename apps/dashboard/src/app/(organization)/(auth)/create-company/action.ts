@@ -19,6 +19,7 @@ import { MutationData } from "@/lib/types/organization/response"
 import { handleAction } from "@/lib/handleAction"
 import { getUserPlan } from "@/lib/server/organization/getUserPlan"
 import { isReservedDomain } from "@/lib/constants/domains"
+import { DEFAULT_BRANDED_LINK_PREFIX } from "@/lib/constants/brandedLinks"
 import { AppError } from "@/lib/exceptions"
 
 const s3Client = new S3Client({
@@ -108,6 +109,9 @@ export const CreateOrganization = async (
         logoUrl: input.logoUrl || null,
         programType: input.programType,
         isPrivate: isPrivate,
+        brandedLinksEnabled: true,
+        brandedLinkPrefix: DEFAULT_BRANDED_LINK_PREFIX,
+        brandedLinkPreviousPrefixes: [],
         enabledPayoutProviders: ["tremendous"],
         tremendousFeeMode: "sender_pays",
       })

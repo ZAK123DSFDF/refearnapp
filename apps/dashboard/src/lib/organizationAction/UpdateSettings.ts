@@ -14,6 +14,10 @@ import { buildRedisUpdates } from "@/util/BuildRedisUpdates"
 import { syncOrgDataToRedisLinks } from "@/lib/server/organization/syncOrgDataToRedisLinks"
 import { AppError } from "@/lib/exceptions"
 import { isOrgCurrencyLocked } from "@/lib/server/organization/isOrgCurrencyLocked"
+import {
+  normalizeBrandedLinkPrefix,
+  validateBrandedLinkPrefix,
+} from "@/lib/constants/brandedLinks"
 
 export async function updateSettings(
   data: Partial<OrgData> & { id: string },
@@ -115,6 +119,70 @@ export async function updateSettings(
   }
   if (data.tremendousFeeMode !== undefined) {
     updateData.tremendousFeeMode = data.tremendousFeeMode
+  }
+  if (
+    data.brandedLinksEnabled !== undefined ||
+    data.brandedLinkPrefix !== undefined
+  ) {
+    const [existingOrg] = await db
+      .select({
+        brandedLinksEnabled: organization.brandedLinksEnabled,
+        brandedLinkPrefix: organization.brandedLinkPrefix,
+        brandedLinkPreviousPrefixes: organization.brandedLinkPreviousPrefixes,
+      })
+      .from(organization)
+      .where(eq(organization.id, data.id))
+      .limit(1)
+
+    if (existingOrg) {
+      const currentPrefix = normalizeBrandedLinkPrefix(
+        existingOrg.brandedLinkPrefix
+      )
+      const previousSet = new Set(
+        (existingOrg.brandedLinkPreviousPrefixes ?? [])
+          .map(normalizeBrandedLinkPrefix)
+          .filter(Boolean)
+      )
+
+      const nextEnabled =
+        data.brandedLinksEnabled ?? existingOrg.brandedLinksEnabled
+      let nextPrefix = currentPrefix
+
+      if (data.brandedLinkPrefix !== undefined) {
+        const check = validateBrandedLinkPrefix(data.brandedLinkPrefix)
+        if (!check.ok) {
+          throw new AppError({
+            status: 400,
+            toast: check.error,
+          })
+        }
+        nextPrefix = check.value
+      }
+
+      // Preserve the old prefix whenever renamed (if it was active or previously enabled)
+      if (nextPrefix !== currentPrefix) {
+        if (existingOrg.brandedLinksEnabled) {
+          previousSet.add(currentPrefix)
+        }
+        updateData.brandedLinkPrefix = nextPrefix
+      }
+
+      // Preserve the current prefix when toggling branded links OFF so live creator links never 404
+      if (existingOrg.brandedLinksEnabled && !nextEnabled) {
+        previousSet.add(currentPrefix)
+      }
+
+      // Avoid duplicating the active prefix in previousPrefixes while enabled
+      if (nextEnabled) {
+        previousSet.delete(nextPrefix)
+      }
+
+      if (data.brandedLinksEnabled !== undefined) {
+        updateData.brandedLinksEnabled = nextEnabled
+      }
+
+      updateData.brandedLinkPreviousPrefixes = Array.from(previousSet)
+    }
   }
   if (Object.keys(updateData).length === 0) return
 

@@ -32,7 +32,8 @@ export const useLinksColumns = (
         cell: ({ row }) => {
           const url: string = row.getValue("fullUrl")
           const slug: string = row.original.id // "my-slug"
-          const baseUrl = url && slug ? url.split(slug)[0] : ""
+          const slugIndex = url && slug ? url.lastIndexOf(slug) : -1
+          const baseUrl = slugIndex >= 0 ? url.slice(0, slugIndex) : ""
 
           const [isHovered, setIsHovered] = useState(false)
           const [copied, setCopied] = useState(false)

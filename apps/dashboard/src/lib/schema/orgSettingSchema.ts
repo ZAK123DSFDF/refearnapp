@@ -1,4 +1,9 @@
 import { z } from "zod"
+import {
+  DEFAULT_BRANDED_LINK_PREFIX,
+  normalizeBrandedLinkPrefix,
+  validateBrandedLinkPrefix,
+} from "@/lib/constants/brandedLinks"
 
 export const orgSettingsSchema = z.object({
   id: z.string().min(1),
@@ -7,12 +12,22 @@ export const orgSettingsSchema = z.object({
   logoUrl: z.string().nullable(),
   description: z.string().max(500).nullable(),
   openGraphUrl: z.string().nullable(),
-  supportEmail: z
-    .string()
-    .email("Invalid email address")
-    .optional()
-    .or(z.literal("")),
+  supportEmail: z.email("Invalid email address").optional().or(z.literal("")),
   referralParam: z.enum(["ref", "via", "aff"]),
+  brandedLinksEnabled: z.boolean().default(false),
+  brandedLinkPrefix: z
+    .string()
+    .transform((v) => normalizeBrandedLinkPrefix(v))
+    .superRefine((v, ctx) => {
+      const check = validateBrandedLinkPrefix(v)
+      if (!check.ok) {
+        ctx.addIssue({
+          code: "custom",
+          message: check.error,
+        })
+      }
+    })
+    .default(DEFAULT_BRANDED_LINK_PREFIX),
   cookieLifetimeValue: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid amount"),
   cookieLifetimeUnit: z.enum(["day", "week", "month", "year"]),
   commissionType: z.enum(["PERCENTAGE", "FLAT_FEE"]),

@@ -43,6 +43,10 @@ import { SwitchField } from "@/components/ui-custom/SwitchField"
 import { Checkbox } from "@/components/ui/checkbox"
 import type { PayoutProvider } from "@/db/schema"
 import { PayoutAutomationSettings } from "@/components/pages/Dashboard/Settings/PayoutAutomationSettings"
+import {
+  DEFAULT_BRANDED_LINK_PREFIX,
+  normalizeBrandedLinkPrefix,
+} from "@/lib/constants/brandedLinks"
 
 type OrgFormData = z.infer<typeof orgSettingsSchema>
 type Props = {
@@ -50,6 +54,7 @@ type Props = {
   plan: string
   isTeam?: boolean
   currencyLocked?: boolean
+  primaryDomain?: string | null
 }
 
 export default function Settings({
@@ -57,6 +62,7 @@ export default function Settings({
   plan,
   isTeam = false,
   currencyLocked = false,
+  primaryDomain = null,
 }: Props) {
   useVerifyTeamSession(orgData.id, isTeam)
   const safeDefaults: OrgFormData = useMemo(
@@ -68,6 +74,9 @@ export default function Settings({
       description: orgData?.description ?? "",
       openGraphUrl: orgData?.openGraphUrl ?? "",
       referralParam: (orgData?.referralParam as "ref" | "via" | "aff") ?? "ref",
+      brandedLinksEnabled: orgData?.brandedLinksEnabled ?? false,
+      brandedLinkPrefix:
+        orgData?.brandedLinkPrefix ?? DEFAULT_BRANDED_LINK_PREFIX,
       cookieLifetimeValue: String(orgData?.cookieLifetimeValue ?? "30"),
       cookieLifetimeUnit:
         (orgData?.cookieLifetimeUnit as "day" | "week" | "month" | "year") ??
@@ -134,7 +143,7 @@ export default function Settings({
     return deepEqual(currentValues, safeDefaults)
   }, [currentValues, safeDefaults])
   const onSubmit = (data: OrgFormData) => {
-    const changed = (Object.keys(data) as (keyof OrgData)[]).reduce(
+    const changed = (Object.keys(data) as (keyof OrgFormData)[]).reduce(
       (acc, key) => {
         if (!deepEqual(data[key], safeDefaults[key])) {
           acc[key] = data[key] as any
@@ -300,6 +309,73 @@ export default function Settings({
                   orgName={orgData.name}
                 />
               </div>
+            </CardContent>
+          </Card>
+
+          {/* Branded Referral Links */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Link2 className="h-5 w-5 text-primary" />
+                Branded Referral Links
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <SwitchField
+                control={form.control}
+                name="brandedLinksEnabled"
+                label="Enable Branded Short Links"
+                description="Share clean links on your affiliate portal domain instead of raw ?ref= query strings. Direct query links keep working automatically."
+              />
+
+              {form.watch("brandedLinksEnabled") && (
+                <div className="space-y-3 max-w-md">
+                  <InputField
+                    control={form.control}
+                    name="brandedLinkPrefix"
+                    label="Link Prefix"
+                    placeholder="go"
+                    type="text"
+                    icon={Link2}
+                    affiliate={false}
+                  />
+                  <div className="rounded-md border bg-muted/40 p-3 text-xs space-y-1">
+                    <p className="font-medium text-foreground">Live preview</p>
+                    <p className="font-mono break-all text-muted-foreground">
+                      https://{primaryDomain || "your-portal-domain.com"}/
+                      {normalizeBrandedLinkPrefix(
+                        form.watch("brandedLinkPrefix") || ""
+                      ) || DEFAULT_BRANDED_LINK_PREFIX}
+                      /john
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Redirects (302) to{" "}
+                      <span className="font-mono">
+                        https://
+                        {(form.watch("websiteUrl") || "example.com").replace(
+                          /^https?:\/\//i,
+                          ""
+                        )}
+                        ?{form.watch("referralParam") || "ref"}=john
+                      </span>
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {orgData.brandedLinkPreviousPrefixes?.length > 0 && (
+                <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-1.5 pt-1">
+                  <span>Previous prefixes still redirecting:</span>
+                  {orgData.brandedLinkPreviousPrefixes.map((p) => (
+                    <span
+                      key={p}
+                      className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[11px]"
+                    >
+                      /{p}/
+                    </span>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
 

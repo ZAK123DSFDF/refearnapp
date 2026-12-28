@@ -37,6 +37,7 @@
     "clean": "turbo run clean && rm -rf node_modules",
     "logs": "wrangler tail --filter @repo/tracking-worker",
     "pack:custom": "bash scripts/pack.sh",
+    "generate:prefixes": "pnpm --filter @repo/dashboard run generate:prefixes",
     "typecheck": "turbo typecheck"
   },
   "devDependencies": {

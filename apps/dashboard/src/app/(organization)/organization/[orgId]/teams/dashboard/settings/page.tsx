@@ -10,6 +10,7 @@ import { getTeamOrgSettings } from "@/lib/server/team/getTeamOrgSettings"
 import { getOrgPlan } from "@/lib/server/organization/getUserPlan"
 import { getLicense } from "@/lib/server/organization/getLicense"
 import { isOrgCurrencyLocked } from "@/lib/server/organization/isOrgCurrencyLocked"
+import { getPrimaryActiveDomain } from "@/lib/server/organization/getOrgBaseUrl"
 export async function generateMetadata({
   params,
 }: OrgIdProps): Promise<Metadata> {
@@ -25,12 +26,13 @@ export async function generateMetadata({
 const SettingsPage = async ({ params }: OrgIdProps) => {
   const orgId = await getValidatedOrgFromParams({ params })
   await requireTeamWithOrg(orgId)
-  const [orgResponse, planInfo, licenseResult, currencyLocked] =
+  const [orgResponse, planInfo, licenseResult, currencyLocked, primaryDomain] =
     await Promise.all([
       getTeamOrgSettings(orgId),
       getOrgPlan(orgId),
       getLicense(),
       isOrgCurrencyLocked(orgId),
+      getPrimaryActiveDomain(orgId),
     ])
   if (!orgResponse.ok) {
     return <ErrorCard message={orgResponse.error || "Something went wrong"} />
@@ -50,6 +52,7 @@ const SettingsPage = async ({ params }: OrgIdProps) => {
       orgData={orgResponse.data}
       plan={isUltimate ? "ULTIMATE" : planInfo.plan}
       currencyLocked={currencyLocked}
+      primaryDomain={primaryDomain}
       isTeam
     />
   )
