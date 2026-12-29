@@ -1,9 +1,11 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
-import { googleButtonCustomizationAtom } from "@/store/AuthCustomizationAtom"
-import { useAtomValue } from "jotai"
+import type { CSSProperties } from "react"
 import { useEffect, useState } from "react"
+import { useAtomValue } from "jotai"
+import { Button } from "@/components/arc/button/button"
+import { googleButtonCustomizationAtom } from "@/store/AuthCustomizationAtom"
+import styles from "@/components/Auth/auth.module.css"
 
 type GoogleButtonProps = {
   affiliate: boolean
@@ -33,12 +35,15 @@ export function GoogleButton({
   } = useAtomValue(googleButtonCustomizationAtom)
   const [txnId, setTxnId] = useState<string | null>(null)
   const [polarCheckoutId, setPolarCheckoutId] = useState<string | null>(null)
+
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search)
     setTxnId(urlParams.get("txn"))
     setPolarCheckoutId(urlParams.get("checkout_id"))
   }, [])
+
   const type = isTeam ? "team" : affiliate ? "affiliate" : "organization"
+
   const handleClick = () => {
     if (disabled) return
     if (isPreview) {
@@ -47,29 +52,46 @@ export function GoogleButton({
       window.location.href = `/api/auth/google?type=${type}&orgId=${orgId}&rememberMe=${rememberMe}&page=${page}&txn=${txnId || ""}&checkoutId=${encodeURIComponent(polarCheckoutId || "")}&appsumoKey=${appsumoKey || ""}`
     }
   }
-  const buttonStyles = affiliate
-    ? {
-        backgroundColor: googleButtonBackgroundColor || undefined,
-        color: googleButtonTextColor || undefined,
-      }
-    : {}
+
+  const buttonStyles: CSSProperties | undefined =
+    affiliate && !disabled
+      ? {
+          backgroundColor: googleButtonBackgroundColor || undefined,
+          color: googleButtonTextColor || undefined,
+        }
+      : undefined
+
+  const customIcon = affiliate && googleIconColor
+
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="secondary"
       onClick={handleClick}
-      className="w-full flex items-center gap-2"
+      className={styles.fullButton}
       disabled={disabled}
-      style={disabled ? {} : buttonStyles}
+      style={buttonStyles}
     >
       <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 48 48"
-        className="w-5 h-5"
+        className={styles.googleIcon}
+        viewBox="0 0 24 24"
+        aria-hidden="true"
       >
         <path
-          d="M44.5 20H24v8.5h11.8C34.7 33.9 30.1 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 6 .9 8.3 2.9l6.3-6.3C35.5 4.9 30 3 24 3 12.4 3 3 12.4 3 24s9.4 21 21 21c10.9 0 20-7.9 20-21 0-1.3-.1-2.2-.5-4z"
-          fill={affiliate ? googleIconColor || "#4285F4" : "#4285F4"}
+          fill={customIcon ? googleIconColor : "#4285F4"}
+          d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+        />
+        <path
+          fill={customIcon ? googleIconColor : "#34A853"}
+          d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+        />
+        <path
+          fill={customIcon ? googleIconColor : "#FBBC05"}
+          d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+        />
+        <path
+          fill={customIcon ? googleIconColor : "#EA4335"}
+          d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
         />
       </svg>
       Continue with Google

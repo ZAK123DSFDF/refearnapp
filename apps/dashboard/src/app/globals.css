@@ -42,6 +42,11 @@
     --sidebar-accent-foreground: 240 5.9% 10%;
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 217.2 91.2% 59.8%;
+    --sh-background: 220 33% 98%;
+    --sh-foreground: 220 14% 15%;
+    --sh-accent: 210 30% 96%;
+    --sh-accent-foreground: 210 80% 40%;
+    --sh-border: 220 13% 91%;
   }
 
   .dark {
@@ -80,6 +85,11 @@
     --sidebar-accent-foreground: 240 4.8% 95.9%;
     --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 217.2 91.2% 59.8%;
+    --sh-background: 220 14% 10%;
+    --sh-foreground: 0 0% 98%;
+    --sh-accent: 220 14% 15%;
+    --sh-accent-foreground: 210 30% 90%;
+    --sh-border: 220 14% 20%;
   }
 }
 

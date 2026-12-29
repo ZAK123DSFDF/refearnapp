@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
-import { Geist, Geist_Mono } from "next/font/google"
+import { Geist, Geist_Mono, Inter } from "next/font/google"
 import "./globals.css"
+import "../components/arc/foundation.css"
 import { Analytics } from "@vercel/analytics/react"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import QueryProvider from "@/provider/Query"
@@ -9,8 +10,13 @@ import React from "react"
 import { buildMetadata } from "@/util/BuildMetadata"
 import Script from "next/script"
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const geist = Geist({
+  variable: "--font-geist",
+  subsets: ["latin"],
+})
+
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 })
 
@@ -18,6 +24,7 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 })
+
 export const metadata: Metadata = buildMetadata({
   indexable: true,
 })
@@ -30,7 +37,9 @@ export default function RootLayout({
   const UMAMI_ID = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID
   return (
     <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable}`}>
+      <body
+        className={`${geist.variable} ${inter.variable} ${geistMono.variable}`}
+      >
         {UMAMI_ID && (
           <Script
             async

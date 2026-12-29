@@ -1,15 +1,16 @@
 "use client"
 
 import React from "react"
-import { AlertTriangle } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import { useAtomValue } from "jotai"
 import {
   buttonCustomizationAtom,
   themeCustomizationAtom,
 } from "@/store/AuthCustomizationAtom"
+import { Button } from "@/components/arc/button/button"
+import { Alert } from "@/components/arc/alert/alert"
 import { ButtonCustomizationOptions } from "@/components/ui-custom/Customization/AuthCustomization/ButtonCustomizationOptions"
 import { ThemeCustomizationOptions } from "@/components/ui-custom/Customization/AuthCustomization/ThemeCustomizationOptions"
+import styles from "@/components/Auth/auth.module.css"
 
 interface ErrorStateProps {
   message?: string
@@ -36,72 +37,71 @@ const ErrorState: React.FC<ErrorStateProps> = ({
   const backgroundColor = affiliate ? theme.backgroundColor : undefined
 
   return (
-    <div
-      className="relative flex flex-col items-center justify-center h-screen space-y-6"
+    <main
+      className={styles.statePage}
       style={{
         backgroundColor: withoutBackground
           ? undefined
-          : backgroundColor || "white",
+          : backgroundColor || undefined,
       }}
     >
-      {/* Icon + customization */}
-      <div className="flex items-center space-x-2">
-        <AlertTriangle
-          className="w-16 h-16"
-          style={{ color: iconColor || "rgb(239 68 68)" }} // fallback red-500
-        />
-        {isPreview && (
-          <ThemeCustomizationOptions
-            name="splashErrorIconColor"
-            buttonSize="w-6 h-6"
-          />
-        )}
-      </div>
-
-      {/* Text + customization */}
-      <div className="flex items-center space-x-2">
-        <p
-          className="text-lg font-medium"
-          style={{ color: textColor || "rgb(55 65 81)" }} // fallback gray-700
+      <div className={styles.stateStack}>
+        <div
+          className={styles.stateSkeleton}
+          style={{
+            ...(iconColor ? { "--danger": iconColor } : {}),
+            ...(textColor ? { "--text-secondary": textColor } : {}),
+          } as React.CSSProperties}
         >
-          {message}
-        </p>
+          <Alert tone="danger" title="Could not load page">
+            {message}
+          </Alert>
+        </div>
+
         {isPreview && (
-          <ThemeCustomizationOptions
-            name="splashErrorTextColor"
-            buttonSize="w-6 h-6"
-          />
+          <div className={styles.inlineControl}>
+            <ThemeCustomizationOptions
+              name="splashErrorIconColor"
+              buttonSize="w-6 h-6"
+            />
+            <ThemeCustomizationOptions
+              name="splashErrorTextColor"
+              buttonSize="w-6 h-6"
+            />
+          </div>
+        )}
+
+        {(onRetry || isPreview) && (
+          <div className={styles.inlineControl}>
+            {onRetry && (
+              <Button
+                variant="secondary"
+                onClick={onRetry}
+                style={{
+                  backgroundColor:
+                    (affiliate && buttonBackgroundColor) || undefined,
+                  color: (affiliate && buttonTextColor) || undefined,
+                  borderColor:
+                    (affiliate && buttonBackgroundColor) || undefined,
+                }}
+              >
+                Try again
+              </Button>
+            )}
+
+            {isPreview && (
+              <ButtonCustomizationOptions onlyShowEnabled size="w-6 h-6" />
+            )}
+          </div>
         )}
       </div>
 
-      {/* Retry + button customization */}
-      {(onRetry || isPreview) && (
-        <div className="flex items-center space-x-3 mt-4">
-          {onRetry && (
-            <Button
-              onClick={onRetry}
-              style={{
-                backgroundColor: affiliate ? buttonBackgroundColor : undefined,
-                color: affiliate ? buttonTextColor : undefined,
-              }}
-            >
-              Retry
-            </Button>
-          )}
-
-          {isPreview && (
-            <ButtonCustomizationOptions onlyShowEnabled size="w-6 h-6" />
-          )}
-        </div>
-      )}
-
-      {/* Background customization (preview) */}
       {isPreview && !withoutBackground && (
-        <div className="absolute bottom-0 left-0 z-50 p-2">
+        <div className={styles.previewPageBg}>
           <ThemeCustomizationOptions name="backgroundColor" showLabel={false} />
         </div>
       )}
-    </div>
+    </main>
   )
 }
 

@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import styles from "@/components/Auth/auth.module.css"
 
 interface LinkButtonProps {
   isPreview: boolean
@@ -21,15 +22,16 @@ export const LinkButton = ({
   className,
   setTab,
 }: LinkButtonProps) => {
+  const classes = [styles.textLink, className].filter(Boolean).join(" ")
+  const colorStyle = linkTextColor ? { color: linkTextColor } : undefined
+
   if (isPreview && tabName) {
     return (
       <button
         type="button"
         onClick={() => setTab?.(tabName)}
-        className={`text-sm font-medium hover:underline underline-offset-4 text-primary ${className || ""}`}
-        style={{
-          color: linkTextColor || undefined,
-        }}
+        className={classes}
+        style={colorStyle}
       >
         {label}
       </button>
@@ -37,13 +39,7 @@ export const LinkButton = ({
   }
 
   return (
-    <Link
-      href={href || "#"}
-      className={`text-sm font-medium hover:underline underline-offset-4 text-primary ${className || ""}`}
-      style={{
-        color: linkTextColor || undefined,
-      }}
-    >
+    <Link href={href || "#"} className={classes} style={colorStyle}>
       {label}
     </Link>
   )

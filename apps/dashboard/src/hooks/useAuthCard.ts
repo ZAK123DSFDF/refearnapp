@@ -1,9 +1,10 @@
+import type { CSSProperties } from "react"
 import { getShadowWithColor } from "@/util/GetShadowWithColor"
 import { toValidShadowSize } from "@/util/ValidateShadowColor"
 import { useAtomValue } from "jotai"
 import { cardCustomizationAtom } from "@/store/AuthCustomizationAtom"
 
-export function useAuthCard(affiliate: boolean) {
+export function useAuthCard(affiliate: boolean): CSSProperties {
   const {
     cardShadow,
     cardShadowColor,
@@ -12,18 +13,21 @@ export function useAuthCard(affiliate: boolean) {
     cardBackgroundColor,
     cardShadowThickness,
   } = useAtomValue(cardCustomizationAtom)
+
+  if (!affiliate) {
+    return {}
+  }
+
   return {
-    backgroundColor: (affiliate && cardBackgroundColor) || undefined,
-    boxShadow:
-      affiliate && cardShadow
-        ? getShadowWithColor(
-            toValidShadowSize(cardShadowThickness),
-            cardShadowColor
-          )
-        : undefined,
-    border:
-      affiliate && cardBorder
-        ? `1px solid ${cardBorderColor || "transparent"}`
-        : "none",
+    backgroundColor: cardBackgroundColor || undefined,
+    boxShadow: cardShadow
+      ? getShadowWithColor(
+          toValidShadowSize(cardShadowThickness),
+          cardShadowColor
+        )
+      : undefined,
+    border: cardBorder
+      ? `1px solid ${cardBorderColor || "var(--border)"}`
+      : "none",
   }
 }

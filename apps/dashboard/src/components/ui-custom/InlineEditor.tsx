@@ -1,65 +1,82 @@
+"use client"
+
 import { RichTextEditor } from "@/components/ui-custom/RichTextEditor"
 import { useEffect, useState } from "react"
 import { Pencil } from "lucide-react"
 import { IsRichTextEmpty } from "@/util/IsRichTextEmpty"
 import { useAtom } from "jotai"
 import { notesCustomizationAtom } from "@/store/AuthCustomizationAtom"
+import { Button } from "@/components/arc/button/button"
+import styles from "@/components/Auth/auth.module.css"
 
 type NotesKey =
-  "customNotesLogin" | "customNotesSignup" | "customNotesOnboarding"
+  | "customNotesLogin"
+  | "customNotesSignup"
+  | "customNotesOnboarding"
 
 const DefaultAuthHeader = ({ name }: { name: NotesKey }) => {
   if (name === "customNotesLogin") {
     return (
-      <>
-        <h2 className="text-2xl font-bold text-center">Welcome back</h2>
-        <p className="text-center text-muted-foreground">
-          Enter your credentials to access your account
+      <header className={styles.cardHeader}>
+        <h1 className={styles.title}>Welcome back</h1>
+        <p className={styles.subtitle}>
+          Enter your credentials to access your account.
         </p>
-      </>
+      </header>
     )
   }
 
   if (name === "customNotesOnboarding") {
     return (
-      <>
-        <h2 className="text-2xl font-bold text-center">Complete Application</h2>
-        <p className="text-center text-muted-foreground">
-          Finalize your profile to get started
+      <header className={styles.cardHeader}>
+        <h1 className={styles.title}>Complete application</h1>
+        <p className={styles.subtitle}>
+          Finalize your profile to get started.
         </p>
-      </>
+      </header>
     )
   }
 
   return (
-    <>
-      <h2 className="text-2xl font-bold text-center">Create An Account</h2>
-      <p className="text-center text-muted-foreground">
-        Enter Your Information to Sign Up
+    <header className={styles.cardHeader}>
+      <h1 className={styles.title}>Create an account</h1>
+      <p className={styles.subtitle}>
+        Enter your details to join the program.
       </p>
-    </>
+    </header>
   )
 }
 
 export const InlineNotesEditor = ({ name }: { name: NotesKey }) => {
   const [notes, setNotes] = useAtom(notesCustomizationAtom)
-
-  // FIX: Access the content dynamically using the 'name' key
   const currentContent = notes[name] || ""
 
   const [isEditing, setIsEditing] = useState(false)
   const [tempContent, setTempContent] = useState<string>(currentContent)
+
   useEffect(() => {
     setTempContent(currentContent)
   }, [currentContent])
 
   if (isEditing) {
     return (
-      <div className="border rounded p-4 bg-background">
+      <div className={styles.notesEditorBox}>
         <RichTextEditor content={tempContent} onChange={setTempContent} />
-        <div className="mt-2 flex gap-2 justify-end">
-          <button
-            className="bg-primary text-primary-foreground text-xs px-3 py-1.5 rounded font-medium"
+        <div className={styles.notesActions}>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setTempContent(currentContent)
+              setIsEditing(false)
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            size="sm"
             onClick={() => {
               setNotes({
                 ...notes,
@@ -68,17 +85,8 @@ export const InlineNotesEditor = ({ name }: { name: NotesKey }) => {
               setIsEditing(false)
             }}
           >
-            Apply Changes
-          </button>
-          <button
-            className="px-3 py-1.5 border rounded text-xs font-medium"
-            onClick={() => {
-              setTempContent(currentContent)
-              setIsEditing(false)
-            }}
-          >
-            Cancel
-          </button>
+            Apply changes
+          </Button>
         </div>
       </div>
     )
@@ -87,22 +95,22 @@ export const InlineNotesEditor = ({ name }: { name: NotesKey }) => {
   const showDefault = IsRichTextEmpty(currentContent)
 
   return (
-    <div className="group relative">
-      <div className="flex-1">
-        {showDefault ? (
-          <DefaultAuthHeader name={name} />
-        ) : (
-          <div
-            className="rich-text-preview"
-            dangerouslySetInnerHTML={{ __html: currentContent }}
-          />
-        )}
-      </div>
+    <div className={styles.notesWrap}>
+      {showDefault ? (
+        <DefaultAuthHeader name={name} />
+      ) : (
+        <div
+          className="rich-text-preview"
+          dangerouslySetInnerHTML={{ __html: currentContent }}
+        />
+      )}
       <button
-        className="absolute -right-6 top-0 opacity-0 group-hover:opacity-100 transition-opacity text-primary"
+        type="button"
+        className={styles.notesEditBtn}
         onClick={() => setIsEditing(true)}
+        aria-label="Edit header copy"
       >
-        <Pencil className="w-4 h-4" />
+        <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />
       </button>
     </div>
   )

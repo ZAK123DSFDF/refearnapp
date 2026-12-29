@@ -1,44 +1,34 @@
 "use client"
+
 import React, { useState } from "react"
-import { Lock, ArrowRight, Loader2 } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { useAtomValue } from "jotai"
 import { Form } from "@/components/ui/form"
+import { Button } from "@/components/arc/button/button"
 import { InputField } from "@/components/Auth/FormFields"
+import { AuthShell } from "@/components/Auth/AuthShell"
 import {
   ResetPasswordFormValues,
   passwordSchema,
 } from "@/lib/schema/passwordSchema"
-import { CardCustomizationOptions } from "@/components/ui-custom/Customization/AuthCustomization/CardCustomizationOptions"
+import { resetOrganizationPasswordServer } from "@/app/(organization)/(auth)/reset-password/action"
+import { resetAffiliatePasswordServer } from "@/app/affiliate/[orgId]/(auth)/reset-password/action"
+import { resetTeamPasswordServer } from "@/app/(organization)/organization/[orgId]/teams/(auth)/reset-password/action"
 import { InputCustomizationOptions } from "@/components/ui-custom/Customization/AuthCustomization/InputCustomizationOptions"
 import { ThemeCustomizationOptions } from "@/components/ui-custom/Customization/AuthCustomization/ThemeCustomizationOptions"
 import { ButtonCustomizationOptions } from "@/components/ui-custom/Customization/AuthCustomization/ButtonCustomizationOptions"
 import { useCustomToast } from "@/components/ui-custom/ShowCustomToast"
 import { LinkButton } from "@/components/ui-custom/LinkButton"
-import { useAuthCard } from "@/hooks/useAuthCard"
-import { resetOrganizationPasswordServer } from "@/app/(organization)/(auth)/reset-password/action"
-import { resetAffiliatePasswordServer } from "@/app/affiliate/[orgId]/(auth)/reset-password/action"
-import { useAtomValue } from "jotai"
 import {
   buttonCustomizationAtom,
   themeCustomizationAtom,
 } from "@/store/AuthCustomizationAtom"
 import { useAffiliatePath } from "@/hooks/useUrl"
-import { OrgHeader } from "@/components/ui-custom/OrgHeader"
 import { useAppMutation } from "@/hooks/useAppMutation"
-import { resetTeamPasswordServer } from "@/app/(organization)/organization/[orgId]/teams/(auth)/reset-password/action"
-import { PoweredByBranding } from "@/components/ui-custom/PoweredByBranding"
-import { useContrastColor } from "@/hooks/useContrastColor"
-import { useBrandingPreference } from "@/hooks/useBrandingPreference"
+import styles from "@/components/Auth/auth.module.css"
+
 type Props = {
   userId: string
   orgId?: string
@@ -47,6 +37,7 @@ type Props = {
   affiliate: boolean
   isTeam?: boolean
 }
+
 const ResetPassword = ({
   userId,
   orgId,
@@ -57,17 +48,13 @@ const ResetPassword = ({
 }: Props) => {
   const form = useForm<ResetPasswordFormValues>({
     resolver: zodResolver(passwordSchema),
-    defaultValues: {
-      password: "",
-      confirmPassword: "",
-    },
+    defaultValues: { password: "", confirmPassword: "" },
   })
 
   const [pending, setPending] = useState(false)
   const { getPath } = useAffiliatePath(orgId)
   const { showCustomToast } = useCustomToast()
   const {
-    backgroundColor,
     linkTextColor,
     tertiaryTextColor,
     primaryCustomization,
@@ -79,8 +66,7 @@ const ResetPassword = ({
     buttonDisabledBackgroundColor,
     buttonTextColor,
   } = useAtomValue(buttonCustomizationAtom)
-  const authCardStyle = useAuthCard(affiliate)
-  const textColor = useContrastColor(backgroundColor)
+
   const affiliateMutation = useAppMutation(resetAffiliatePasswordServer, {
     affiliate,
     disableSuccessToast: true,
@@ -93,6 +79,7 @@ const ResetPassword = ({
     affiliate,
     disableSuccessToast: true,
   })
+
   const onSubmit = async (data: ResetPasswordFormValues) => {
     if (isPreview) {
       setPending(true)
@@ -102,45 +89,34 @@ const ResetPassword = ({
       if (data.password === "notcorrect123") {
         showCustomToast({
           type: "error",
-          title: "something went wrong",
-          description: "something went wrong",
+          title: "Could not update password",
+          description: "Please try again.",
           affiliate,
         })
       } else {
-        // Simulate success
         showCustomToast({
           type: "success",
-          title: "Password Changed Successfully",
-          description: "Password Changed Successfully",
+          title: "Password updated",
+          description: "Your password has been changed.",
           affiliate,
         })
       }
-
       return
     }
-    try {
-      if (isTeam && orgId) {
-        teamMutation.mutate({
-          teamId: userId,
-          orgId,
-          password: data.password,
-        })
-      } else if (orgId && affiliate) {
-        affiliateMutation.mutate({
-          affiliateId: userId,
-          orgId,
-          password: data.password,
-        })
-      } else {
-        normalMutation.mutate({
-          userId,
-          password: data.password,
-        })
-      }
-    } catch (error) {
-      console.error("Password reset failed", error)
+
+    if (isTeam && orgId) {
+      teamMutation.mutate({ teamId: userId, orgId, password: data.password })
+    } else if (orgId && affiliate) {
+      affiliateMutation.mutate({
+        affiliateId: userId,
+        orgId,
+        password: data.password,
+      })
+    } else {
+      normalMutation.mutate({ userId, password: data.password })
     }
   }
+
   const isSubmitting =
     pending ||
     (affiliate
@@ -148,214 +124,142 @@ const ResetPassword = ({
       : isTeam
         ? teamMutation.isPending
         : normalMutation.isPending)
-  const { showBranding, isLoading: brandingLoading } = useBrandingPreference(
-    orgId,
-    affiliate
-  )
+
   return (
-    <div
-      className={`relative min-h-screen flex items-center justify-center p-4 ${
-        affiliate && backgroundColor
-          ? ""
-          : "bg-gradient-to-b from-background to-background/80"
-      }`}
-      style={{
-        backgroundColor: (affiliate && backgroundColor) || undefined,
-      }}
+    <AuthShell
+      orgId={orgId}
+      affiliate={affiliate}
+      isPreview={isPreview}
+      showHeader
+      noHeaderRedirect
     >
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <OrgHeader
-            orgId={orgId}
-            affiliate={affiliate}
-            isPreview={isPreview}
-            noRedirect
-          />
-        </div>
-
-        <Card
-          className="relative transition-shadow duration-300"
-          style={authCardStyle}
-        >
-          <CardHeader className="space-y-1">
-            <div className="flex flex-row gap-2 justify-center">
-              <CardTitle
-                className="text-2xl font-bold text-center"
-                style={{
-                  color: (affiliate && primaryCustomization) || undefined,
-                }}
-              >
-                Reset Password
-              </CardTitle>
-              {isPreview && (
-                <ThemeCustomizationOptions
-                  name="primaryCustomization"
-                  showLabel={false}
-                  buttonSize="w-4 h-4"
-                />
-              )}
-            </div>
-            <div className="flex flex-row gap-2 justify-center">
-              <CardDescription
-                className="text-center"
-                style={{
-                  color: (affiliate && secondaryCustomization) || undefined,
-                }}
-              >
-                Enter your new password
-              </CardDescription>
-              {isPreview && (
-                <ThemeCustomizationOptions
-                  name="secondaryCustomization"
-                  showLabel={false}
-                  buttonSize="w-4 h-4"
-                />
-              )}
-            </div>
-          </CardHeader>
-          <CardContent>
-            <Form {...form}>
-              <form
-                onSubmit={form.handleSubmit(onSubmit)}
-                className="relative space-y-4"
-              >
-                {isPreview && (
-                  <div className="absolute top-[-10] right-0">
-                    <InputCustomizationOptions size="w-6 h-6" />
-                  </div>
-                )}
-                <InputField
-                  control={form.control}
-                  name="password"
-                  label="New Password"
-                  placeholder="••••••••"
-                  type="password"
-                  icon={Lock}
-                  showPasswordToggle={true}
-                  affiliate={affiliate}
-                />
-
-                <InputField
-                  control={form.control}
-                  name="confirmPassword"
-                  label="Confirm New Password"
-                  placeholder="••••••••"
-                  type="password"
-                  icon={Lock}
-                  showPasswordToggle={true}
-                  affiliate={affiliate}
-                />
-
-                <Button
-                  type="submit"
-                  className="w-full"
-                  disabled={isSubmitting}
-                  style={{
-                    backgroundColor: isSubmitting
-                      ? (affiliate && buttonDisabledBackgroundColor) ||
-                        undefined
-                      : (affiliate && buttonBackgroundColor) || undefined,
-                    color: isSubmitting
-                      ? (affiliate && buttonDisabledTextColor) || undefined
-                      : (affiliate && buttonTextColor) || undefined,
-                  }}
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2
-                        className="h-4 w-4 animate-spin mr-2"
-                        style={{
-                          color:
-                            (affiliate && buttonDisabledTextColor) || undefined,
-                        }}
-                      />
-                      Updating password...
-                    </>
-                  ) : (
-                    <>
-                      Reset Password{" "}
-                      <ArrowRight
-                        className="h-4 w-4 ml-2"
-                        style={{
-                          color: (affiliate && buttonTextColor) || undefined,
-                        }}
-                      />
-                    </>
-                  )}
-                </Button>
-                {isPreview && <ButtonCustomizationOptions size="w-6 h-6" />}
-              </form>
-            </Form>
-          </CardContent>
-          <CardFooter className="flex flex-col space-y-4">
-            <div
-              className="mt-4 text-center text-sm"
-              style={{
-                color: (affiliate && tertiaryTextColor) || undefined,
-              }}
-            >
-              <div className="flex flex-row gap-2">
-                {isPreview && (
-                  <ThemeCustomizationOptions
-                    name="tertiaryTextColor"
-                    showLabel={false}
-                    buttonSize="w-4 h-4"
-                  />
-                )}
-                <span>Remember your password?</span>
-              </div>
-              <div className="flex flex-row gap-2 justify-center">
-                {isPreview && (
-                  <ThemeCustomizationOptions
-                    name="linkTextColor"
-                    showLabel={false}
-                    buttonSize="w-4 h-4"
-                  />
-                )}
-                <LinkButton
-                  isPreview={isPreview}
-                  label="Login"
-                  tabName="login"
-                  href={
-                    isTeam && orgId
-                      ? `/organization/${orgId}/teams/login`
-                      : affiliate && orgId
-                        ? getPath("login")
-                        : "/login"
-                  }
-                  setTab={setTab}
-                  linkTextColor={linkTextColor}
-                />
-              </div>
-            </div>
-          </CardFooter>
+      <header className={styles.cardHeader}>
+        <div className={styles.titleRow}>
+          <h1
+            className={styles.title}
+            style={{
+              color: (affiliate && primaryCustomization) || undefined,
+            }}
+          >
+            Reset password
+          </h1>
           {isPreview && (
-            <div className="absolute bottom-0 left-0 p-2">
-              <CardCustomizationOptions
-                triggerSize="w-6 h-6"
-                dropdownSize="w-[150px]"
-              />
+            <ThemeCustomizationOptions
+              name="primaryCustomization"
+              showLabel={false}
+              buttonSize="w-4 h-4"
+            />
+          )}
+        </div>
+        <div className={styles.titleRow}>
+          <p
+            className={styles.subtitle}
+            style={{
+              color: (affiliate && secondaryCustomization) || undefined,
+            }}
+          >
+            Enter a new password for your account.
+          </p>
+          {isPreview && (
+            <ThemeCustomizationOptions
+              name="secondaryCustomization"
+              showLabel={false}
+              buttonSize="w-4 h-4"
+            />
+          )}
+        </div>
+      </header>
+
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className={styles.form}>
+          {isPreview && (
+            <div className={styles.previewTopRight}>
+              <InputCustomizationOptions size="w-6 h-6" />
             </div>
           )}
-        </Card>
-        {affiliate && (
-          <PoweredByBranding
-            color={textColor}
-            isLoading={brandingLoading}
-            showBranding={showBranding}
+
+          <InputField
+            control={form.control}
+            name="password"
+            label="New password"
+            placeholder="Enter a new password"
+            type="password"
+            autoComplete="new-password"
+            showPasswordToggle
+            affiliate={affiliate}
           />
-        )}
-      </div>
-      {isPreview && (
-        <div className="absolute bottom-0 left-0 z-50">
-          <ThemeCustomizationOptions
-            buttonSize="w-4 h-4 lg:w-8 lg:h-8"
-            name="backgroundColor"
-            showLabel={false}
+
+          <InputField
+            control={form.control}
+            name="confirmPassword"
+            label="Confirm new password"
+            placeholder="Re-enter your new password"
+            type="password"
+            autoComplete="new-password"
+            showPasswordToggle
+            affiliate={affiliate}
+          />
+
+          <Button
+            type="submit"
+            className={styles.fullButton}
+            loading={isSubmitting}
+            style={{
+              backgroundColor: isSubmitting
+                ? (affiliate && buttonDisabledBackgroundColor) || undefined
+                : (affiliate && buttonBackgroundColor) || undefined,
+              borderColor: isSubmitting
+                ? (affiliate && buttonDisabledBackgroundColor) || undefined
+                : (affiliate && buttonBackgroundColor) || undefined,
+              color: isSubmitting
+                ? (affiliate && buttonDisabledTextColor) || undefined
+                : (affiliate && buttonTextColor) || undefined,
+            }}
+          >
+            Update password
+            <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+          </Button>
+          {isPreview && <ButtonCustomizationOptions size="w-6 h-6" />}
+        </form>
+      </Form>
+
+      <div
+        className={styles.footer}
+        style={{ color: (affiliate && tertiaryTextColor) || undefined }}
+      >
+        <div className={styles.footerLine}>
+          {isPreview && (
+            <ThemeCustomizationOptions
+              name="tertiaryTextColor"
+              showLabel={false}
+              buttonSize="w-4 h-4"
+            />
+          )}
+          <span>Remember your password?</span>
+          {isPreview && (
+            <ThemeCustomizationOptions
+              name="linkTextColor"
+              showLabel={false}
+              buttonSize="w-4 h-4"
+            />
+          )}
+          <LinkButton
+            isPreview={isPreview}
+            label="Sign in"
+            tabName="login"
+            href={
+              isTeam && orgId
+                ? `/organization/${orgId}/teams/login`
+                : affiliate && orgId
+                  ? getPath("login")
+                  : "/login"
+            }
+            setTab={setTab}
+            linkTextColor={affiliate ? linkTextColor : undefined}
           />
         </div>
-      )}
-    </div>
+      </div>
+    </AuthShell>
   )
 }
 

@@ -1,21 +1,16 @@
 "use client"
-import { Eye, EyeOff } from "lucide-react"
-import {
-  FormField,
-  FormItem,
-  FormLabel,
-  FormControl,
-} from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
-import { Checkbox } from "@/components/ui/checkbox"
-import React, { useState } from "react"
+
+import React, { type CSSProperties } from "react"
 import { useAtomValue } from "jotai"
+import { FormField, FormItem, FormControl } from "@/components/ui/form"
+import { Input } from "@/components/arc/input/input"
+import { PasswordField } from "@/components/arc/password-field/password-field"
+import { Checkbox } from "@/components/arc/checkbox/checkbox"
 import {
-  cardCustomizationAtom,
   checkboxCustomizationAtom,
   inputCustomizationAtom,
 } from "@/store/AuthCustomizationAtom"
-import { Textarea } from "@/components/ui/textarea"
+import styles from "./auth.module.css"
 
 type InputFieldProps = {
   control: any
@@ -30,6 +25,42 @@ type InputFieldProps = {
   disabled?: boolean
   leading?: string
   trailing?: string
+  autoComplete?: string
+}
+
+function buildInputVars(
+  affiliate: boolean,
+  hasError: boolean,
+  colors: ReturnType<typeof useAtomValue<typeof inputCustomizationAtom>>
+): CSSProperties | undefined {
+  if (!affiliate) return undefined
+
+  const vars: Record<string, string> = {}
+  const border = hasError
+    ? colors.inputErrorBorderColor
+    : colors.inputBorderColor
+  const text = hasError ? colors.inputErrorTextColor : colors.inputTextColor
+
+  if (colors.inputLabelColor && !hasError) {
+    vars["--foreground"] = colors.inputLabelColor
+  }
+  if (hasError && colors.inputLabelErrorColor) {
+    vars["--danger"] = colors.inputLabelErrorColor
+  }
+  if (text) {
+    vars["--auth-input-text"] = text
+  }
+  if (border) {
+    vars["--border-strong"] = border
+  }
+  if (colors.inputBorderFocusColor) {
+    vars["--accent"] = colors.inputBorderFocusColor
+  }
+  if (colors.inputPlaceholderTextColor) {
+    vars["--text-muted"] = colors.inputPlaceholderTextColor
+  }
+
+  return vars as CSSProperties
 }
 
 export const InputField = ({
@@ -38,139 +69,150 @@ export const InputField = ({
   label,
   placeholder,
   type,
-  icon,
   showPasswordToggle = false,
   profile = false,
   affiliate,
   disabled = false,
   leading,
   trailing,
+  autoComplete,
 }: InputFieldProps) => {
-  const [showPassword, setShowPassword] = useState(false)
-  const Icon = icon
-  const {
-    inputBorderColor,
-    inputErrorBorderColor,
-    inputErrorTextColor,
-    inputIconColor,
-    inputPlaceholderTextColor,
-    inputLabelColor,
-    inputBorderFocusColor,
-    inputLabelErrorColor,
-    inputTextColor,
-  } = useAtomValue(inputCustomizationAtom)
-  const { cardBackgroundColor } = useAtomValue(cardCustomizationAtom)
+  const colors = useAtomValue(inputCustomizationAtom)
+
   return (
     <FormField
       control={control}
       name={name}
-      render={({ field, fieldState }) => (
-        <FormItem>
-          <FormLabel
-            className={fieldState.error ? "text-destructive" : ""}
-            style={{
-              color: fieldState.error
-                ? (affiliate && inputLabelErrorColor) || undefined
-                : (affiliate && inputLabelColor) || undefined,
-            }}
-          >
-            {label}
-          </FormLabel>
-          <FormControl>
-            <div className="relative">
-              {Icon && (
-                <Icon
-                  className={`absolute left-3 top-2.5 h-5 w-5 text-muted-foreground ${
-                    disabled ? "opacity-50 cursor-not-allowed" : ""
-                  }`}
-                  style={{
-                    color: disabled
-                      ? "#9ca3af"
-                      : (affiliate && inputIconColor) || undefined,
-                  }}
-                />
-              )}
-              {leading && (
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
-                  {leading}
-                </span>
-              )}
-              <Input
-                type={showPasswordToggle && showPassword ? "text" : type}
-                placeholder={placeholder}
-                disabled={disabled}
-                className={`auth-input-placeholder border ${
-                  leading ? "pl-[70px]" : icon ? "pl-10" : "pl-3"
-                } ${profile ? "w-full sm:w-[280px]" : "w-full"} ${
-                  fieldState.error
-                    ? "border-destructive focus-visible:ring-destructive"
-                    : ""
-                }`}
-                style={{
-                  color: fieldState.error
-                    ? (affiliate && inputErrorTextColor) || undefined
-                    : (affiliate && inputTextColor) || undefined,
-                  borderColor: fieldState.error
-                    ? (affiliate && inputErrorBorderColor) || undefined
-                    : (affiliate && inputBorderColor) || undefined,
-                }}
-                {...field}
-              />
+      render={({ field, fieldState }) => {
+        const errorMessage = fieldState.error?.message
+        const styleVars = buildInputVars(affiliate, !!errorMessage, colors)
+        const textStyle: CSSProperties | undefined =
+          affiliate && (errorMessage ? colors.inputErrorTextColor : colors.inputTextColor)
+            ? {
+                color: errorMessage
+                  ? colors.inputErrorTextColor
+                  : colors.inputTextColor,
+              }
+            : undefined
 
-              <style>{`
-                 .auth-input-placeholder::placeholder {
-                      color: ${(affiliate && inputPlaceholderTextColor) || undefined} !important;
-                          }
-                  input:focus.auth-input-placeholder {
-                      outline: none !important;
-                      border-color: ${(affiliate && inputBorderFocusColor) || undefined} !important;
-                      box-shadow: 0 0 0 1px ${(affiliate && inputBorderFocusColor) || undefined} !important;
-                           }
-                     input.auth-input-placeholder:-webkit-autofill {
-                         box-shadow: 0 0 0px 1000px ${(affiliate && cardBackgroundColor) || undefined} inset !important;
-                         -webkit-box-shadow: 0 0 0px 1000px ${(affiliate && cardBackgroundColor) || undefined} inset !important;
-                         -webkit-text-fill-color: ${(affiliate && inputTextColor) || undefined} !important;
-                          transition: background-color 9999s ease-in-out 0s;
-                            }
-                  `}</style>
-              {trailing && (
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
-                  {trailing}
-                </span>
-              )}
-              {showPasswordToggle && (
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-2.5 text-muted-foreground hover:text-foreground"
-                  style={{ color: (affiliate && inputIconColor) || undefined }}
+        if (showPasswordToggle || type === "password") {
+          return (
+            <FormItem>
+              <div className={styles.fieldWrap} style={styleVars}>
+                <FormControl>
+                  <PasswordField
+                    {...field}
+                    label={label}
+                    placeholder={placeholder}
+                    disabled={disabled}
+                    autoComplete={autoComplete}
+                    aria-invalid={errorMessage ? true : undefined}
+                    aria-describedby={
+                      errorMessage ? `${field.name}-error` : undefined
+                    }
+                    className={profile ? styles.profileInput : undefined}
+                    style={textStyle}
+                  />
+                </FormControl>
+                {errorMessage && (
+                  <p
+                    id={`${field.name}-error`}
+                    className={styles.fieldError}
+                    role="alert"
+                    style={
+                      affiliate && colors.inputLabelErrorColor
+                        ? { color: colors.inputLabelErrorColor }
+                        : undefined
+                    }
+                  >
+                    {errorMessage}
+                  </p>
+                )}
+              </div>
+            </FormItem>
+          )
+        }
+
+        if (leading || trailing) {
+          return (
+            <FormItem>
+              <div className={styles.fieldWrap} style={styleVars}>
+                <label
+                  htmlFor={field.name}
+                  className={`${styles.fieldLabel} ${errorMessage ? styles.fieldLabelError : ""}`}
+                  style={{
+                    color: errorMessage
+                      ? (affiliate && colors.inputLabelErrorColor) || undefined
+                      : (affiliate && colors.inputLabelColor) || undefined,
+                  }}
                 >
-                  {showPassword ? (
-                    <EyeOff className="h-5 w-5" />
-                  ) : (
-                    <Eye className="h-5 w-5" />
-                  )}
-                </button>
-              )}
+                  {label}
+                </label>
+                <FormControl>
+                  <div
+                    className={styles.affixShell}
+                    data-invalid={errorMessage ? "true" : undefined}
+                  >
+                    {leading && (
+                      <span className={styles.affixText}>{leading}</span>
+                    )}
+                    <input
+                      {...field}
+                      id={field.name}
+                      type={type}
+                      placeholder={placeholder}
+                      disabled={disabled}
+                      autoComplete={autoComplete}
+                      aria-invalid={errorMessage ? true : undefined}
+                      aria-describedby={
+                        errorMessage ? `${field.name}-error` : undefined
+                      }
+                      className={`${styles.affixInput} ${profile ? styles.profileInput : ""}`}
+                      style={textStyle}
+                    />
+                    {trailing && (
+                      <span className={styles.affixText}>{trailing}</span>
+                    )}
+                  </div>
+                </FormControl>
+                {errorMessage && (
+                  <p
+                    id={`${field.name}-error`}
+                    className={styles.fieldError}
+                    role="alert"
+                  >
+                    {errorMessage}
+                  </p>
+                )}
+              </div>
+            </FormItem>
+          )
+        }
+
+        return (
+          <FormItem>
+            <div style={styleVars}>
+              <FormControl>
+                <Input
+                  {...field}
+                  label={label}
+                  type={type}
+                  placeholder={placeholder}
+                  disabled={disabled}
+                  autoComplete={autoComplete}
+                  error={errorMessage}
+                  className={profile ? styles.profileInput : undefined}
+                  style={textStyle}
+                />
+              </FormControl>
             </div>
-          </FormControl>
-          {fieldState.error && (
-            <div
-              style={{
-                color: (affiliate && inputLabelErrorColor) || "red",
-                fontSize: "0.875rem",
-                fontWeight: 500,
-                marginTop: "0.25rem",
-              }}
-            >
-              {fieldState.error.message}
-            </div>
-          )}
-        </FormItem>
-      )}
+          </FormItem>
+        )
+      }}
     />
   )
 }
+
 type TextareaFieldProps = {
   control: any
   name: string
@@ -180,6 +222,7 @@ type TextareaFieldProps = {
   affiliate: boolean
   disabled?: boolean
 }
+
 export const TextareaField = ({
   control,
   name,
@@ -189,89 +232,72 @@ export const TextareaField = ({
   affiliate,
   disabled = false,
 }: TextareaFieldProps) => {
-  const {
-    inputBorderColor,
-    inputErrorBorderColor,
-    inputErrorTextColor,
-    inputPlaceholderTextColor,
-    inputLabelColor,
-    inputBorderFocusColor,
-    inputLabelErrorColor,
-    inputTextColor,
-  } = useAtomValue(inputCustomizationAtom)
-  const { cardBackgroundColor } = useAtomValue(cardCustomizationAtom)
+  const colors = useAtomValue(inputCustomizationAtom)
 
   return (
     <FormField
       control={control}
       name={name}
-      render={({ field, fieldState }) => (
-        <FormItem>
-          <FormLabel
-            className={fieldState.error ? "text-destructive" : ""}
-            style={{
-              color: fieldState.error
-                ? (affiliate && inputLabelErrorColor) || undefined
-                : (affiliate && inputLabelColor) || undefined,
-            }}
-          >
-            {label}
-          </FormLabel>
-          <FormControl>
-            <div className="relative">
-              <Textarea
-                {...field}
-                placeholder={placeholder}
-                rows={rows}
-                disabled={disabled}
-                className={`auth-input-placeholder border resize-none ${
-                  fieldState.error
-                    ? "border-destructive focus-visible:ring-destructive"
-                    : ""
-                }`}
+      render={({ field, fieldState }) => {
+        const errorMessage = fieldState.error?.message
+        const styleVars = buildInputVars(affiliate, !!errorMessage, colors)
+        return (
+          <FormItem>
+            <div className={styles.fieldWrap} style={styleVars}>
+              <label
+                htmlFor={field.name}
+                className={`${styles.fieldLabel} ${errorMessage ? styles.fieldLabelError : ""}`}
                 style={{
-                  color: fieldState.error
-                    ? (affiliate && inputErrorTextColor) || undefined
-                    : (affiliate && inputTextColor) || undefined,
-                  borderColor: fieldState.error
-                    ? (affiliate && inputErrorBorderColor) || undefined
-                    : (affiliate && inputBorderColor) || undefined,
+                  color: errorMessage
+                    ? (affiliate && colors.inputLabelErrorColor) || undefined
+                    : (affiliate && colors.inputLabelColor) || undefined,
                 }}
-              />
-              <style>{`
-                .auth-input-placeholder::placeholder {
-                    color: ${(affiliate && inputPlaceholderTextColor) || undefined} !important;
-                }
-                textarea.auth-input-placeholder:focus {
-                    outline: none !important;
-                    border-color: ${(affiliate && inputBorderFocusColor) || undefined} !important;
-                    box-shadow: 0 0 0 1px ${(affiliate && inputBorderFocusColor) || undefined} !important;
-                }
-                textarea.auth-input-placeholder:-webkit-autofill {
-                    box-shadow: 0 0 0px 1000px ${(affiliate && cardBackgroundColor) || undefined} inset !important;
-                    -webkit-box-shadow: 0 0 0px 1000px ${(affiliate && cardBackgroundColor) || undefined} inset !important;
-                    -webkit-text-fill-color: ${(affiliate && inputTextColor) || undefined} !important;
-                }
-              `}</style>
+              >
+                {label}
+              </label>
+              <FormControl>
+                <textarea
+                  {...field}
+                  id={field.name}
+                  placeholder={placeholder}
+                  rows={rows}
+                  disabled={disabled}
+                  aria-invalid={errorMessage ? true : undefined}
+                  aria-describedby={
+                    errorMessage ? `${field.name}-error` : undefined
+                  }
+                  className={styles.textarea}
+                  style={
+                    affiliate &&
+                    (errorMessage
+                      ? colors.inputErrorTextColor
+                      : colors.inputTextColor)
+                      ? {
+                          color: errorMessage
+                            ? colors.inputErrorTextColor
+                            : colors.inputTextColor,
+                        }
+                      : undefined
+                  }
+                />
+              </FormControl>
+              {errorMessage && (
+                <p
+                  id={`${field.name}-error`}
+                  className={styles.fieldError}
+                  role="alert"
+                >
+                  {errorMessage}
+                </p>
+              )}
             </div>
-          </FormControl>
-          {fieldState.error && (
-            <div
-              style={{
-                color: (affiliate && inputLabelErrorColor) || "red",
-                fontSize: "0.875rem",
-                fontWeight: 500,
-                marginTop: "0.25rem",
-              }}
-            >
-              {fieldState.error.message}
-            </div>
-          )}
-        </FormItem>
-      )}
+          </FormItem>
+        )
+      }}
     />
   )
 }
+
 type CheckboxFieldProps = {
   control: any
   name: string
@@ -283,45 +309,38 @@ export const CheckboxField = ({
   control,
   name,
   label,
-  affiliate,
+  affiliate = false,
 }: CheckboxFieldProps) => {
   const { checkboxActiveColor, checkboxInactiveColor, checkboxLabelColor } =
     useAtomValue(checkboxCustomizationAtom)
+
+  const styleVars: CSSProperties | undefined = affiliate
+    ? ({
+        ...(checkboxActiveColor ? { "--control-on": checkboxActiveColor } : {}),
+        ...(checkboxInactiveColor
+          ? { "--border-strong": checkboxInactiveColor }
+          : {}),
+        ...(checkboxLabelColor ? { "--foreground": checkboxLabelColor } : {}),
+      } as CSSProperties)
+    : undefined
+
   return (
     <FormField
       control={control}
       name={name}
-      render={({ field }) => {
-        return (
-          <FormItem>
-            <div className="flex items-center space-x-2">
-              <FormControl>
-                <Checkbox
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                  className="border-2 rounded"
-                  style={{
-                    borderColor: field.value
-                      ? (affiliate && checkboxActiveColor) || undefined
-                      : (affiliate && checkboxInactiveColor) || undefined,
-                    backgroundColor: field.value
-                      ? (affiliate && checkboxActiveColor) || undefined
-                      : "transparent",
-                  }}
-                />
-              </FormControl>
-              <FormLabel
-                className="!mt-0 cursor-pointer"
-                style={{
-                  color: (affiliate && checkboxLabelColor) || undefined,
-                }}
-              >
-                {label}
-              </FormLabel>
-            </div>
-          </FormItem>
-        )
-      }}
+      render={({ field }) => (
+        <FormItem>
+          <div style={styleVars}>
+            <FormControl>
+              <Checkbox
+                label={label}
+                checked={!!field.value}
+                onCheckedChange={(checked) => field.onChange(checked === true)}
+              />
+            </FormControl>
+          </div>
+        </FormItem>
+      )}
     />
   )
 }

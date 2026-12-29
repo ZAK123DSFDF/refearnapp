@@ -1,10 +1,11 @@
 "use client"
 
 import React from "react"
-import { Loader2 } from "lucide-react"
 import { useAtomValue } from "jotai"
 import { themeCustomizationAtom } from "@/store/AuthCustomizationAtom"
 import { ThemeCustomizationOptions } from "@/components/ui-custom/Customization/AuthCustomization/ThemeCustomizationOptions"
+import { Skeleton } from "@/components/arc/skeleton/skeleton"
+import styles from "@/components/Auth/auth.module.css"
 
 type PendingStateProps = {
   withoutBackground?: boolean
@@ -22,55 +23,52 @@ const PendingState = ({
   const theme = useAtomValue(themeCustomizationAtom)
 
   const backgroundColor = affiliate ? theme.backgroundColor : undefined
-  const spinnerColor = affiliate ? theme.splashLoadingColor : undefined
   const textColor = affiliate ? theme.splashLoadingTextColor : undefined
 
   return (
-    <div
-      className={` relative flex flex-col justify-center items-center h-screen space-y-6`}
+    <main
+      className={styles.statePage}
       style={{
         backgroundColor: withoutBackground
           ? undefined
-          : backgroundColor || "white",
+          : backgroundColor || undefined,
       }}
+      aria-busy="true"
     >
-      {/* Spinner + customization */}
-      <div className="flex items-center space-x-2">
-        <Loader2
-          className="w-16 h-16 animate-spin"
-          style={{ color: spinnerColor || "rgb(59 130 246)" }} // fallback blue-500
-        />
-        {isPreview && (
-          <ThemeCustomizationOptions
-            name="splashLoadingColor"
-            buttonSize="w-6 h-6"
-          />
-        )}
+      <div className={styles.stateStack}>
+        <div className={styles.stateSkeleton}>
+          <Skeleton lines={3} label={message} />
+        </div>
+
+        <div className={styles.inlineControl}>
+          <p
+            className={styles.stateText}
+            role="status"
+            style={textColor ? { color: textColor } : undefined}
+          >
+            {message}
+          </p>
+          {isPreview && (
+            <>
+              <ThemeCustomizationOptions
+                name="splashLoadingColor"
+                buttonSize="w-6 h-6"
+              />
+              <ThemeCustomizationOptions
+                name="splashLoadingTextColor"
+                buttonSize="w-6 h-6"
+              />
+            </>
+          )}
+        </div>
       </div>
 
-      {/* Text + customization */}
-      <div className="flex items-center space-x-2">
-        <p
-          className="text-lg font-medium"
-          style={{ color: textColor || "rgb(75 85 99)" }} // fallback gray-600
-        >
-          {message}
-        </p>
-        {isPreview && (
-          <ThemeCustomizationOptions
-            name="splashLoadingTextColor"
-            buttonSize="w-6 h-6"
-          />
-        )}
-      </div>
-
-      {/* Background customization (only when preview & background is shown) */}
       {isPreview && !withoutBackground && (
-        <div className="absolute bottom-0 left-0 z-50">
+        <div className={styles.previewPageBg}>
           <ThemeCustomizationOptions name="backgroundColor" showLabel={false} />
         </div>
       )}
-    </div>
+    </main>
   )
 }
 
