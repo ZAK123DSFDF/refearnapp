@@ -43,7 +43,8 @@ export async function getAffiliateSummaryByRange(
         ),
       db
         .select({
-          signups:
+          totalSignups: sql<number>`count(*)`.mapWith(Number),
+          leads:
             sql<number>`count(case when ${referrals.convertedAt} is null then 1 end)`.mapWith(
               Number
             ),
@@ -116,7 +117,8 @@ export async function getAffiliateSummaryByRange(
     ])
 
     const visitors = clickRes[0]?.clicks ?? 0
-    const signups = refRes[0]?.signups ?? 0
+    const signups = refRes[0]?.totalSignups ?? 0
+    const leads = refRes[0]?.leads ?? 0
     const paidReferrals = refRes[0]?.paidReferrals ?? 0
     const sales = invRes[0]?.sales ?? 0
     const commission = invRes[0]?.commission ?? 0
@@ -128,6 +130,7 @@ export async function getAffiliateSummaryByRange(
     return {
       visitors,
       signups,
+      leads,
       paidReferrals,
       sales,
       commission,
@@ -165,6 +168,7 @@ export async function getAffiliateSummaryByRange(
     totalLinks: totalLinksRow[0]?.count ?? 0,
     totalVisitors: current.visitors,
     totalSignups: current.signups,
+    totalLeads: current.leads,
     totalPaidReferrals: current.paidReferrals,
     clickToSignupRate,
     signupToPaidRate,
@@ -474,6 +478,19 @@ export async function getAffiliateLinksWithRangeStats(
     .groupBy(affiliateInvoice.affiliateLinkId)
     .as("invoices_sq")
 
+  const primaryDomainRow = await db
+    .select({ domainName: websiteDomain.domainName })
+    .from(websiteDomain)
+    .where(
+      and(
+        eq(websiteDomain.orgId, decoded.orgId),
+        eq(websiteDomain.isPrimary, true),
+        eq(websiteDomain.isActive, true)
+      )
+    )
+    .limit(1)
+  const primaryDomain = primaryDomainRow[0]?.domainName ?? null
+
   const rows = await db
     .select({
       id: affiliateLink.id,
@@ -496,18 +513,9 @@ export async function getAffiliateLinksWithRangeStats(
       referralParam: organization.referralParam,
       brandedLinksEnabled: organization.brandedLinksEnabled,
       brandedLinkPrefix: organization.brandedLinkPrefix,
-      primaryDomain: websiteDomain.domainName,
     })
     .from(affiliateLink)
     .innerJoin(organization, eq(organization.id, affiliateLink.organizationId))
-    .leftJoin(
-      websiteDomain,
-      and(
-        eq(websiteDomain.orgId, organization.id),
-        eq(websiteDomain.isPrimary, true),
-        eq(websiteDomain.isActive, true)
-      )
-    )
     .leftJoin(clicksSq, eq(clicksSq.linkId, affiliateLink.id))
     .leftJoin(referralsSq, eq(referralsSq.linkId, affiliateLink.id))
     .leftJoin(invoicesSq, eq(invoicesSq.linkId, affiliateLink.id))
@@ -524,7 +532,6 @@ export async function getAffiliateLinksWithRangeStats(
       referralParam,
       brandedLinksEnabled,
       brandedLinkPrefix,
-      primaryDomain,
       ...rest
     }) => ({
       ...rest,

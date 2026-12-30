@@ -1,4 +1,3 @@
-import React from "react"
 import AffiliatesTable from "@/components/pages/Dashboard/Affiliates/Affiliates"
 import { OrgIdProps } from "@/lib/types/organization/orgId"
 import { getValidatedOrgFromParams } from "@/util/getValidatedOrgFromParams"
