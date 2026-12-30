@@ -2,32 +2,21 @@
 
 import React, { useEffect, useState } from "react"
 import { useAtomValue } from "jotai"
-import { Card, CardContent, CardTitle } from "@/components/ui/card"
-import MonthSelect from "@/components/ui-custom/MonthSelect"
 import { Alert } from "@/components/arc/alert/alert"
 import { Badge } from "@/components/arc/badge/badge"
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-} from "@/components/ui/popover"
-import {
   getDummyAffiliateStats,
-  initialKpiData,
 } from "@/lib/types/analytics/dummyKpiData"
 import { DashboardThemeCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/DashboardThemeCustomizationOptions"
 import { DashboardCardCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/DashboardCardCustomizationOptions"
 import { KpiCardCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/KpiCardCustomizationOptions"
-import { cn } from "@/lib/utils"
 import {
   AffiliateKpiStats,
   OrganizationKpiStats,
 } from "@/lib/types/affiliate/affiliateKpiStats"
-import { mapOrganizationStats } from "@/util/mapStats"
 import { useQueryFilter } from "@/hooks/useQueryFilter"
 import { useDashboardCard } from "@/hooks/useDashboardCard"
-import { formatValue } from "@/util/FormatValue"
 import {
   dashboardThemeCustomizationAtom,
   kpiCardCustomizationAtom,
@@ -37,7 +26,8 @@ import { previewSimulationAtom } from "@/store/PreviewSimulationAtom"
 import { useVerifyTeamSession } from "@/hooks/useVerifyTeamSession"
 import { useVerifyAffiliateSession } from "@/hooks/useVerifyAffiliateSession"
 import { api } from "@/lib/apiClient"
-import styles from "@/components/pages/AffiliateDashboard/affiliate-dashboard.module.css"
+import affStyles from "@/components/pages/AffiliateDashboard/affiliate-dashboard.module.css"
+import orgStyles from "@/components/pages/Dashboard/org-dashboard.module.css"
 
 interface ExtendedAffiliateKpiStats extends AffiliateKpiStats {
   availableUnpaid?: number
@@ -55,19 +45,30 @@ interface ExtendedAffiliateKpiStats extends AffiliateKpiStats {
   }
 }
 
+interface ExtendedOrganizationKpiStats extends OrganizationKpiStats {
+  pendingAffiliates?: number
+  totalLeads?: number
+  availableUnpaid?: number
+  heldUnpaid?: number
+  flaggedInvoicesCount?: number
+  comparison?: {
+    revenueChange?: string
+    commissionChange?: string
+    visitorsChange?: string
+    signupsChange?: string
+    salesChange?: string
+    startDate?: string
+    endDate?: string
+    days?: number
+  }
+}
+
 interface CardsProps {
   orgId: string
   affiliate: boolean
   isPreview?: boolean
   isTeam?: boolean
 }
-
-const organizationColorPairs = [
-  { iconBg: "bg-blue-100", iconColor: "text-blue-600" },
-  { iconBg: "bg-green-100", iconColor: "text-green-600" },
-  { iconBg: "bg-purple-100", iconColor: "text-purple-600" },
-  { iconBg: "bg-yellow-100", iconColor: "text-yellow-600" },
-]
 
 function deltaTone(change?: string): "success" | "danger" | "neutral" | "info" {
   if (!change) return "neutral"
@@ -104,9 +105,7 @@ const Cards = ({
   const dashboardCardStyle = useDashboardCard(affiliate)
   const kpiCard = useAtomValue(kpiCardCustomizationAtom)
 
-  const { filters, setFilters } = useQueryFilter(
-    affiliate ? {} : { yearKey: "kpiYear", monthKey: "kpiMonth" }
-  )
+  const { filters } = useQueryFilter()
 
   const {
     data: affiliateSearchData,
@@ -127,14 +126,14 @@ const Cards = ({
     [
       isTeam ? "team-card" : "organization-card",
       orgId,
-      filters.year,
-      filters.month,
+      filters.startDate,
+      filters.endDate,
     ],
-    (id, year, month) =>
+    (id, y, m, s, e) =>
       isTeam
-        ? api.organization.teams.dashboard.analytics.kpi([id, year, month])
-        : api.organization.dashboard.analytics.kpi([id, year, month]),
-    [orgId, filters.year, filters.month] as const,
+        ? api.organization.teams.dashboard.analytics.kpi([id, y, m, s, e])
+        : api.organization.dashboard.analytics.kpi([id, y, m, s, e]),
+    [orgId, undefined, undefined, filters.startDate, filters.endDate] as const,
     { enabled: !!(!affiliate && orgId && !isPreview) }
   )
 
@@ -160,8 +159,16 @@ const Cards = ({
     return dataCurrency || currency
   }, [affiliate, affiliateSearchData, organizationSearchData, currency])
 
+  const cardCustomStyle = {
+    ...dashboardCardStyle,
+    ...(kpiCard.cardBackgroundColor
+      ? { backgroundColor: kpiCard.cardBackgroundColor }
+      : {}),
+  }
+
   // --- AFFILIATE: MERCURY BALANCE SPLIT ---
   if (affiliate) {
+    const styles = affStyles
     const isLoading =
       (isPreview && (previewLoading || previewSimulation === "loading")) ||
       (!isPreview && affiliateSearchPending)
@@ -205,13 +212,6 @@ const Cards = ({
     const totalSales = stats?.totalSales ?? 0
     const clickToSignupRate = stats?.clickToSignupRate ?? 0
     const signupToPaidRate = stats?.signupToPaidRate ?? 0
-
-    const cardCustomStyle = {
-      ...dashboardCardStyle,
-      ...(kpiCard.cardBackgroundColor
-        ? { backgroundColor: kpiCard.cardBackgroundColor }
-        : {}),
-    }
 
     if (isLoading) {
       return (
@@ -410,102 +410,259 @@ const Cards = ({
     )
   }
 
-  // --- ORGANIZATION / TEAM: preserved unchanged until next revamp step ---
-  const searchError = organizationError
-  const searchData = organizationSearchData
-  const searchPending = organizationSearchPending
-  const isFiltering = !!(filters.year || filters.month)
-  const filteredData = organizationSearchData?.[0]
-    ? mapOrganizationStats(organizationSearchData[0] as OrganizationKpiStats)
-    : []
-  const displayData = isFiltering
-    ? searchPending
-      ? []
-      : searchData
-        ? mapOrganizationStats(searchData[0] as OrganizationKpiStats) ||
-          initialKpiData
-        : []
-    : filteredData
+  // --- ORGANIZATION / TEAM: MERCURY BALANCE SPLIT ---
+  const styles = orgStyles
+  const isLoading =
+    (isPreview && (previewLoading || previewSimulation === "loading")) ||
+    (!isPreview && organizationSearchPending)
+  const isError =
+    (isPreview && previewSimulation === "error") || organizationError
+
+  const previewStats: ExtendedOrganizationKpiStats = {
+    ...getDummyAffiliateStats(displayCurrency),
+    totalAmount: 12450,
+    totalAffiliates: 28,
+    pendingAffiliates: 3,
+    totalLinks: 41,
+    totalLeads: 126,
+    availableUnpaid: 640,
+    heldUnpaid: 120,
+    flaggedInvoicesCount: 2,
+    comparison: {
+      revenueChange: "+16%",
+      commissionChange: "+12%",
+      visitorsChange: "+12%",
+      signupsChange: "+8%",
+      salesChange: "+24%",
+      days: 30,
+    },
+  }
+
+  const stats: ExtendedOrganizationKpiStats | null = isPreview
+    ? previewSimulation === "empty"
+      ? null
+      : previewStats
+    : ((organizationSearchData?.[0] as
+        | ExtendedOrganizationKpiStats
+        | undefined) ?? null)
+
+  const fmtMoney = (amount: number) =>
+    new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: displayCurrency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount)
+
+  const totalAmount = stats?.totalAmount ?? 0
+  const { whole, cents } = splitCurrency(totalAmount, displayCurrency)
+  const totalVisitors = stats?.totalVisitors ?? 0
+  const totalSignups = stats?.totalSignups ?? 0
+  const clickToSignupRate = stats?.clickToSignupRate ?? 0
+  const signupToPaidRate = stats?.signupToPaidRate ?? 0
+
+  if (isLoading) {
+    return (
+      <div className={styles.pageStack} aria-busy="true">
+        <div className={styles.mercuryGrid}>
+          <div className={styles.card}>
+            <Skeleton lines={3} label="Loading revenue summary" />
+          </div>
+          <div className={styles.card}>
+            <Skeleton lines={5} label="Loading program summary" />
+          </div>
+        </div>
+        <div className={styles.stripGrid}>
+          {[0, 1, 2].map((idx) => (
+            <div key={idx} className={styles.stripCard}>
+              <Skeleton lines={2} label="Loading metric" />
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <Alert tone="danger" title="Could not load program summary">
+        {String(organizationError || "Please try again in a moment.")}
+      </Alert>
+    )
+  }
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardContent className="space-y-6 pt-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <CardTitle className="text-lg">
-              <h2 className="text-lg font-semibold">Performance Overview</h2>
-            </CardTitle>
-            <MonthSelect
-              value={{ year: filters.year, month: filters.month }}
-              onChange={(year, month) => setFilters({ year, month })}
-              affiliate={false}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {searchPending ? (
-              Array.from({ length: 4 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="animate-pulse p-3 rounded-lg bg-gray-100 h-20"
-                />
-              ))
-            ) : searchError ? (
-              <div className="col-span-full text-center py-10 text-red-500">
-                {searchError}
-              </div>
-            ) : displayData.length === 0 ? (
-              <div className="col-span-full text-center py-10 text-muted-foreground">
-                No data available.
-              </div>
-            ) : (
-              displayData.map(({ label, value, icon: Icon }, index) => {
-                const defaultColorPair =
-                  organizationColorPairs[index % organizationColorPairs.length]
-                return (
-                  <div
-                    key={label}
-                    className="p-3 flex items-center gap-4 rounded-lg bg-white border shadow-sm text-base"
-                  >
-                    <div
-                      className={cn(
-                        "flex-shrink-0 rounded-xl flex items-center justify-center p-3",
-                        defaultColorPair.iconBg
-                      )}
-                    >
-                      <Icon
-                        className={cn("w-8 h-8", defaultColorPair.iconColor)}
-                      />
-                    </div>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <div className="space-y-1 overflow-hidden cursor-pointer">
-                          <div className="text-muted-foreground font-medium truncate">
-                            {label}
-                          </div>
-                          <div className="font-bold leading-tight truncate">
-                            {formatValue(
-                              label,
-                              value as number,
-                              displayCurrency
-                            )}
-                          </div>
-                        </div>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-fit p-3 rounded-md shadow-lg border bg-white">
-                        <div className="text-sm font-semibold">{label}</div>
-                        <div className="text-base font-bold mt-1">
-                          {formatValue(label, value as number, displayCurrency)}
-                        </div>
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-                )
-              })
+    <div className={styles.pageStack}>
+      <section className={styles.mercuryGrid} aria-label="Revenue summary">
+        <article
+          className={`${styles.card} ${isPreview ? affStyles.cardWithPreview : ""}`}
+          style={cardCustomStyle}
+        >
+          <div className={styles.heroTop}>
+            <span
+              className={styles.stripLabel}
+              style={{
+                color:
+                  kpiCard.cardSecondaryTextColor ||
+                  cardHeaderPrimaryTextColor ||
+                  undefined,
+              }}
+            >
+              Attributed revenue
+            </span>
+            {stats?.comparison?.revenueChange && (
+              <Badge
+                tone={deltaTone(stats.comparison.revenueChange)}
+                size="sm"
+              >
+                {stats.comparison.revenueChange} vs previous period
+              </Badge>
             )}
           </div>
-        </CardContent>
-      </Card>
+
+          <div className={affStyles.heroAmountRow}>
+            <span
+              className={styles.heroAmount}
+              style={{
+                color: kpiCard.cardPrimaryTextColor || undefined,
+              }}
+            >
+              {whole}
+              <span className={styles.heroCents}>{cents}</span>
+            </span>
+          </div>
+
+          <p className={styles.cardMeta}>
+            {stats?.comparison?.days
+              ? `Last ${stats.comparison.days} days (${displayCurrency})`
+              : `Selected reporting range (${displayCurrency})`}
+          </p>
+
+          {isPreview && (
+            <>
+              <div className={affStyles.previewBottomLeft}>
+                <DashboardCardCustomizationOptions
+                  triggerSize="w-6 h-6"
+                  dropdownSize="w-[150px]"
+                />
+              </div>
+              <div className={affStyles.previewBottomRight}>
+                <KpiCardCustomizationOptions
+                  triggerSize="w-6 h-6"
+                  dropdownSize="w-[180px]"
+                />
+              </div>
+            </>
+          )}
+        </article>
+
+        <article className={styles.card} style={cardCustomStyle}>
+          <div className={styles.cardHeader}>
+            <h2
+              className={styles.cardTitle}
+              style={{ color: cardHeaderPrimaryTextColor || undefined }}
+            >
+              Program summary
+            </h2>
+            {isPreview && (
+              <DashboardThemeCustomizationOptions
+                name="cardHeaderPrimaryTextColor"
+                buttonSize="w-4 h-4"
+              />
+            )}
+          </div>
+
+          <dl className={styles.summaryList}>
+            <div className={styles.summaryRow}>
+              <dt>Total affiliates</dt>
+              <dd>
+                {(stats?.totalAffiliates ?? 0).toLocaleString("en-US")}
+                {(stats?.pendingAffiliates ?? 0) > 0
+                  ? ` (${stats?.pendingAffiliates} pending)`
+                  : ""}
+              </dd>
+            </div>
+            <div className={styles.summaryRow}>
+              <dt>Tracking links</dt>
+              <dd>{(stats?.totalLinks ?? 0).toLocaleString("en-US")}</dd>
+            </div>
+            <div className={styles.summaryRow}>
+              <dt>Affiliate commission</dt>
+              <dd>{fmtMoney(stats?.totalCommission ?? 0)}</dd>
+            </div>
+            <div className={styles.summaryRow}>
+              <dt>Paid to affiliates</dt>
+              <dd>{fmtMoney(stats?.totalCommissionPaid ?? 0)}</dd>
+            </div>
+            <div className={styles.summaryRow}>
+              <dt>Unpaid balance</dt>
+              <dd>{fmtMoney(stats?.totalCommissionUnpaid ?? 0)}</dd>
+            </div>
+          </dl>
+        </article>
+      </section>
+
+      <section className={styles.stripGrid} aria-label="Traffic metrics">
+        <article className={styles.stripCard} style={cardCustomStyle}>
+          <div className={styles.stripTop}>
+            <span className={styles.stripLabel}>Clicks</span>
+            {stats?.comparison?.visitorsChange && (
+              <Badge
+                tone={deltaTone(stats.comparison.visitorsChange)}
+                size="sm"
+              >
+                {stats.comparison.visitorsChange}
+              </Badge>
+            )}
+          </div>
+          <p className={styles.stripValue}>
+            {totalVisitors.toLocaleString("en-US")}
+          </p>
+          <p className={styles.cardMeta}>
+            {stats?.totalLinks ?? 0} active tracking links
+          </p>
+        </article>
+
+        <article className={styles.stripCard} style={cardCustomStyle}>
+          <div className={styles.stripTop}>
+            <span className={styles.stripLabel}>Signups</span>
+            {stats?.comparison?.signupsChange && (
+              <Badge
+                tone={deltaTone(stats.comparison.signupsChange)}
+                size="sm"
+              >
+                {stats.comparison.signupsChange}
+              </Badge>
+            )}
+          </div>
+          <p className={styles.stripValue}>
+            {totalSignups.toLocaleString("en-US")}
+          </p>
+          <p className={styles.cardMeta}>
+            {clickToSignupRate}% click to signup rate
+          </p>
+        </article>
+
+        <article className={styles.stripCard} style={cardCustomStyle}>
+          <div className={styles.stripTop}>
+            <span className={styles.stripLabel}>Paid conversions</span>
+            {stats?.comparison?.salesChange && (
+              <Badge
+                tone={deltaTone(stats.comparison.salesChange)}
+                size="sm"
+              >
+                {stats.comparison.salesChange}
+              </Badge>
+            )}
+          </div>
+          <p className={styles.stripValue}>
+            {(stats?.totalPaidReferrals ?? 0).toLocaleString("en-US")}
+          </p>
+          <p className={styles.cardMeta}>
+            {signupToPaidRate}% signup to paid rate
+          </p>
+        </article>
+      </section>
     </div>
   )
 }

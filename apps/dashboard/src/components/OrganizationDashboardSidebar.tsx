@@ -1,35 +1,35 @@
 "use client"
 
 import React, { useState, useMemo } from "react"
+import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { Form } from "@/components/ui/form"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { z } from "zod"
 import {
-  BarChart3,
-  Link as LinkIcon,
-  Users,
-  Settings,
-  CreditCard,
-  Layers,
-  User,
-  Globe,
-  MailQuestion,
-  TicketPercent,
-  MousePointerClick,
-  Lock,
   ArrowLeftRight,
+  BarChart3,
+  Globe,
+  Layers,
+  Link as LinkIcon,
+  Lock,
+  MailQuestion,
+  MousePointerClick,
+  Palette,
+  Settings,
+  TicketPercent,
+  Users,
+  Wallet,
 } from "lucide-react"
+import { Form } from "@/components/ui/form"
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupContent,
   SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import Link from "next/link"
+import { Avatar } from "@/components/arc/avatar/avatar"
 import CreateCompany from "@/components/pages/Create-Company"
 import { DropdownInput } from "@/components/ui-custom/DropDownInput"
 import { useSwitchOrg } from "@/hooks/useSwitchOrg"
@@ -37,6 +37,7 @@ import { OrganizationData } from "@/lib/types/organization/profileTypes"
 import { AppDialog } from "@/components/ui-custom/AppDialog"
 import { PlanInfo } from "@/lib/types/organization/planInfo"
 import { usePaddlePortal } from "@/hooks/usePaddlePortal"
+import { usePolarPortal } from "@/hooks/usePolarPortal"
 import { handlePlanRedirect } from "@/util/HandlePlanRedirect"
 import { OrgHeader } from "@/components/ui-custom/OrgHeader"
 import { useCloseSidebarOnNavigation } from "@/hooks/useCloseSidebarOnNavigation"
@@ -44,10 +45,7 @@ import { SystemUpdate } from "@/components/ui-custom/SystemUpdate"
 import { SidebarHelp } from "@/components/ui-custom/SidebarHelp"
 import { UserLicense } from "@/lib/server/organization/getLicense"
 import { useAccess } from "@/hooks/useAccess"
-import { useForm } from "react-hook-form"
 import { licenseSchema } from "@/lib/schema/licenseSchema"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
 import { useAppMutation } from "@/hooks/useAppMutation"
 import {
   activateLicense,
@@ -56,10 +54,8 @@ import {
 import { InputField } from "@/components/Auth/FormFields"
 import { SidebarBilling } from "@/components/ui-custom/Sidebar/SidebarBilling"
 import { SidebarDiscord } from "@/components/ui-custom/Sidebar/SidebarDiscord"
-import { usePolarPortal } from "@/hooks/usePolarPortal"
 import { SidebarChangelog } from "@/components/ui-custom/Sidebar/SidebarChangelog"
-
-// Menu items for the sidebar
+import styles from "@/components/pages/Dashboard/org-dashboard.module.css"
 
 type Props = {
   orgId?: string
@@ -69,6 +65,7 @@ type Props = {
   updateInfo?: { isNewer: boolean; latestVersion: string; url: string } | null
   license: UserLicense | null
 }
+
 const OrganizationDashboardSidebar = ({
   orgId,
   plan,
@@ -80,6 +77,7 @@ const OrganizationDashboardSidebar = ({
   const pathname = usePathname()
   const isSelfHosted = process.env.NEXT_PUBLIC_SELF_HOSTED === "true"
   useCloseSidebarOnNavigation()
+
   const form = useForm<z.infer<typeof licenseSchema>>({
     resolver: zodResolver(licenseSchema),
     defaultValues: { licenseKey: "" },
@@ -101,6 +99,7 @@ const OrganizationDashboardSidebar = ({
   const isUltimate = isSelfHosted
     ? !!(license?.isUltimate && !!license?.activationId)
     : plan.plan === "ULTIMATE"
+
   const { mutate: switchOrg, isPending } = useSwitchOrg()
 
   const navigationGroups = useMemo(
@@ -119,9 +118,9 @@ const OrganizationDashboardSidebar = ({
             icon: LinkIcon,
           },
           {
-            title: "Payout",
+            title: "Payouts",
             url: `/organization/${orgId}/dashboard/payout`,
-            icon: Users,
+            icon: Wallet,
           },
         ],
       },
@@ -140,7 +139,6 @@ const OrganizationDashboardSidebar = ({
           },
         ],
       },
-      // 👥 NEW: Collaboration Section (Only shows if they have access)
       ...(plan.plan === "PRO" || plan.plan === "ULTIMATE"
         ? [
             {
@@ -163,14 +161,13 @@ const OrganizationDashboardSidebar = ({
             url: `/organization/${orgId}/dashboard/integration`,
             icon: Layers,
           },
-
           {
             title: "Customization",
             url: `/organization/${orgId}/dashboard/customization`,
-            icon: CreditCard,
+            icon: Palette,
           },
           {
-            title: "Manage Domains",
+            title: "Domains",
             url: `/organization/${orgId}/dashboard/manageDomains`,
             icon: Globe,
           },
@@ -187,7 +184,7 @@ const OrganizationDashboardSidebar = ({
           ...(!isSelfHosted
             ? [
                 {
-                  title: "Support Email",
+                  title: "Support",
                   url: `/organization/${orgId}/dashboard/supportEmail`,
                   icon: MailQuestion,
                 },
@@ -210,6 +207,7 @@ const OrganizationDashboardSidebar = ({
   const { openPortal: openPolarPortal } = usePolarPortal(orgId)
   const openPortal =
     plan.provider === "polar" ? openPolarPortal : openPaddlePortal
+
   const activateMutation = useAppMutation(
     (values: z.infer<typeof licenseSchema>) =>
       activateLicense(orgId!, values.licenseKey),
@@ -221,26 +219,28 @@ const OrganizationDashboardSidebar = ({
       },
     }
   )
+
   const deactivateMutation = useAppMutation(
     () => {
       if (!license?.activationId) return Promise.reject("No activation ID")
       return deactivateLicense(orgId!, license.activationId)
     },
-    {
-      onSuccess: () => router.refresh(),
-    }
+    { onSuccess: () => router.refresh() }
   )
+
+  const currentOrg = orgs?.find((o) => o.id === orgId)
+  const canCreate =
+    isSelfHosted ||
+    plan.plan === "ULTIMATE" ||
+    (plan.plan === "PRO" && orgs.length < 1)
+
   const handleClick = () => {
     setSelectOpen(false)
-
-    // 🧠 Handle FREE users → show upgrade dialog (not redirect)
     if (plan.plan === "FREE") {
       setDialogMode("upgrade")
       setDialogOpen(true)
       return
     }
-
-    // 🧠 Handle expired subscription users (PRO or ULTIMATE)
     if (
       plan.type === "EXPIRED" &&
       (plan.plan === "PRO" || plan.plan === "ULTIMATE")
@@ -249,50 +249,38 @@ const OrganizationDashboardSidebar = ({
       setDialogOpen(true)
       return
     }
-
-    // 🧠 Handle users that reached org limit and need upgrade
     if (!canCreate) {
       setDialogMode("upgrade")
       setDialogOpen(true)
       return
     }
-
-    // 🧱 Default: open create company dialog
     setDialogMode("create")
     setDialogOpen(true)
   }
 
-  const getUpgradeText = (plan: PlanInfo) => {
-    if (plan.plan === "FREE") return "Upgrade or Purchase"
-    if (plan.type === "EXPIRED" && plan.plan === "PRO")
-      return "Renew Subscription"
-    if (plan.type === "EXPIRED" && plan.plan === "ULTIMATE")
-      return "Renew Subscription"
-    if (plan.type === "PURCHASE" && plan.plan === "PRO")
-      return plan.isAppSumo ? "Upgrade on AppSumo" : "Purchase Ultimate Bundle"
-    if (plan.type === "SUBSCRIPTION" && plan.plan === "PRO") return "Upgrade"
-    return ""
+  const getUpgradeText = (planInfo: PlanInfo) => {
+    if (planInfo.plan === "FREE") return "Upgrade or purchase"
+    if (planInfo.type === "EXPIRED") return "Renew subscription"
+    if (planInfo.type === "PURCHASE" && planInfo.plan === "PRO") {
+      return planInfo.isAppSumo ? "Upgrade on AppSumo" : "Purchase Ultimate"
+    }
+    if (planInfo.type === "SUBSCRIPTION" && planInfo.plan === "PRO") {
+      return "Upgrade"
+    }
+    return "OK"
   }
-  const currentOrg = orgs?.find((o) => o.id === orgId)
-  const canCreate =
-    isSelfHosted ||
-    plan.plan === "ULTIMATE" ||
-    (plan.plan === "PRO" && orgs.length < 1)
+
   return (
     <Sidebar>
-      <SidebarHeader className="flex items-center justify-center py-4">
-        <OrgHeader affiliate={false} isPreview={false} noRedirect />
-        <div className="flex items-center space-x-2">
-          {/* Org dropdown */}
+      <SidebarHeader className="p-4">
+        <div className={styles.sidebarHeaderInner}>
+          <OrgHeader affiliate={false} isPreview={false} noRedirect sidebar />
           <DropdownInput
             label=""
             value={currentOrg?.id ?? ""}
-            options={orgs.map((org) => ({
-              label: org.name,
-              value: org.id,
-            }))}
-            placeholder="No Org"
-            width="w-40"
+            options={orgs.map((org) => ({ label: org.name, value: org.id }))}
+            placeholder="No org"
+            width="w-44"
             onChange={(val) => switchOrg(val)}
             disabled={orgs.length === 0 || isPending}
             includeFooter
@@ -306,29 +294,29 @@ const OrganizationDashboardSidebar = ({
             affiliate={false}
             title={
               dialogMode === "upgrade"
-                ? "Upgrade Required"
+                ? "Upgrade required"
                 : dialogMode === "expired"
-                  ? "Plan Expired"
+                  ? "Plan expired"
                   : undefined
             }
             description={
               dialogMode === "upgrade"
                 ? plan.plan === "FREE"
-                  ? "You need to upgrade or purchase a plan to create a new organization."
+                  ? "Upgrade or purchase a plan to create a new organization."
                   : plan.isAppSumo
-                    ? "You need to upgrade your AppSumo license tier to create additional companies."
+                    ? "Upgrade your AppSumo license tier to create more companies."
                     : plan.type === "PURCHASE"
-                      ? "You need to purchase the Ultimate bundle to create a new company."
-                      : "You need to upgrade to Ultimate to create a new company."
+                      ? "Purchase the Ultimate bundle to create a new company."
+                      : "Upgrade to Ultimate to create a new company."
                 : dialogMode === "expired"
-                  ? `Your ${plan.plan} plan has expired. Please renew to continue accessing premium features.`
+                  ? `Your ${plan.plan} plan has expired. Renew to continue accessing premium features.`
                   : undefined
             }
             confirmText={
               dialogMode === "upgrade"
                 ? getUpgradeText(plan)
                 : dialogMode === "expired"
-                  ? "Renew Now"
+                  ? "Renew now"
                   : "OK"
             }
             onConfirm={
@@ -356,43 +344,43 @@ const OrganizationDashboardSidebar = ({
           </AppDialog>
         </div>
       </SidebarHeader>
-      <SidebarContent>
+
+      <SidebarContent className="py-1">
         {navigationGroups.map((group) => (
-          <SidebarGroup key={group.label}>
-            <div className="px-4 py-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">
-              {group.label}
-            </div>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {group.items.map((item) => {
-                  const locked = checkLockedStatus(item.title)
-                  return (
-                    <SidebarMenuItem key={item.title}>
-                      <SidebarMenuButton
-                        asChild
-                        isActive={pathname === item.url}
-                        tooltip={item.title}
-                      >
-                        <Link href={item.url}>
-                          <item.icon className="w-4 h-4" />
-                          <span>{item.title}</span>
-                          {locked && (
-                            <Lock className="ml-auto w-3 h-3 text-amber-500" />
-                          )}
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  )
-                })}
-              </SidebarMenu>
-            </SidebarGroupContent>
+          <SidebarGroup key={group.label} className="py-1.5">
+            <div className={styles.sidebarGroupLabel}>{group.label}</div>
+            <nav className={styles.navList} aria-label={group.label}>
+              {group.items.map((item) => {
+                const Icon = item.icon
+                const locked = checkLockedStatus(item.title)
+                const isActive = pathname === item.url
+                return (
+                  <Link
+                    key={item.title}
+                    href={item.url}
+                    className={`${styles.navItem} ${isActive ? styles.navItemActive : ""}`}
+                    aria-current={isActive ? "page" : undefined}
+                  >
+                    <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+                    <span>{item.title}</span>
+                    {locked && (
+                      <Lock
+                        size={14}
+                        strokeWidth={1.75}
+                        className={styles.navLock}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </Link>
+                )
+              })}
+            </nav>
           </SidebarGroup>
         ))}
-        <SidebarGroup className="mt-auto border-t border-border/40 pt-4">
-          <div className="px-4 py-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">
-            Account & Support
-          </div>
-          <SidebarGroupContent className="px-4 space-y-4">
+
+        <SidebarGroup className="mt-auto border-t border-[var(--border-subtle)] pt-3">
+          <div className={styles.sidebarGroupLabel}>Account and support</div>
+          <div className="px-3 space-y-3">
             <SidebarDiscord
               orgId={orgId!}
               isPremium={isPremium}
@@ -409,7 +397,7 @@ const OrganizationDashboardSidebar = ({
               onOpenPortal={openPortal}
             />
             <SidebarChangelog />
-            <div className="flex items-center gap-2 pb-4">
+            <div className="flex items-center gap-2 pb-2">
               <div className="flex-1">
                 <SidebarHelp />
               </div>
@@ -417,19 +405,17 @@ const OrganizationDashboardSidebar = ({
                 <SystemUpdate variant="badge" updateInfo={updateInfo} />
               </div>
             </div>
-          </SidebarGroupContent>
+          </div>
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="p-4 space-y-2">
+      <SidebarFooter className="p-3 border-t border-[var(--border-subtle)]">
         <AppDialog
           open={licenseModalOpen}
           onOpenChange={setLicenseModalOpen}
-          title="Activate License"
-          description="Enter your license key to activate or update your premium features."
-          confirmText={
-            activateMutation.isPending ? "Activating..." : "Activate"
-          }
+          title="Activate license"
+          description="Enter your license key to activate or update premium features."
+          confirmText={activateMutation.isPending ? "Activating..." : "Activate"}
           confirmLoading={activateMutation.isPending}
           onConfirm={form.handleSubmit((values) =>
             activateMutation.mutate(values)
@@ -442,7 +428,7 @@ const OrganizationDashboardSidebar = ({
               <InputField
                 control={form.control}
                 name="licenseKey"
-                label="License Key"
+                label="License key"
                 placeholder="XXXX-XXXX-XXXX-XXXX"
                 type="text"
                 affiliate={false}
@@ -450,16 +436,16 @@ const OrganizationDashboardSidebar = ({
             </form>
           </Form>
         </AppDialog>
-        <Link href={`/organization/${orgId}/dashboard/profile`}>
-          <div className="flex items-center space-x-3 p-2 rounded-md bg-primary/10 hover:bg-primary/15 transition-colors cursor-pointer">
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">{UserData?.name}</p>
-              <p className="text-xs text-muted-foreground truncate">
-                {UserData?.email}
-              </p>
-            </div>
-            <User className="w-4 h-4 text-muted-foreground" />
-          </div>
+
+        <Link
+          href={`/organization/${orgId}/dashboard/profile`}
+          className={styles.sidebarFooterCard}
+        >
+          <Avatar name={UserData?.name || "Owner"} size="sm" />
+          <span className={styles.profileCopy}>
+            <span className={styles.profileName}>{UserData?.name || "Account"}</span>
+            <span className={styles.profileEmail}>{UserData?.email}</span>
+          </span>
         </Link>
       </SidebarFooter>
     </Sidebar>

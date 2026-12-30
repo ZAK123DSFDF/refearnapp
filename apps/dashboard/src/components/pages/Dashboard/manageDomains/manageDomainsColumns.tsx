@@ -1,9 +1,8 @@
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
+import { Badge } from "@/components/arc/badge/badge"
+import { Button } from "@/components/arc/button/button"
 import {
   Power,
   PowerOff,
@@ -48,26 +47,30 @@ export const manageDomainsColumns = ({
     cell: ({ row }) => {
       const { dnsStatus, isVerified } = row.original
 
-      let label = ""
-      let classes = "px-2 py-1 rounded-full text-xs border-2"
-
       if (!isVerified && dnsStatus === "Pending") {
-        label = "Pending"
-        classes += " border-gray-400 text-gray-600 bg-gray-50"
-      } else if (!isVerified && dnsStatus === "Failed") {
-        label = "Failed"
-        classes += " border-red-500 text-red-600 bg-red-50"
-      } else if (isVerified && dnsStatus === "Verified") {
-        label = "Valid"
-        classes += " border-green-500 text-green-600 bg-green-50"
-      } else {
-        label = "Broken"
-        classes += " border-yellow-500 text-yellow-600 bg-yellow-50"
+        return (
+          <Badge tone="neutral" size="sm">
+            Pending
+          </Badge>
+        )
       }
-
+      if (!isVerified && dnsStatus === "Failed") {
+        return (
+          <Badge tone="danger" size="sm">
+            Failed
+          </Badge>
+        )
+      }
+      if (isVerified && dnsStatus === "Verified") {
+        return (
+          <Badge tone="success" size="sm">
+            Valid
+          </Badge>
+        )
+      }
       return (
-        <Badge variant="outline" className={classes}>
-          {label}
+        <Badge tone="warning" size="sm">
+          Broken
         </Badge>
       )
     },
@@ -81,14 +84,7 @@ export const manageDomainsColumns = ({
       const { isActive } = row.original
 
       return (
-        <Badge
-          variant="outline"
-          className={`px-2 py-1 rounded-full text-xs border-2 ${
-            isActive
-              ? "border-blue-500 text-blue-600 bg-blue-50"
-              : "border-gray-400 text-gray-600 bg-gray-50"
-          }`}
-        >
+        <Badge tone={isActive ? "info" : "neutral"} size="sm">
           {isActive ? "Active" : "Inactive"}
         </Badge>
       )
@@ -104,7 +100,7 @@ export const manageDomainsColumns = ({
 
       if (isPrimary) {
         return (
-          <Badge className="bg-yellow-100 text-yellow-800 border border-yellow-400">
+          <Badge tone="warning" size="sm">
             Primary
           </Badge>
         )
@@ -112,14 +108,14 @@ export const manageDomainsColumns = ({
 
       if (isRedirect) {
         return (
-          <Badge className="bg-purple-100 text-purple-800 border border-purple-400">
+          <Badge tone="info" size="sm">
             Redirect
           </Badge>
         )
       }
 
       return (
-        <Badge variant="outline" className="text-gray-600">
+        <Badge variant="outline" tone="neutral" size="sm">
           —
         </Badge>
       )
@@ -150,7 +146,7 @@ export const manageDomainsColumns = ({
       const canActivate = isVerified && dnsStatus === "Verified"
       if (isPrimary) {
         return (
-          <Badge className="bg-yellow-100 text-yellow-800 border border-yellow-400">
+          <Badge tone="warning" size="sm">
             Primary domain
           </Badge>
         )
@@ -162,6 +158,7 @@ export const manageDomainsColumns = ({
           {canActivate && (
             <Button
               variant="ghost"
+              size="sm"
               className="justify-start gap-2"
               onClick={() => onToggleActive(id, isActive, domainName)}
             >
@@ -172,7 +169,7 @@ export const manageDomainsColumns = ({
                 </>
               ) : (
                 <>
-                  <Power className="h-4 w-4 text-green-600" />
+                  <Power className="h-4 w-4 text-emerald-600" />
                   Activate
                 </>
               )}
@@ -183,6 +180,7 @@ export const manageDomainsColumns = ({
           {needsVerification && (
             <Button
               variant="ghost"
+              size="sm"
               className="justify-start gap-2"
               onClick={() => onVerifyDns(id)}
             >
@@ -195,6 +193,7 @@ export const manageDomainsColumns = ({
           {isActive && (
             <Button
               variant="ghost"
+              size="sm"
               className="justify-start gap-2"
               onClick={() => onMakePrimary(id, domainName)}
             >
@@ -207,6 +206,7 @@ export const manageDomainsColumns = ({
           {isActive && (
             <Button
               variant="ghost"
+              size="sm"
               className="justify-start gap-2"
               onClick={() => onToggleRedirect(id, isRedirect, domainName)}
             >
@@ -217,17 +217,15 @@ export const manageDomainsColumns = ({
 
           {/* Delete */}
           {canDelete && (
-            <>
-              <Separator className="my-1" />
-              <Button
-                variant="ghost"
-                className="justify-start gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
-                onClick={() => onDelete(id, domainName)}
-              >
-                <Trash2 className="h-4 w-4" />
-                Delete Domain
-              </Button>
-            </>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="justify-start gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+              onClick={() => onDelete(id, domainName)}
+            >
+              <Trash2 className="h-4 w-4" />
+              Delete Domain
+            </Button>
           )}
         </TableActionPopover>
       )

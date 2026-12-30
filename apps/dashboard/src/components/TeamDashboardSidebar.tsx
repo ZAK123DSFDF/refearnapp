@@ -1,40 +1,35 @@
 "use client"
 
 import React from "react"
+import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   BarChart3,
-  Link as LinkIcon,
-  Users,
-  Settings,
-  CreditCard,
-  Layers,
-  User,
   Globe,
+  Layers,
+  Link as LinkIcon,
   MailQuestion,
   MousePointerClick,
+  Palette,
+  Settings,
   TicketPercent,
+  Wallet,
 } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupContent,
   SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import Link from "next/link"
+import { Avatar } from "@/components/arc/avatar/avatar"
 import { TeamData } from "@/lib/types/organization/profileTypes"
 import { useCloseSidebarOnNavigation } from "@/hooks/useCloseSidebarOnNavigation"
 import { OrgHeader } from "@/components/ui-custom/OrgHeader"
 import { SidebarHelp } from "@/components/ui-custom/SidebarHelp"
 import { SystemUpdate } from "@/components/ui-custom/SystemUpdate"
 import { SidebarChangelog } from "@/components/ui-custom/Sidebar/SidebarChangelog"
-
-// Menu items for the sidebar
+import styles from "@/components/pages/Dashboard/org-dashboard.module.css"
 
 type Props = {
   orgId?: string
@@ -42,6 +37,7 @@ type Props = {
   orgName?: string
   updateInfo?: { isNewer: boolean; latestVersion: string; url: string } | null
 }
+
 const TeamDashboardSidebar = ({
   orgId,
   TeamData,
@@ -51,6 +47,7 @@ const TeamDashboardSidebar = ({
   const pathname = usePathname()
   const isSelfHosted = process.env.NEXT_PUBLIC_SELF_HOSTED === "true"
   useCloseSidebarOnNavigation()
+
   const navigationGroups = [
     {
       label: "Activity",
@@ -66,9 +63,9 @@ const TeamDashboardSidebar = ({
           icon: LinkIcon,
         },
         {
-          title: "Payout",
+          title: "Payouts",
           url: `/organization/${orgId}/teams/dashboard/payout`,
-          icon: Users,
+          icon: Wallet,
         },
       ],
     },
@@ -98,10 +95,10 @@ const TeamDashboardSidebar = ({
         {
           title: "Customization",
           url: `/organization/${orgId}/teams/dashboard/customization`,
-          icon: CreditCard,
+          icon: Palette,
         },
         {
-          title: "Manage Domains",
+          title: "Domains",
           url: `/organization/${orgId}/teams/dashboard/manageDomains`,
           icon: Globe,
         },
@@ -113,7 +110,7 @@ const TeamDashboardSidebar = ({
         ...(!isSelfHosted
           ? [
               {
-                title: "Support Email",
+                title: "Support",
                 url: `/organization/${orgId}/teams/dashboard/supportEmail`,
                 icon: MailQuestion,
               },
@@ -125,47 +122,44 @@ const TeamDashboardSidebar = ({
 
   return (
     <Sidebar>
-      <SidebarHeader className="flex items-center justify-center py-4">
-        <OrgHeader affiliate={false} isPreview={false} noRedirect />
-        <div className="text-sm font-medium text-muted-foreground truncate max-w-[150px] text-right">
-          {orgName}
+      <SidebarHeader className="p-4">
+        <div className={styles.sidebarHeaderInner}>
+          <OrgHeader affiliate={false} isPreview={false} noRedirect sidebar />
+          {orgName && (
+            <span className={styles.sidebarOrgSubtitle}>{orgName}</span>
+          )}
         </div>
       </SidebarHeader>
-      <SidebarContent>
+
+      <SidebarContent className="py-1">
         {navigationGroups.map((group) => (
-          <SidebarGroup key={group.label}>
-            <div className="px-4 py-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">
-              {group.label}
-            </div>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {group.items.map((item) => (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={pathname === item.url}
-                      tooltip={item.title}
-                    >
-                      <Link href={item.url}>
-                        <item.icon className="w-4 h-4" />
-                        <span>{item.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
+          <SidebarGroup key={group.label} className="py-1.5">
+            <div className={styles.sidebarGroupLabel}>{group.label}</div>
+            <nav className={styles.navList} aria-label={group.label}>
+              {group.items.map((item) => {
+                const Icon = item.icon
+                const isActive = pathname === item.url
+                return (
+                  <Link
+                    key={item.title}
+                    href={item.url}
+                    className={`${styles.navItem} ${isActive ? styles.navItemActive : ""}`}
+                    aria-current={isActive ? "page" : undefined}
+                  >
+                    <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+                    <span>{item.title}</span>
+                  </Link>
+                )
+              })}
+            </nav>
           </SidebarGroup>
         ))}
 
-        {/* Support Section at the bottom of content */}
-        <SidebarGroup className="mt-auto border-t border-border/40 pt-4">
-          <div className="px-4 py-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">
-            Support & Updates
-          </div>
-          <SidebarGroupContent className="px-4 space-y-4">
+        <SidebarGroup className="mt-auto border-t border-[var(--border-subtle)] pt-3">
+          <div className={styles.sidebarGroupLabel}>Support and updates</div>
+          <div className="px-3 space-y-3">
             <SidebarChangelog />
-            <div className="flex items-center gap-2 pb-4">
+            <div className="flex items-center gap-2 pb-2">
               <div className="flex-1">
                 <SidebarHelp />
               </div>
@@ -173,20 +167,20 @@ const TeamDashboardSidebar = ({
                 <SystemUpdate variant="badge" updateInfo={updateInfo} />
               </div>
             </div>
-          </SidebarGroupContent>
+          </div>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="p-4">
-        <Link href={`/organization/${orgId}/teams/dashboard/profile`}>
-          <div className="flex items-center space-x-3 p-2 rounded-md bg-primary/10 hover:bg-primary/15 transition-colors cursor-pointer">
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">{TeamData?.name}</p>
-              <p className="text-xs text-muted-foreground truncate">
-                {TeamData?.email}
-              </p>
-            </div>
-            <User className="w-4 h-4 text-muted-foreground" />
-          </div>
+
+      <SidebarFooter className="p-3 border-t border-[var(--border-subtle)]">
+        <Link
+          href={`/organization/${orgId}/teams/dashboard/profile`}
+          className={styles.sidebarFooterCard}
+        >
+          <Avatar name={TeamData?.name || "Team"} size="sm" />
+          <span className={styles.profileCopy}>
+            <span className={styles.profileName}>{TeamData?.name || "Member"}</span>
+            <span className={styles.profileEmail}>{TeamData?.email}</span>
+          </span>
         </Link>
       </SidebarFooter>
     </Sidebar>

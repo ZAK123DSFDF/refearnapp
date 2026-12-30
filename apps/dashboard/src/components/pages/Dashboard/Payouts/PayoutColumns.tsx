@@ -1,6 +1,7 @@
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
+import { Badge } from "@/components/arc/badge/badge"
 import { AffiliatePayout } from "@/lib/types/affiliate/affiliateStats"
 import { getCommonAffiliateColumns } from "@/components/ui-custom/CommonColumns"
 import type { PayoutProvider } from "@/db/schema"
@@ -54,23 +55,27 @@ export const PayoutColumns = (
       const unpaid = row.original.unpaid
       const totalCommission = row.original.commission
 
-      let status = "paid"
-      let colorClass = "bg-green-100 text-green-800"
-
-      if (unpaid > 0) {
-        status = "pending"
-        colorClass = "bg-yellow-100 text-yellow-800"
-      } else if (totalCommission === 0) {
-        status = "no earnings"
-        colorClass = "bg-gray-100 text-gray-600"
-      }
+      const status =
+        unpaid > 0
+          ? "pending"
+          : totalCommission === 0
+            ? "no earnings"
+            : "paid"
 
       return (
-        <span
-          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium leading-tight capitalize whitespace-nowrap ${colorClass}`}
+        <Badge
+          tone={
+            status === "paid"
+              ? "success"
+              : status === "pending"
+                ? "warning"
+                : "neutral"
+          }
+          size="sm"
+          className="capitalize whitespace-nowrap"
         >
           {status}
-        </span>
+        </Badge>
       )
     },
   }
@@ -97,7 +102,7 @@ export const PayoutColumns = (
               {(held > 0 || flagged > 0) && (
                 <div className="text-[11px] text-slate-500">
                   {held > 0 ? `Held: ${formatCurrency(held, currency)}` : ""}
-                  {held > 0 && flagged > 0 ? " · " : ""}
+                  {held > 0 && flagged > 0 ? " • " : ""}
                   {flagged > 0 ? (
                     <span className="text-red-600">
                       Flagged: {formatCurrency(flagged, currency)}

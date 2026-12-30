@@ -1,4 +1,4 @@
-// app/dashboard/layout.tsx
+import React from "react"
 import {
   SidebarProvider,
   SidebarInset,
@@ -10,16 +10,18 @@ import { getValidatedOrgFromParams } from "@/util/getValidatedOrgFromParams"
 import { getUserPlan } from "@/lib/server/organization/getUserPlan"
 import { requireOrganizationWithOrg } from "@/lib/server/auth/authGuards"
 import { getUserOrgs } from "@/lib/server/organization/getUserOrgs"
-import React from "react"
 import { SubscriptionStatusBanner } from "@/components/ui-custom/SubscriptionStatusBanner"
 import { getUserData } from "@/lib/server/organization/getUserProfile"
 import { checkVersion } from "@/lib/server/organization/check-update"
 import { SystemUpdate } from "@/components/ui-custom/SystemUpdate"
 import { getLicense } from "@/lib/server/organization/getLicense"
 import { EmailVerificationWrapper } from "@/components/ui-custom/EmailVerificationWrapper"
+import styles from "@/components/pages/Dashboard/org-dashboard.module.css"
+
 interface OrganizationDashboardLayoutProps extends OrgIdProps {
   children: React.ReactNode
 }
+
 export default async function DashboardLayout({
   children,
   params,
@@ -46,11 +48,13 @@ export default async function DashboardLayout({
         updateInfo={updateInfo}
         license={licenseData}
       />
-      <SidebarInset className="relative flex w-full flex-1 flex-col bg-background overflow-auto">
-        <div className="md:hidden px-6 pt-4">
+      <SidebarInset
+        className={`relative flex w-full flex-1 flex-col overflow-auto ${styles.dashboardInset}`}
+      >
+        <div className={styles.mobileTriggerRow}>
           <SidebarTrigger />
         </div>
-        <div className="py-6 px-6 w-full max-w-7xl mx-auto">
+        <div className={styles.dashboardContainer}>
           <SystemUpdate variant="banner" updateInfo={updateInfo} />
           <EmailVerificationWrapper orgId={orgId} plan={plan} user={user} />
           <SubscriptionStatusBanner plan={plan} orgId={orgId} />

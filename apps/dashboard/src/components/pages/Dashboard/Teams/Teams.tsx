@@ -1,8 +1,7 @@
 "use client"
 
 import React, { useMemo, useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/arc/button/button"
 import { TableView } from "@/components/ui-custom/TableView"
 import { AppDialog } from "@/components/ui-custom/AppDialog"
 import { useAppMutation } from "@/hooks/useAppMutation"
@@ -27,9 +26,7 @@ import { useRouter } from "next/navigation"
 import { handlePlanRedirect } from "@/util/HandlePlanRedirect"
 import { api } from "@/lib/apiClient"
 import { useAppTable } from "@/hooks/useAppTable"
-import { LicenseRequiredState } from "@/components/ui-custom/LicenseRequiredState"
-import { UserLicense } from "@/lib/server/organization/getLicense"
-import { useAccess } from "@/hooks/useAccess"
+import styles from "@/components/pages/Dashboard/org-dashboard.module.css"
 
 const inviteSchema = z.object({
   email: z.string().email("Please enter a valid email"),
@@ -146,54 +143,61 @@ export default function Teams({
     manualPagination: true,
   })
   const handleInviteClick = () => {
-    // 🧠 Block FREE plan users completely
+    // Block FREE plan users completely
     if (plan.plan === "FREE") {
       setUpgradeDialog(true)
       return
     }
 
-    // 🧠 Block EXPIRED plans (PRO or ULTIMATE)
+    // Block EXPIRED plans (PRO or ULTIMATE)
     if (plan.type === "EXPIRED") {
       setUpgradeDialog(true)
       return
     }
 
-    // 🧠 PRO plan: limit team members
+    // PRO plan: limit team members
     if (plan.plan === "PRO" && teamCount >= 3) {
       setUpgradeDialog(true)
       return
     }
 
-    // ✅ Otherwise open the invite dialog
+    // Otherwise open the invite dialog
     setOpenInvite(true)
   }
   return (
-    <div className="flex flex-col gap-6">
+    <div className={styles.pageStack}>
       {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold">Teams</h1>
-          <p className="text-muted-foreground">
+      <header className={styles.headerRow}>
+        <div className={styles.headerCopy}>
+          <h1 className={styles.pageTitle}>Teams</h1>
+          <p className={styles.pageSubtitle}>
             Manage your teams and invitations
           </p>
         </div>
-        <Button onClick={handleInviteClick}>Invite Member</Button>
-      </div>
+        <div className={styles.headerActions}>
+          <Button onClick={handleInviteClick}>Invite Member</Button>
+        </div>
+      </header>
 
       {/* Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Team Members</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <TableTop
-            table={table}
-            filters={{ email: filters.email }}
-            onOrderChange={() => {}}
-            onEmailChange={(email) => setFilters({ email: email || undefined })}
-            affiliate={affiliate}
-            hideOrder
-          />
+      <section className={styles.card}>
+        <div className={styles.cardHeader}>
+          <div className={styles.cardHeaderCopy}>
+            <h2 className={styles.cardTitle}>Team Members</h2>
+            <p className={styles.cardMeta}>
+              People who can access this organization&apos;s dashboard.
+            </p>
+          </div>
+        </div>
+        <TableTop
+          table={table}
+          filters={{ email: filters.email }}
+          onOrderChange={() => {}}
+          onEmailChange={(email) => setFilters({ email: email || undefined })}
+          affiliate={affiliate}
+          hideOrder
+        />
+        <div className={styles.tableScroll}>
           <TableView
             isPending={searchPending}
             error={searchError}
@@ -203,14 +207,14 @@ export default function Teams({
             isPreview={false}
             tableEmptyText="No team members found."
           />
-          <PaginationControls
-            offset={filters.offset}
-            hasNext={hasNext}
-            tableDataLength={tableData.length}
-            setFilters={setFilters}
-          />
-        </CardContent>
-      </Card>
+        </div>
+        <PaginationControls
+          offset={filters.offset}
+          hasNext={hasNext}
+          tableDataLength={tableData.length}
+          setFilters={setFilters}
+        />
+      </section>
 
       {/* Invite Dialog */}
       <AppDialog
@@ -344,7 +348,7 @@ export default function Teams({
       >
         <p className="text-sm text-muted-foreground">
           This will immediately {toggleDialog.active ? "disable" : "enable"} the
-          member’s access.
+          member&apos;s access.
         </p>
       </AppDialog>
     </div>

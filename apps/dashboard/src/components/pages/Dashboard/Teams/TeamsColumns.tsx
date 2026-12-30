@@ -1,8 +1,8 @@
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/arc/badge/badge"
+import { Button } from "@/components/arc/button/button"
 import { Power, PowerOff, Trash2 } from "lucide-react"
 import { TeamRow } from "@/lib/types/internal/teamsRow"
 
@@ -26,14 +26,7 @@ export const TeamsColumns = ({
     cell: ({ row }) => {
       const isActive = row.getValue("isActive") as boolean
       return (
-        <Badge
-          variant="outline"
-          className={`px-2 py-1 rounded-full text-xs border-2 ${
-            isActive
-              ? "border-green-500 text-green-600 bg-green-50"
-              : "border-red-500 text-red-600 bg-red-50"
-          }`}
-        >
+        <Badge tone={isActive ? "success" : "neutral"} size="sm">
           {isActive ? "Active" : "Inactive"}
         </Badge>
       )
@@ -48,24 +41,23 @@ export const TeamsColumns = ({
       return (
         <div className="flex gap-2">
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
-            className="min-w-[110px]"
             onClick={() => onToggle(id, isActive)}
           >
             {isActive ? (
               <>
-                <PowerOff className="w-4 h-4 mr-1" /> Deactivate
+                <PowerOff className="w-4 h-4" /> Deactivate
               </>
             ) : (
               <>
-                <Power className="w-4 h-4 mr-1" /> Activate
+                <Power className="w-4 h-4" /> Activate
               </>
             )}
           </Button>
 
-          <Button variant="destructive" size="sm" onClick={() => onDelete(id)}>
-            <Trash2 className="w-4 h-4 mr-1" /> Delete
+          <Button variant="danger" size="sm" onClick={() => onDelete(id)}>
+            <Trash2 className="w-4 h-4" /> Delete
           </Button>
         </div>
       )

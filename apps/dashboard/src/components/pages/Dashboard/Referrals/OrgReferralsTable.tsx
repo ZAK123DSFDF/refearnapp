@@ -1,7 +1,6 @@
 // @/components/pages/Dashboard/Referrals/OrgReferralsTable.tsx
 "use client"
 
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { TableView } from "@/components/ui-custom/TableView"
 import { useQueryFilter } from "@/hooks/useQueryFilter"
 import { useAppQuery } from "@/hooks/useAppQuery"
@@ -10,6 +9,7 @@ import PaginationControls from "@/components/ui-custom/PaginationControls"
 import { useAppTable } from "@/hooks/useAppTable"
 import { useVerifyTeamSession } from "@/hooks/useVerifyTeamSession"
 import { OrgReferralColumns } from "@/components/pages/Dashboard/Referrals/OrgReferralColumns"
+import styles from "@/components/pages/Dashboard/org-dashboard.module.css"
 
 export default function OrgReferralsTable({
   orgId,
@@ -44,29 +44,45 @@ export default function OrgReferralsTable({
   })
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Referrals & Conversions</CardTitle>
-        <p className="text-sm text-muted-foreground">
-          A complete list of users who signed up and their conversion status.
-        </p>
-      </CardHeader>
-      <CardContent>
-        <TableView
-          isPending={isPending}
-          error={error}
-          table={table}
-          affiliate={false}
-          columns={columns}
-          tableEmptyText="No referrals found for this organization."
-        />
+    <div className={styles.pageStack}>
+      <header className={styles.headerRow}>
+        <div className={styles.headerCopy}>
+          <h1 className={styles.pageTitle}>Referrals &amp; Conversions</h1>
+          <p className={styles.pageSubtitle}>
+            A complete list of users who signed up and their conversion status.
+          </p>
+        </div>
+      </header>
+
+      <section className={styles.card}>
+        <div className={styles.cardHeader}>
+          <div className={styles.cardHeaderCopy}>
+            <h2 className={styles.cardTitle}>
+              {isTeam ? "Team referrals" : "All referrals"}
+            </h2>
+            <p className={styles.cardMeta}>
+              Track leads as they convert into attributed sales.
+            </p>
+          </div>
+        </div>
+
+        <div className={styles.tableScroll}>
+          <TableView
+            isPending={isPending}
+            error={error}
+            table={table}
+            affiliate={false}
+            columns={columns}
+            tableEmptyText="No referrals found for this organization."
+          />
+        </div>
         <PaginationControls
           offset={filters.offset}
           tableDataLength={tableData.length}
           hasNext={hasNext}
           setFilters={setFilters}
         />
-      </CardContent>
-    </Card>
+      </section>
+    </div>
   )
 }

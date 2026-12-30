@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { TableTop } from "@/components/ui-custom/TableTop"
 import { TableView } from "@/components/ui-custom/TableView"
 import { PromotionCodesColumns } from "./PromotionCodesColumns"
@@ -18,6 +17,7 @@ import {
   COUPON_SORT_OPTIONS,
   CouponSortKeys,
 } from "@/lib/types/organization/couponSortKeys"
+import styles from "@/components/pages/Dashboard/org-dashboard.module.css"
 
 export default function PromotionCodesTable({
   orgId,
@@ -104,39 +104,45 @@ export default function PromotionCodesTable({
   })
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold">Promotion Codes</h1>
-          <p className="text-muted-foreground">
+    <div className={styles.pageStack}>
+      <header className={styles.headerRow}>
+        <div className={styles.headerCopy}>
+          <h1 className={styles.pageTitle}>Promotion Codes</h1>
+          <p className={styles.pageSubtitle}>
             Manage and assign synced coupons to your affiliates
           </p>
         </div>
-      </div>
+      </header>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Synced Coupons</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <TableTop<any, CouponSortKeys>
-            filters={{
-              email: filters.email,
-              orderBy: filters.orderBy,
-              orderDir: filters.orderDir,
-            }}
-            onOrderChange={(orderBy, orderDir) =>
-              setFilters({ orderBy, orderDir })
-            }
-            onEmailChange={(val) =>
-              setFilters({ email: val || undefined, offset: 1 })
-            }
-            affiliate={false}
-            table={table}
-            orderOptions={COUPON_SORT_OPTIONS}
-            placeholder="Search coupon codes..."
-          />
+      <section className={styles.card}>
+        <div className={styles.cardHeader}>
+          <div className={styles.cardHeaderCopy}>
+            <h2 className={styles.cardTitle}>Synced Coupons</h2>
+            <p className={styles.cardMeta}>
+              Coupons synced from your payment provider, ready to assign.
+            </p>
+          </div>
+        </div>
 
+        <TableTop<any, CouponSortKeys>
+          filters={{
+            email: filters.email,
+            orderBy: filters.orderBy,
+            orderDir: filters.orderDir,
+          }}
+          onOrderChange={(orderBy, orderDir) =>
+            setFilters({ orderBy, orderDir })
+          }
+          onEmailChange={(val) =>
+            setFilters({ email: val || undefined, offset: 1 })
+          }
+          affiliate={false}
+          table={table}
+          orderOptions={COUPON_SORT_OPTIONS}
+          placeholder="Search coupon codes..."
+        />
+
+        <div className={styles.tableScroll}>
           <TableView
             isPending={searchPending}
             error={searchError}
@@ -145,15 +151,15 @@ export default function PromotionCodesTable({
             columns={columns}
             tableEmptyText="No coupons found in your account."
           />
+        </div>
 
-          <PaginationControls
-            offset={filters.offset}
-            tableDataLength={tableData.length}
-            hasNext={hasNext}
-            setFilters={setFilters}
-          />
-        </CardContent>
-      </Card>
+        <PaginationControls
+          offset={filters.offset}
+          tableDataLength={tableData.length}
+          hasNext={hasNext}
+          setFilters={setFilters}
+        />
+      </section>
 
       <AppDialog
         open={isModalOpen}

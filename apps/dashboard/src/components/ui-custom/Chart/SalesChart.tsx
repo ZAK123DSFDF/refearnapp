@@ -1,30 +1,7 @@
 "use client"
 
 import React, { useEffect, useMemo, useState } from "react"
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  XAxis,
-  ResponsiveContainer,
-} from "recharts"
 import { useAtomValue } from "jotai"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
-  ChartConfig,
-  ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/ui/chart"
-import MonthSelect from "@/components/ui-custom/MonthSelect"
 import { Alert } from "@/components/arc/alert/alert"
 import {
   BarChart,
@@ -52,7 +29,8 @@ import { useVerifyTeamSession } from "@/hooks/useVerifyTeamSession"
 import { useVerifyAffiliateSession } from "@/hooks/useVerifyAffiliateSession"
 import { formatCurrency } from "@/util/Formatter"
 import { api } from "@/lib/apiClient"
-import styles from "@/components/pages/AffiliateDashboard/affiliate-dashboard.module.css"
+import affStyles from "@/components/pages/AffiliateDashboard/affiliate-dashboard.module.css"
+import orgStyles from "@/components/pages/Dashboard/org-dashboard.module.css"
 
 interface ChartDailyMetricsProps {
   orgId: string
@@ -86,9 +64,7 @@ export function ChartDailyMetrics({
   const previewSimulation = useAtomValue(previewSimulationAtom)
   useVerifyTeamSession(orgId, isTeam)
   useVerifyAffiliateSession(orgId, affiliate, isPreview)
-  const { filters, setFilters } = useQueryFilter(
-    affiliate ? {} : { yearKey: "chartYear", monthKey: "chartMonth" }
-  )
+  const { filters } = useQueryFilter()
   const [chartView, setChartView] = useState<"line" | "bar">("line")
   const dashboardCardStyle = useDashboardCard(affiliate)
 
@@ -119,14 +95,20 @@ export function ChartDailyMetrics({
     [
       isTeam ? "team-time-series" : "organization-time-series",
       orgId,
-      filters.year,
-      filters.month,
+      filters.startDate,
+      filters.endDate,
     ],
-    (id, y, m) =>
+    (id, y, m, s, e) =>
       isTeam
-        ? api.organization.teams.dashboard.analytics.timeSeries([id, y, m])
-        : api.organization.dashboard.analytics.timeSeries([id, y, m]),
-    [orgId, filters.year, filters.month] as const,
+        ? api.organization.teams.dashboard.analytics.timeSeries([
+            id,
+            y,
+            m,
+            s,
+            e,
+          ])
+        : api.organization.dashboard.analytics.timeSeries([id, y, m, s, e]),
+    [orgId, undefined, undefined, filters.startDate, filters.endDate] as const,
     { enabled: !!(!affiliate && orgId && !isPreview) }
   )
 
@@ -142,6 +124,20 @@ export function ChartDailyMetrics({
   const { cardHeaderDescriptionTextColor, cardHeaderPrimaryTextColor } =
     useAtomValue(dashboardThemeCustomizationAtom)
 
+  const isLoading = affiliate
+    ? (isPreview && (previewLoading || previewSimulation === "loading")) ||
+      (!isPreview && affiliateSearchPending)
+    : (isPreview && (previewLoading || previewSimulation === "loading")) ||
+      (!isPreview && organizationSearchPending)
+
+  const isError = affiliate
+    ? (isPreview && previewSimulation === "error") || affiliateSearchError
+    : (isPreview && previewSimulation === "error") || organizationSearchError
+
+  const errorMessage = affiliate
+    ? String(affiliateSearchError || "Please try again later.")
+    : String(organizationSearchError || "Please try again later.")
+
   const normalizedRows = useMemo(() => {
     if (previewSimulation === "empty" && isPreview) return []
     const source = isPreview
@@ -153,6 +149,7 @@ export function ChartDailyMetrics({
       signups: Number(item.signups ?? 0),
       sales: Number(item.sales ?? 0),
       amount: Number(item.amount ?? 0),
+      commission: Number(item.commission ?? 0),
       clickToSignupRate: Number(item.clickToSignupRate ?? 0),
       signupToPaidRate: Number(item.signupToPaidRate ?? 0),
     }))
@@ -164,260 +161,174 @@ export function ChartDailyMetrics({
     previewSimulation,
   ])
 
-  // --- AFFILIATE: ARC LINE / BAR CHART ---
-  if (affiliate) {
-    const isLoading =
-      (isPreview && (previewLoading || previewSimulation === "loading")) ||
-      (!isPreview && affiliateSearchPending)
-    const isError =
-      (isPreview && previewSimulation === "error") || affiliateSearchError
+  const styles = affiliate ? affStyles : orgStyles
 
-    const periodLabel =
-      filters.startDate && filters.endDate
-        ? `${shortDate(filters.startDate)} to ${shortDate(filters.endDate)}`
-        : "Last 30 days"
+  const periodLabel =
+    filters.startDate && filters.endDate
+      ? `${shortDate(filters.startDate)} to ${shortDate(filters.endDate)}`
+      : "Last 30 days"
 
-    const lineData: LineChartDatum[] = normalizedRows.map((row) => {
-      const label = shortDate(row.date)
-      return {
-        key: row.date,
-        label,
-        axisLabel: label,
-        values: {
-          amount: row.amount,
-          visits: row.visits,
-          signups: row.signups,
+  const lineData: LineChartDatum[] = normalizedRows.map((row) => {
+    const label = shortDate(row.date)
+    return {
+      key: row.date,
+      label,
+      axisLabel: label,
+      values: {
+        amount: row.amount,
+        commission: row.commission,
+        visits: row.visits,
+        signups: row.signups,
+      },
+    }
+  })
+
+  const barData: BarChartDatum[] = normalizedRows.map((row) => {
+    const label = shortDate(row.date)
+    return {
+      key: row.date,
+      label,
+      axisLabel: label,
+      value: row.amount,
+    }
+  })
+
+  const lineSeries = affiliate
+    ? [
+        {
+          key: "amount",
+          label: `Commission (${currency})`,
+          color: chartCustom.chartQuaternaryColor || undefined,
         },
-      }
-    })
-
-    const barData: BarChartDatum[] = normalizedRows.map((row) => {
-      const label = shortDate(row.date)
-      return {
-        key: row.date,
-        label,
-        axisLabel: label,
-        value: row.amount,
-      }
-    })
-
-    return (
-      <article
-        className={`${styles.card} ${isPreview ? styles.cardWithPreview : ""}`}
-        style={dashboardCardStyle}
-      >
-        <header className={styles.cardHeader}>
-          <div className={styles.cardHeaderCopy}>
-            <div className={styles.inlineControl}>
-              <h2
-                className={styles.cardTitle}
-                style={{ color: cardHeaderPrimaryTextColor || undefined }}
-              >
-                Performance over time
-              </h2>
-              {isPreview && (
-                <DashboardThemeCustomizationOptions
-                  name="cardHeaderPrimaryTextColor"
-                  buttonSize="w-4 h-4"
-                />
-              )}
-            </div>
-            <p
-              className={styles.cardMeta}
-              style={{ color: cardHeaderDescriptionTextColor || undefined }}
-            >
-              {periodLabel}
-            </p>
-          </div>
-
-          <SegmentedControl
-            label="Chart style"
-            options={chartViewOptions}
-            value={chartView}
-            onValueChange={(next) => setChartView(next as "line" | "bar")}
-          />
-        </header>
-
-        <div className={styles.chartBody}>
-          {isLoading ? (
-            <Skeleton lines={6} label="Loading performance chart" />
-          ) : isError ? (
-            <Alert tone="danger" title="Could not load chart data">
-              {String(affiliateSearchError || "Please try again later.")}
-            </Alert>
-          ) : normalizedRows.length === 0 ? (
-            <EmptyState
-              title="No activity in this range"
-              description="Share your tracking link or pick a wider date range."
-            />
-          ) : chartView === "line" ? (
-            <LineChart
-              label="Commission, clicks, and signups over time"
-              data={lineData}
-              series={[
-                {
-                  key: "amount",
-                  label: `Commission (${currency})`,
-                  color: chartCustom.chartQuaternaryColor || undefined,
-                },
-                {
-                  key: "visits",
-                  label: "Clicks",
-                  dashed: true,
-                  area: false,
-                  color: chartCustom.chartPrimaryColor || undefined,
-                },
-                {
-                  key: "signups",
-                  label: "Signups",
-                  area: false,
-                  color: chartCustom.chartTertiaryColor || undefined,
-                },
-              ]}
-              height={240}
-              formatValue={(value, s) =>
-                s.key === "amount"
-                  ? formatCurrency(value, currency)
-                  : Math.round(value).toLocaleString("en-US")
-              }
-            />
-          ) : (
-            <BarChart
-              label="Commission earned"
-              period={periodLabel}
-              data={barData}
-              averageLabel="Average"
-              valueLabel="Commission"
-              categoryLabel="Date"
-              height={240}
-              formatValue={(value) => formatCurrency(value, currency)}
-            />
-          )}
-        </div>
-
-        {isPreview && (
-          <div className={styles.previewBottomLeft}>
-            <ChartCustomizationOptions triggerSize="w-5 h-5" dropdownSize="sm" />
-          </div>
-        )}
-      </article>
-    )
-  }
-
-  // --- ORGANIZATION / TEAM: preserved unchanged until next revamp step ---
-  const searchError = organizationSearchError
-  const searchPending = organizationSearchPending
-  const baseColors: Record<string, string> = {
-    visits: "#60A5FA",
-    signups: "#34D399",
-    sales: "#A78BFA",
-    clickToSignupRate: "#5EEAD4",
-    signupToPaidRate: "#F472B6",
-    amount: "#F59E0B",
-  }
-  const symbol = formatCurrency(0, currency).replace(/[0.,\s]/g, "")
-  const chartConfig: ChartConfig = {
-    visits: { label: "Visits", color: "var(--chart-1)" },
-    signups: { label: "Signups", color: "var(--chart-5)" },
-    sales: { label: "Sales", color: "var(--chart-2)" },
-    clickToSignupRate: { label: "Click to Signup (%)", color: "var(--chart-3)" },
-    signupToPaidRate: { label: "Signup to Paid (%)", color: "var(--chart-6)" },
-    amount: { label: `Revenue (${symbol})`, color: "var(--chart-4)" },
-  }
-  const chartKeys = Object.keys(chartConfig)
+        {
+          key: "visits",
+          label: "Clicks",
+          dashed: true,
+          area: false,
+          color: chartCustom.chartPrimaryColor || undefined,
+        },
+        {
+          key: "signups",
+          label: "Signups",
+          area: false,
+          color: chartCustom.chartTertiaryColor || undefined,
+        },
+      ]
+    : [
+        {
+          key: "amount",
+          label: `Revenue (${currency})`,
+          color: chartCustom.chartQuaternaryColor || undefined,
+        },
+        {
+          key: "commission",
+          label: `Commission (${currency})`,
+          area: false,
+          color: chartCustom.chartSecondaryColor || undefined,
+        },
+        {
+          key: "visits",
+          label: "Clicks",
+          dashed: true,
+          area: false,
+          color: chartCustom.chartPrimaryColor || undefined,
+        },
+        {
+          key: "signups",
+          label: "Signups",
+          area: false,
+          color: chartCustom.chartTertiaryColor || undefined,
+        },
+      ]
 
   return (
-    <Card className="flex flex-col relative">
-      <CardHeader className="flex flex-col items-start gap-2 space-y-0 py-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="grid flex-1 gap-1">
-          <CardTitle className="text-lg">Daily Metrics</CardTitle>
-          <CardDescription className="text-sm">
-            Daily traffic, conversion trends, and revenue summary.
-          </CardDescription>
-        </div>
-        <MonthSelect
-          value={{ year: filters.year, month: filters.month }}
-          onChange={(year, month) => setFilters({ year, month })}
-          affiliate={false}
-        />
-      </CardHeader>
-      <CardContent className="px-2 pt-4 sm:px-6 sm:pt-6">
-        {searchPending ? (
-          <div className="flex items-center justify-center h-[300px]">
-            <Skeleton lines={5} />
+    <article
+      className={`${styles.card} ${isPreview ? affStyles.cardWithPreview : ""}`}
+      style={dashboardCardStyle}
+    >
+      <header className={styles.cardHeader}>
+        <div className={styles.cardHeaderCopy}>
+          <div className={styles.inlineControl}>
+            <h2
+              className={styles.cardTitle}
+              style={{ color: cardHeaderPrimaryTextColor || undefined }}
+            >
+              Performance over time
+            </h2>
+            {isPreview && (
+              <DashboardThemeCustomizationOptions
+                name="cardHeaderPrimaryTextColor"
+                buttonSize="w-4 h-4"
+              />
+            )}
           </div>
-        ) : searchError ? (
-          <Alert tone="danger" title="Failed to load chart data">
-            {String(searchError)}
+          <p
+            className={styles.cardMeta}
+            style={{ color: cardHeaderDescriptionTextColor || undefined }}
+          >
+            {periodLabel}
+          </p>
+        </div>
+
+        <SegmentedControl
+          label="Chart style"
+          options={chartViewOptions}
+          value={chartView}
+          onValueChange={(next) => setChartView(next as "line" | "bar")}
+        />
+      </header>
+
+      <div className={affStyles.chartBody}>
+        {isLoading ? (
+          <Skeleton lines={6} label="Loading performance chart" />
+        ) : isError ? (
+          <Alert tone="danger" title="Could not load chart data">
+            {errorMessage}
           </Alert>
+        ) : normalizedRows.length === 0 ? (
+          <EmptyState
+            title="No activity in this range"
+            description={
+              affiliate
+                ? "Share your tracking link or pick a wider date range."
+                : "Activity will appear once your links receive traffic."
+            }
+          />
+        ) : chartView === "line" ? (
+          <LineChart
+            label={
+              affiliate
+                ? "Commission, clicks, and signups over time"
+                : "Revenue, commission, clicks, and signups over time"
+            }
+            data={lineData}
+            series={lineSeries}
+            height={240}
+            formatValue={(value, s) =>
+              s.key === "amount" || s.key === "commission"
+                ? formatCurrency(value, currency)
+                : Math.round(value).toLocaleString("en-US")
+            }
+          />
         ) : (
-          <ChartContainer config={chartConfig} className="h-[300px] w-full">
-            <div className="h-[320px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={normalizedRows}>
-                  <defs>
-                    {chartKeys.map((key) => (
-                      <linearGradient
-                        id={`fill-${key}`}
-                        key={key}
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <stop
-                          offset="0%"
-                          stopColor={baseColors[key]}
-                          stopOpacity={0.5}
-                        />
-                        <stop
-                          offset="100%"
-                          stopColor={baseColors[key]}
-                          stopOpacity={0.05}
-                        />
-                      </linearGradient>
-                    ))}
-                  </defs>
-                  <CartesianGrid vertical={false} stroke="#E5E7EB" />
-                  <XAxis
-                    dataKey="date"
-                    tickLine={false}
-                    axisLine={false}
-                    tickMargin={8}
-                    minTickGap={32}
-                  />
-                  <ChartTooltip
-                    cursor={false}
-                    content={
-                      <ChartTooltipContent affiliate={false} indicator="dot" />
-                    }
-                  />
-                  {chartKeys.map((key) => (
-                    <Area
-                      key={key}
-                      dataKey={key}
-                      type="monotone"
-                      fill={`url(#fill-${key})`}
-                      stroke={baseColors[key]}
-                      strokeWidth={2}
-                    />
-                  ))}
-                  <ChartLegend
-                    verticalAlign="bottom"
-                    height={36}
-                    content={
-                      <ChartLegendContent
-                        affiliate={false}
-                        className="flex-wrap justify-center gap-x-4 gap-y-2"
-                      />
-                    }
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </ChartContainer>
+          <BarChart
+            label={affiliate ? "Commission earned" : "Attributed revenue"}
+            period={periodLabel}
+            data={barData}
+            averageLabel="Average"
+            valueLabel={affiliate ? "Commission" : "Revenue"}
+            categoryLabel="Date"
+            height={240}
+            formatValue={(value) => formatCurrency(value, currency)}
+          />
         )}
-      </CardContent>
-    </Card>
+      </div>
+
+      {isPreview && (
+        <div className={affStyles.previewBottomLeft}>
+          <ChartCustomizationOptions triggerSize="w-5 h-5" dropdownSize="sm" />
+        </div>
+      )}
+    </article>
   )
 }

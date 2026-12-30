@@ -117,29 +117,45 @@ export const GET_ORG_AFFILIATE_ANALYSIS_PATH = (
 export const GET_ORG_KPI_PATH = (
   orgId: string,
   year?: number,
-  month?: number
+  month?: number,
+  startDate?: string,
+  endDate?: string
 ) =>
   withQuery(`/api/organization/${orgId}/dashboard/analytics/kpi`, {
     year,
     month,
+    startDate,
+    endDate,
   })
+
 export const GET_ORG_REFERRERS_PATH = (
   orgId: string,
   year?: number,
-  month?: number
+  month?: number,
+  startDate?: string,
+  endDate?: string,
+  dimension?: "referrer" | "device" | "browser"
 ) =>
   withQuery(`/api/organization/${orgId}/dashboard/analytics/referrers`, {
     year,
     month,
+    startDate,
+    endDate,
+    dimension,
   })
+
 export const GET_ORG_TIME_SERIES_PATH = (
   orgId: string,
   year?: number,
-  month?: number
+  month?: number,
+  startDate?: string,
+  endDate?: string
 ) =>
   withQuery(`/api/organization/${orgId}/dashboard/analytics/time-series`, {
     year,
     month,
+    startDate,
+    endDate,
   })
 export const GET_ORG_CUSTOMIZATION_ALL_PATH = (orgId: string) =>
   `/api/organization/${orgId}/dashboard/customization/all`
@@ -239,29 +255,43 @@ export const GET_TEAM_AFFILIATES_STATS_PATH = (
 export const GET_TEAM_KPI_PATH = (
   orgId: string,
   year?: number,
-  month?: number
+  month?: number,
+  startDate?: string,
+  endDate?: string
 ) =>
   withQuery(`/api/organization/${orgId}/teams/dashboard/analytics/kpi`, {
     year,
     month,
+    startDate,
+    endDate,
   })
+
 export const GET_TEAM_REFERRERS_PATH = (
   orgId: string,
   year?: number,
-  month?: number
+  month?: number,
+  startDate?: string,
+  endDate?: string,
+  dimension?: "referrer" | "device" | "browser"
 ) =>
   withQuery(`/api/organization/${orgId}/teams/dashboard/analytics/referrers`, {
     year,
     month,
+    startDate,
+    endDate,
+    dimension,
   })
+
 export const GET_TEAM_TIME_SERIES_PATH = (
   orgId: string,
   year?: number,
-  month?: number
+  month?: number,
+  startDate?: string,
+  endDate?: string
 ) =>
   withQuery(
     `/api/organization/${orgId}/teams/dashboard/analytics/time-series`,
-    { year, month }
+    { year, month, startDate, endDate }
   )
 export const GET_TEAM_DOMAIN_MANAGE_PATH = (
   orgId: string,

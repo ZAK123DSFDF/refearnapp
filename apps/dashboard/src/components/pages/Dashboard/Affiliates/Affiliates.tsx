@@ -1,7 +1,5 @@
 "use client"
 
-import * as React from "react"
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import MonthSelect from "@/components/ui-custom/MonthSelect"
 import { TableTop } from "@/components/ui-custom/TableTop"
 import { AffiliatesColumns } from "@/components/pages/Dashboard/Affiliates/AffiliatesColumns"
@@ -27,21 +25,21 @@ import {
 import { useAppMutation } from "@/hooks/useAppMutation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
-import { Button } from "@/components/ui/button"
-import { Mail, Plus } from "lucide-react"
+import { Badge } from "@/components/arc/badge/badge"
+import { Button } from "@/components/arc/button/button"
+import SegmentedControl from "@/components/arc/segmented-control/segmented-control"
+import { Skeleton } from "@/components/arc/skeleton/skeleton"
+import { Mail, Plus, ShieldAlert } from "lucide-react"
 import { AppDialog } from "@/components/ui-custom/AppDialog"
 import { InputField, TextareaField } from "@/components/Auth/FormFields"
 import { AffiliateUpdateDialog } from "@/components/ui-custom/AffiliateUpdateDialog"
 import { AffiliateDetails } from "./AffiliateDetails"
 import { AffiliateAnalysisDialog } from "./AffiliateAnalysisDialog"
-import { Skeleton } from "@/components/ui/skeleton"
 import { useQueryClient } from "@tanstack/react-query"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { AffiliateStatus } from "@/db/schema"
 import { SyncNotice } from "@/components/ui-custom/SyncNotice"
-import { ShieldAlert } from "lucide-react"
-import { cn } from "@/lib/utils"
 import { AffiliateTableView } from "@/components/pages/Dashboard/Affiliates/AffiliatesColumns"
+import styles from "@/components/pages/Dashboard/org-dashboard.module.css"
 
 interface AffiliatesTableProps {
   orgId: string
@@ -195,143 +193,126 @@ export default function AffiliatesTable({
     manualPagination: true,
   })
 
+  const statusOptions = [
+    { value: "active", label: "Active" },
+    { value: "pending", label: "Pending" },
+    { value: "suspended", label: "Suspended" },
+    { value: "rejected", label: "Rejected" },
+  ]
+
+  const viewOptions = [
+    { value: "performance", label: "Performance" },
+    {
+      value: "fraud",
+      label: "Fraud & Risk",
+      accessory:
+        flaggedOnPage > 0 ? (
+          <Badge tone="danger" size="sm">
+            {flaggedOnPage}
+          </Badge>
+        ) : undefined,
+    },
+  ]
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className={styles.pageStack}>
       {/* Header */}
       {showHeader && (
-        <div className="flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <div>
-              <h1 className="text-3xl font-bold">Affiliates</h1>
-              <p className="text-muted-foreground">
-                Track and manage your affiliate performance metrics
-              </p>
-            </div>
+        <header className={styles.headerRow}>
+          <div className={styles.headerCopy}>
+            <h1 className={styles.pageTitle}>Affiliates</h1>
+            <p className={styles.pageSubtitle}>
+              Track and manage your affiliate performance metrics
+            </p>
           </div>
-        </div>
+        </header>
       )}
 
       {/* Table Card */}
-      <Card>
-        <CardHeader className="flex flex-row items-center gap-4 md:justify-between">
-          <CardTitle className="min-[320px]:text-lg">{cardTitle}</CardTitle>
-          <MonthSelect
-            value={{ year: filters.year, month: filters.month }}
-            onChange={(year, month) => setFilters({ year, month })}
-            affiliate={false}
-          />
-        </CardHeader>
-        <CardContent>
-          {mode === "default" && (
-            <div className="border-b border-slate-100 mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <Tabs
+      <section className={styles.card}>
+        <div className={styles.cardHeader}>
+          <div className={styles.cardHeaderCopy}>
+            <h2 className={styles.cardTitle}>{cardTitle}</h2>
+            <p className={styles.cardMeta}>
+              Monitor partner performance, payouts, and risk signals.
+            </p>
+          </div>
+          <div className={styles.inlineControl}>
+            <MonthSelect
+              value={{ year: filters.year, month: filters.month }}
+              onChange={(year, month) => setFilters({ year, month })}
+              affiliate={false}
+            />
+          </div>
+        </div>
+
+        {mode === "default" && (
+          <div className={styles.filterBar}>
+            <div className={styles.inlineControl}>
+              <ShieldAlert className="h-4 w-4 text-muted-foreground" />
+              <SegmentedControl
+                label="Affiliate status"
+                options={statusOptions}
                 value={status}
                 onValueChange={(v) => {
                   setStatus(v as AffiliateStatus)
                   setFilters({ offset: 1 })
                 }}
-                className="w-full sm:w-auto"
-              >
-                <TabsList className="h-auto p-0 bg-transparent gap-6">
-                  <TabsTrigger
-                    value="active"
-                    className="rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 pb-3 text-xs font-semibold text-slate-500 data-[state=active]:text-indigo-600 transition-all"
-                  >
-                    Active
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="pending"
-                    className="rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 pb-3 text-xs font-semibold text-slate-500 data-[state=active]:text-indigo-600 transition-all"
-                  >
-                    Pending
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="suspended"
-                    className="rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 pb-3 text-xs font-semibold text-slate-500 data-[state=active]:text-indigo-600 transition-all"
-                  >
-                    Suspended
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="rejected"
-                    className="rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 pb-3 text-xs font-semibold text-slate-500 data-[state=active]:text-indigo-600 transition-all"
-                  >
-                    Rejected
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
-
-              <div className="inline-flex items-center rounded-lg border bg-muted/50 p-0.5 shrink-0 w-fit mb-2 sm:mb-1.5">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("performance")}
-                  className={cn(
-                    "rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap",
-                    viewMode === "performance"
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  Performance
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("fraud")}
-                  className={cn(
-                    "rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap inline-flex items-center gap-1.5",
-                    viewMode === "fraud"
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
-                  Fraud & Risk
-                  {flaggedOnPage > 0 && (
-                    <span className="rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-700 leading-none">
-                      {flaggedOnPage}
-                    </span>
-                  )}
-                </button>
-              </div>
+              />
             </div>
-          )}
+            <div className={styles.inlineControl}>
+              <SegmentedControl
+                label="Affiliate view"
+                options={viewOptions}
+                value={viewMode}
+                onValueChange={(v) =>
+                  setViewMode(v as AffiliateTableView)
+                }
+              />
+            </div>
+          </div>
+        )}
 
-          <TableTop
-            filters={{
-              orderBy: filters.orderBy,
-              orderDir: filters.orderDir,
-              email: filters.email,
-            }}
-            onOrderChange={(orderBy, orderDir) =>
-              setFilters({ orderBy, orderDir })
-            }
-            leftActions={<SyncNotice />}
-            rightActions={
-              mode !== "top" && (
-                <div className="grid grid-cols-2 gap-2 w-full sm:flex">
-                  <Button
-                    variant="outline"
-                    className="w-full px-2"
-                    onClick={() => setOpenUpdate(true)}
-                  >
-                    <Mail className="w-4 h-4 mr-2" />
-                    <span className="text-xs">Update</span>
-                  </Button>
-                  <Button
-                    className="w-full px-2"
-                    onClick={() => setOpenInvite(true)}
-                  >
-                    <Plus className="w-4 h-4 mr-2" />
-                    <span className="text-xs">Invite</span>
-                  </Button>
-                </div>
-              )
-            }
-            orderOptions={orderOptions}
-            onEmailChange={(email) => setFilters({ email: email || undefined })}
-            affiliate={false}
-            table={table}
-          />
+        <TableTop
+          filters={{
+            orderBy: filters.orderBy,
+            orderDir: filters.orderDir,
+            email: filters.email,
+          }}
+          onOrderChange={(orderBy, orderDir) =>
+            setFilters({ orderBy, orderDir })
+          }
+          leftActions={<SyncNotice />}
+          rightActions={
+            mode !== "top" && (
+              <div className="grid grid-cols-2 gap-2 w-full sm:flex">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => setOpenUpdate(true)}
+                >
+                  <Mail className="w-4 h-4" />
+                  Update
+                </Button>
+                <Button
+                  size="sm"
+                  className="w-full"
+                  onClick={() => setOpenInvite(true)}
+                >
+                  <Plus className="w-4 h-4" />
+                  Invite
+                </Button>
+              </div>
+            )
+          }
+          orderOptions={orderOptions}
+          onEmailChange={(email) => setFilters({ email: email || undefined })}
+          affiliate={false}
+          table={table}
+        />
 
+        <div className={styles.tableScroll}>
           <TableView
             isPending={searchPending}
             error={searchError}
@@ -340,17 +321,18 @@ export default function AffiliatesTable({
             columns={columns}
             tableEmptyText="No Affiliates found."
           />
+        </div>
 
-          {mode === "default" && (
-            <PaginationControls
-              offset={filters.offset}
-              tableDataLength={tableData.length}
-              hasNext={hasNext}
-              setFilters={setFilters}
-            />
-          )}
-        </CardContent>
-      </Card>
+        {mode === "default" && (
+          <PaginationControls
+            offset={filters.offset}
+            tableDataLength={tableData.length}
+            hasNext={hasNext}
+            setFilters={setFilters}
+          />
+        )}
+      </section>
+
       <AppDialog
         open={openInvite}
         onOpenChange={setOpenInvite}
@@ -393,15 +375,8 @@ export default function AffiliatesTable({
       >
         {detailPending ? (
           <div className="space-y-4 p-4">
-            <div className="flex items-center gap-4">
-              <Skeleton className="h-12 w-12 rounded-full" />
-              <div className="space-y-2">
-                <Skeleton className="h-4 w-32" />
-                <Skeleton className="h-3 w-48" />
-              </div>
-            </div>
-            <Skeleton className="h-32 w-full rounded-xl" />
-            <Skeleton className="h-20 w-full rounded-xl" />
+            <Skeleton lines={2} avatar label="Loading affiliate profile" />
+            <Skeleton lines={4} label="Loading affiliate details" />
           </div>
         ) : affiliateDetail ? (
           <AffiliateDetails data={affiliateDetail} />

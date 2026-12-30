@@ -1,4 +1,4 @@
-// app/dashboard/layout.tsx
+import React from "react"
 import {
   SidebarProvider,
   SidebarInset,
@@ -7,20 +7,22 @@ import {
 import { OrgIdProps } from "@/lib/types/organization/orgId"
 import { getValidatedOrgFromParams } from "@/util/getValidatedOrgFromParams"
 import { requireTeamWithOrg } from "@/lib/server/auth/authGuards"
-import React from "react"
 import TeamDashboardSidebar from "@/components/TeamDashboardSidebar"
 import { ErrorCard } from "@/components/ui-custom/ErrorCard"
 import { getTeamData } from "@/lib/server/team/getTeamData"
 import { getTeamOrgSettings } from "@/lib/server/team/getTeamOrgSettings"
 import { checkVersion } from "@/lib/server/organization/check-update"
 import { SystemUpdate } from "@/components/ui-custom/SystemUpdate"
-interface OrganizationDashboardLayoutProps extends OrgIdProps {
+import styles from "@/components/pages/Dashboard/org-dashboard.module.css"
+
+interface TeamDashboardLayoutProps extends OrgIdProps {
   children: React.ReactNode
 }
+
 export default async function DashboardLayout({
   children,
   params,
-}: OrganizationDashboardLayoutProps) {
+}: TeamDashboardLayoutProps) {
   const orgId = await getValidatedOrgFromParams({ params })
   await requireTeamWithOrg(orgId)
   const teamResponse = await getTeamData(orgId)
@@ -33,6 +35,7 @@ export default async function DashboardLayout({
   const isSelfHosted = process.env.NEXT_PUBLIC_SELF_HOSTED === "true"
   const updateResult = isSelfHosted ? await checkVersion() : null
   const updateInfo = updateResult?.ok ? updateResult.data : null
+
   return (
     <SidebarProvider affiliate={false} orgId={orgId}>
       <TeamDashboardSidebar
@@ -41,11 +44,13 @@ export default async function DashboardLayout({
         orgName={orgResponse.data.name}
         updateInfo={updateInfo}
       />
-      <SidebarInset className="relative flex w-full flex-1 flex-col bg-background overflow-auto">
-        <div className="md:hidden px-6 pt-4">
+      <SidebarInset
+        className={`relative flex w-full flex-1 flex-col overflow-auto ${styles.dashboardInset}`}
+      >
+        <div className={styles.mobileTriggerRow}>
           <SidebarTrigger />
         </div>
-        <div className="py-6 px-6 w-full max-w-7xl mx-auto">
+        <div className={styles.dashboardContainer}>
           <SystemUpdate variant="banner" updateInfo={updateInfo} />
           {children}
         </div>

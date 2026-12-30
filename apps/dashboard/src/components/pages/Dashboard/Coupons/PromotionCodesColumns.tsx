@@ -1,8 +1,8 @@
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/arc/badge/badge"
+import { Button } from "@/components/arc/button/button"
 import { UserPlus, Settings, Clock, Mail } from "lucide-react"
 import { PromotionCodeType } from "@/lib/types/organization/promotion"
 import { formatCurrency } from "@/util/Formatter"
@@ -19,7 +19,7 @@ export const PromotionCodesColumns = (
     accessorKey: "code",
     header: "Coupon Code",
     cell: ({ row }) => (
-      <span className="font-mono font-bold text-blue-600">
+      <span className="font-mono font-semibold text-blue-600">
         {row.original.code}
       </span>
     ),
@@ -29,7 +29,8 @@ export const PromotionCodesColumns = (
     header: "Status",
     cell: ({ row }) => (
       <Badge
-        variant={row.original.status === "active" ? "default" : "secondary"}
+        tone={row.original.status === "active" ? "success" : "neutral"}
+        size="sm"
         className="capitalize"
       >
         {row.original.status}
@@ -44,7 +45,7 @@ export const PromotionCodesColumns = (
       const isFlat = discountType === "FLAT_FEE"
 
       return (
-        <span className="font-medium">
+        <span className="font-medium tabular-nums">
           {isFlat
             ? formatCurrency(Number(discountValue), currency)
             : `${discountValue}%`}
@@ -62,7 +63,7 @@ export const PromotionCodesColumns = (
         return <span className="text-muted-foreground">-</span>
 
       return (
-        <span className="font-medium text-green-600">
+        <span className="font-medium text-emerald-600 tabular-nums">
           {commissionType === "FLAT_FEE"
             ? formatCurrency(Number(commissionValue), currency)
             : `${commissionValue}%`}
@@ -119,25 +120,30 @@ export const PromotionCodesColumns = (
     id: "actions",
     cell: ({ row }) => {
       const isAssigned = !!row.original.affiliateName
-      const isThisRowLoading = isGlobalLoading && selectedId === row.original.id
+      const isThisRowLoading = !!(
+        isGlobalLoading && selectedId === row.original.id
+      )
 
       return (
-        <div className="text-right">
+        <div className="flex justify-end">
           <Button
-            variant={isAssigned ? "outline" : "default"}
+            variant={isAssigned ? "secondary" : "primary"}
             size="sm"
             onClick={() => onAssign(row.original)}
-            disabled={isGlobalLoading}
-            className="gap-2 min-w-[90px]"
+            disabled={!!isGlobalLoading && !isThisRowLoading}
+            loading={isThisRowLoading}
           >
-            {isThisRowLoading ? (
-              <span className="animate-spin">🌀</span>
-            ) : isAssigned ? (
-              <Settings className="h-4 w-4" />
+            {isAssigned ? (
+              <>
+                <Settings className="h-4 w-4" />
+                Edit
+              </>
             ) : (
-              <UserPlus className="h-4 w-4" />
+              <>
+                <UserPlus className="h-4 w-4" />
+                Assign
+              </>
             )}
-            {isThisRowLoading ? "..." : isAssigned ? "Edit" : "Assign"}
           </Button>
         </div>
       )

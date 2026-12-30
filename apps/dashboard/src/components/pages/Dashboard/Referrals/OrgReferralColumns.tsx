@@ -1,8 +1,7 @@
-// @/components/pages/Dashboard/Referrals/OrgReferralColumns.tsx
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@/components/arc/badge/badge"
 import { format } from "date-fns"
 import { formatCurrency } from "@/util/Formatter"
 import { ReferralRow } from "@/lib/types/internal/ReferralRow"
@@ -26,11 +25,16 @@ export const OrgReferralColumns: ColumnDef<ReferralRow>[] = [
   {
     accessorKey: "status",
     header: "Type",
-    cell: ({ row }) => (
-      <Badge variant={row.original.convertedAt ? "default" : "secondary"}>
-        {row.original.convertedAt ? "Sale" : "Lead"}
-      </Badge>
-    ),
+    cell: ({ row }) =>
+      row.original.convertedAt ? (
+        <Badge tone="success" size="sm">
+          Sale
+        </Badge>
+      ) : (
+        <Badge tone="neutral" size="sm">
+          Lead
+        </Badge>
+      ),
   },
   {
     accessorKey: "signedAt",
@@ -44,7 +48,7 @@ export const OrgReferralColumns: ColumnDef<ReferralRow>[] = [
       if (!row.original.convertedAt)
         return <span className="text-muted-foreground">-</span>
       return (
-        <span className="font-bold">
+        <span className="font-semibold tabular-nums">
           {formatCurrency(
             Number(row.original.commissionEarned),
             row.original.currency
