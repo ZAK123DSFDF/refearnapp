@@ -1,12 +1,13 @@
-// app/dashboard/analytics/layout.tsx
-import { MissingPaypalEmailCard } from "@/components/ui-custom/MissingPayoutEmailCard"
 import React from "react"
-import { getValidatedOrgFromParams } from "@/util/getValidatedOrgFromParams"
 import { Metadata } from "next"
+import { MissingPaypalEmailCard } from "@/components/ui-custom/MissingPayoutEmailCard"
+import { AffiliateDateRangeControl } from "@/components/ui-custom/AffiliateDateRangeControl"
+import { getValidatedOrgFromParams } from "@/util/getValidatedOrgFromParams"
 import { getOrganization } from "@/lib/server/organization/getOrganization"
 import { getOrgBaseUrl } from "@/lib/server/organization/getOrgBaseUrl"
 import { buildMetadata } from "@/util/BuildMetadata"
 import { OrgIdProps } from "@/lib/types/organization/orgId"
+import styles from "@/components/pages/AffiliateDashboard/affiliate-dashboard.module.css"
 
 interface AnalyticsLayoutProps {
   children: React.ReactNode
@@ -15,6 +16,7 @@ interface AnalyticsLayoutProps {
   charts: React.ReactNode
   referrers: React.ReactNode
 }
+
 export async function generateMetadata({
   params,
 }: OrgIdProps): Promise<Metadata> {
@@ -22,8 +24,8 @@ export async function generateMetadata({
   const org = await getOrganization(orgId)
   const orgBaseUrl = await getOrgBaseUrl(org.id)
   return buildMetadata({
-    title: `${org.name} | Dashboard Analytics Page`,
-    description: org.description ?? `Dashboard Analytics Page for ${org.name}`,
+    title: `${org.name} | Affiliate Dashboard`,
+    description: org.description ?? `Affiliate dashboard for ${org.name}`,
     url: `${orgBaseUrl}/dashboard/analytics`,
     icon: org.logoUrl ?? "/refearnapp.svg",
     siteName: org.name,
@@ -31,6 +33,7 @@ export async function generateMetadata({
     indexable: false,
   })
 }
+
 export default async function AnalyticsLayout({
   children,
   params,
@@ -39,14 +42,27 @@ export default async function AnalyticsLayout({
   referrers,
 }: AnalyticsLayoutProps) {
   const orgId = await getValidatedOrgFromParams({ params })
+
   return (
-    <div className="space-y-8">
+    <div className={styles.pageStack}>
+      <header className={styles.headerRow}>
+        <div className={styles.headerCopy}>
+          <h1 className={styles.pageTitle}>Affiliate overview</h1>
+          <p className={styles.pageSubtitle}>
+            Track earnings, clicks, signups, and payout availability.
+          </p>
+        </div>
+        <div className={styles.headerActions}>
+          <AffiliateDateRangeControl affiliate />
+        </div>
+      </header>
+
       {children}
       <MissingPaypalEmailCard affiliate orgId={orgId} />
       {cards}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <div className="h-full">{charts}</div>
-        <div className="h-full">{referrers}</div>
+      <div className={styles.chartsGrid}>
+        {charts}
+        {referrers}
       </div>
     </div>
   )

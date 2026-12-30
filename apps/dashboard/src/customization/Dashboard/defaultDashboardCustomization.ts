@@ -17,8 +17,8 @@ export const defaultDashboardCustomization = {
     dashboardCardBorderColor: "",
     dashboardCardBackgroundColor: "",
     dashboardCardShadowColor: "",
-    dashboardCardBorder: false,
-    dashboardCardShadow: false,
+    dashboardCardBorder: true,
+    dashboardCardShadow: true,
   },
   useDashboardThemeCustomization: {
     mainBackgroundColor: "",

@@ -1,23 +1,22 @@
 "use client"
 
 import React, { useEffect, useState } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
+import { useAtomValue } from "jotai"
+import { useQueryClient } from "@tanstack/react-query"
+import { Button } from "@/components/arc/button/button"
 import { createAffiliateLink } from "@/app/affiliate/[orgId]/dashboard/links/action"
 import { AffiliateLinkWithStats } from "@/lib/types/affiliate/affiliateLinkWithStats"
-import MonthSelect from "@/components/ui-custom/MonthSelect"
+import { AffiliateDateRangeControl } from "@/components/ui-custom/AffiliateDateRangeControl"
 import { DashboardThemeCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/DashboardThemeCustomizationOptions"
 import { DashboardButtonCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/DashboardButtonCustomizationOptions"
 import { DashboardCardCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/DashboardCardCustomizationOptions"
 import { TableCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/TableCustomizationOptions"
-import { YearSelectCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/YearSelectCustomizationOptions"
 import { useCustomToast } from "@/components/ui-custom/ShowCustomToast"
 import { useAppQuery } from "@/hooks/useAppQuery"
 import { useQueryFilter } from "@/hooks/useQueryFilter"
 import { useLinksColumns } from "@/components/pages/AffiliateDashboard/Links/LinksColumns"
 import { useDashboardCard } from "@/hooks/useDashboardCard"
 import { dummyAffiliateLinksRaw } from "@/lib/types/organization/previewData"
-import { useAtomValue } from "jotai"
 import {
   dashboardButtonCustomizationAtom,
   dashboardThemeCustomizationAtom,
@@ -25,17 +24,18 @@ import {
 import { useAppMutation } from "@/hooks/useAppMutation"
 import { TableView } from "@/components/ui-custom/TableView"
 import { previewSimulationAtom } from "@/store/PreviewSimulationAtom"
-import { useQueryClient } from "@tanstack/react-query"
 import { api } from "@/lib/apiClient"
 import { useAppTable } from "@/hooks/useAppTable"
 import { useVerifyAffiliateSession } from "@/hooks/useVerifyAffiliateSession"
 import { SyncNotice } from "@/components/ui-custom/SyncNotice"
+import styles from "@/components/pages/AffiliateDashboard/affiliate-dashboard.module.css"
 
 interface AffiliateLinkProps {
   orgId: string
   isPreview?: boolean
   affiliate: boolean
 }
+
 export default function Links({
   orgId,
   isPreview,
@@ -48,29 +48,21 @@ export default function Links({
   } = useAtomValue(dashboardThemeCustomizationAtom)
   useVerifyAffiliateSession(orgId, affiliate, isPreview)
   const previewSimulation = useAtomValue(previewSimulationAtom)
-  const {
-    dashboardButtonDisabledTextColor,
-    dashboardButtonTextColor,
-    dashboardButtonDisabledBackgroundColor,
-    dashboardButtonBackgroundColor,
-  } = useAtomValue(dashboardButtonCustomizationAtom)
+  const buttonCustom = useAtomValue(dashboardButtonCustomizationAtom)
   const dashboardCardStyle = useDashboardCard(affiliate)
   const { showCustomToast } = useCustomToast()
   const [isFakeLoading, setIsFakeLoading] = useState(false)
   const [isFakeLoadingPreview, setIsFakeLoadingPreview] = useState(false)
-  const { filters, setFilters } = useQueryFilter()
+  const { filters } = useQueryFilter()
   const queryClient = useQueryClient()
+
   useEffect(() => {
     if (!isPreview) return
-
     setIsFakeLoadingPreview(true)
-
-    const timer = setTimeout(() => {
-      setIsFakeLoadingPreview(false)
-    }, 1500)
-
+    const timer = setTimeout(() => setIsFakeLoadingPreview(false), 800)
     return () => clearTimeout(timer)
   }, [filters, isPreview])
+
   const { data: orgData } = useAppQuery(
     ["organization-settings", orgId],
     (id) => api.organization.org([id]),
@@ -78,18 +70,18 @@ export default function Links({
     { enabled: !!orgId }
   )
   const displayCurrency = orgData?.currency || "USD"
+
   const {
     data: searchData,
     error: searchError,
     isPending: searchPending,
   } = useAppQuery(
-    ["affiliate-links", orgId, filters.year, filters.month],
-    (id, year, month) => api.affiliate.dashboard.links([id, year, month]),
-    [orgId, filters.year, filters.month] as const,
-    {
-      enabled: !!(orgId && !isPreview),
-    }
+    ["affiliate-links", orgId, filters.startDate, filters.endDate],
+    (id, y, m, s, e) => api.affiliate.dashboard.links([id, y, m, s, e]),
+    [orgId, undefined, undefined, filters.startDate, filters.endDate] as const,
+    { enabled: !!(orgId && !isPreview) }
   )
+
   const filteredPreviewData = React.useMemo(() => {
     if (!isPreview) return searchData as AffiliateLinkWithStats[]
     if (previewSimulation === "empty") return []
@@ -97,41 +89,22 @@ export default function Links({
 
     return dummyAffiliateLinksRaw.map((link) => {
       const dateMatches = (dateStr: Date) => {
-        const d = new Date(dateStr)
-        const matchesYear = filters.year
-          ? d.getFullYear() === filters.year
-          : true
-        const matchesMonth = filters.month
-          ? d.getMonth() + 1 === filters.month
-          : true
-        return matchesYear && matchesMonth
+        const key = new Date(dateStr).toISOString().slice(0, 10)
+        if (filters.startDate && key < filters.startDate) return false
+        if (filters.endDate && key > filters.endDate) return false
+        return true
       }
 
-      const filteredClicks = link.clicks.filter((c) => dateMatches(c.createdAt))
-      const filteredSales = link.sales.filter((s) => dateMatches(s.createdAt))
-      const filteredCommissions = link.commissions.filter((com) =>
-        dateMatches(com.createdAt)
-      )
-
-      const totalClicks = filteredClicks.reduce((sum, c) => sum + c.count, 0)
-      const totalSales = filteredSales.reduce((sum, s) => sum + s.count, 0)
-      const totalCommission = filteredCommissions.reduce(
-        (sum, com) => sum + com.amount,
-        0
-      )
-
-      // Simulate signups for preview purposes (assuming a slightly higher number than sales)
+      const totalClicks = link.clicks
+        .filter((c) => dateMatches(c.createdAt))
+        .reduce((sum, c) => sum + c.count, 0)
+      const totalSales = link.sales
+        .filter((s) => dateMatches(s.createdAt))
+        .reduce((sum, s) => sum + s.count, 0)
+      const totalCommission = link.commissions
+        .filter((com) => dateMatches(com.createdAt))
+        .reduce((sum, com) => sum + com.amount, 0)
       const totalSignups = Math.ceil(totalSales * 1.5)
-
-      // Calculate the two rates for the preview simulation
-      const clickToSignupRate =
-        totalClicks > 0
-          ? parseFloat(((totalSignups / totalClicks) * 100).toFixed(2))
-          : 0
-      const signupToPaidRate =
-        totalSignups > 0
-          ? parseFloat(((totalSales / totalSignups) * 100).toFixed(2))
-          : 0
 
       return {
         id: link.id,
@@ -140,8 +113,14 @@ export default function Links({
         clicks: totalClicks,
         signups: totalSignups,
         sales: totalSales,
-        clickToSignupRate,
-        signupToPaidRate,
+        clickToSignupRate:
+          totalClicks > 0
+            ? parseFloat(((totalSignups / totalClicks) * 100).toFixed(2))
+            : 0,
+        signupToPaidRate:
+          totalSignups > 0
+            ? parseFloat(((totalSales / totalSignups) * 100).toFixed(2))
+            : 0,
         commission: totalCommission,
       } satisfies AffiliateLinkWithStats
     })
@@ -150,11 +129,9 @@ export default function Links({
   const mutation = useAppMutation(createAffiliateLink, {
     affiliate,
     onSuccess: () => {
-      queryClient
-        .invalidateQueries({
-          queryKey: ["affiliate-links", orgId, filters.year, filters.month],
-        })
-        .then(() => console.log("invalidated"))
+      queryClient.invalidateQueries({
+        queryKey: ["affiliate-links", orgId],
+      })
     },
   })
 
@@ -165,32 +142,36 @@ export default function Links({
         setIsFakeLoading(false)
         showCustomToast({
           type: "success",
-          title: "Preview Mode",
+          title: "Preview mode",
           description: "Simulated link creation.",
           affiliate,
         })
-      }, 1500)
+      }, 900)
     } else {
       mutation.mutate(orgId)
     }
   }
+
   const columns = useLinksColumns(affiliate, displayCurrency, orgId, isPreview)
   const { table } = useAppTable({
     data: isPreview ? (filteredPreviewData ?? []) : (searchData ?? []),
     columns,
   })
+
+  const isCreating = mutation.isPending || isFakeLoading
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <div className="flex flex-row gap-2 items-center">
+    <div className={styles.pageStack}>
+      <header className={styles.headerRow}>
+        <div className={styles.headerCopy}>
+          <div className={styles.titleRow}>
             <h1
-              className="text-3xl font-bold"
+              className={styles.pageTitle}
               style={{
                 color: (affiliate && dashboardHeaderNameColor) || undefined,
               }}
             >
-              Affiliate Links
+              Affiliate links
             </h1>
             {isPreview && (
               <DashboardThemeCustomizationOptions
@@ -199,43 +180,31 @@ export default function Links({
               />
             )}
           </div>
-          <div className="flex flex-row gap-2 items-center">
+          <div className={styles.titleRow}>
             <p
-              className="text-muted-foreground"
+              className={styles.pageSubtitle}
               style={{
                 color: (affiliate && dashboardHeaderDescColor) || undefined,
               }}
             >
-              {orgData ? (
-                <>
-                  Share your links and earn{" "}
-                  <strong>
-                    {orgData.commissionType === "PERCENTAGE"
+              {orgData
+                ? `Earn ${
+                    orgData.commissionType === "PERCENTAGE"
                       ? `${orgData.commissionValue}%`
                       : new Intl.NumberFormat("en-US", {
                           style: "currency",
                           currency: displayCurrency,
-                        }).format(Number(orgData.commissionValue))}
-                  </strong>{" "}
-                  commission on one-time payments
-                  {orgData.commissionDurationValue && (
-                    <>
-                      {" "}
-                      and for{" "}
-                      <strong>
-                        {orgData.commissionDurationValue}{" "}
-                        {orgData.commissionDurationValue === 1
-                          ? orgData.commissionDurationUnit
-                          : `${orgData.commissionDurationUnit}s`}
-                      </strong>{" "}
-                      on subscriptions
-                    </>
-                  )}
-                  !
-                </>
-              ) : (
-                "Track your referral links and their performance"
-              )}
+                        }).format(Number(orgData.commissionValue))
+                  } commission on eligible sales${
+                    orgData.commissionDurationValue
+                      ? ` for ${orgData.commissionDurationValue} ${
+                          orgData.commissionDurationValue === 1
+                            ? orgData.commissionDurationUnit
+                            : `${orgData.commissionDurationUnit}s`
+                        } on subscriptions`
+                      : ""
+                  }.`
+                : "Track your referral links and conversion performance."}
             </p>
             {isPreview && (
               <DashboardThemeCustomizationOptions
@@ -245,76 +214,70 @@ export default function Links({
             )}
           </div>
         </div>
-        <div className="flex flex-row gap-2 items-center">
+
+        <div className={styles.headerActions}>
           {isPreview && (
             <DashboardButtonCustomizationOptions triggerSize="w-6 h-6" />
           )}
           <Button
             onClick={handleCreate}
-            disabled={mutation.isPending || isFakeLoading}
+            loading={isCreating}
             style={{
-              backgroundColor:
-                mutation.isPending || isFakeLoading
-                  ? (affiliate && dashboardButtonDisabledBackgroundColor) ||
-                    undefined
-                  : (affiliate && dashboardButtonBackgroundColor) || undefined,
-              color:
-                mutation.isPending || isFakeLoading
-                  ? (affiliate && dashboardButtonDisabledTextColor) || undefined
-                  : (affiliate && dashboardButtonTextColor) || undefined,
+              backgroundColor: isCreating
+                ? (affiliate &&
+                    buttonCustom.dashboardButtonDisabledBackgroundColor) ||
+                  undefined
+                : (affiliate && buttonCustom.dashboardButtonBackgroundColor) ||
+                  undefined,
+              borderColor: isCreating
+                ? (affiliate &&
+                    buttonCustom.dashboardButtonDisabledBackgroundColor) ||
+                  undefined
+                : (affiliate && buttonCustom.dashboardButtonBackgroundColor) ||
+                  undefined,
+              color: isCreating
+                ? (affiliate &&
+                    buttonCustom.dashboardButtonDisabledTextColor) ||
+                  undefined
+                : (affiliate && buttonCustom.dashboardButtonTextColor) ||
+                  undefined,
             }}
           >
-            {mutation.isPending || isFakeLoading
-              ? "Creating..."
-              : "Create New Link"}
+            Create link
           </Button>
         </div>
-      </div>
+      </header>
 
-      <Card className="relative" style={dashboardCardStyle}>
-        {isPreview && (
-          <div className="absolute bottom-0 left-0 p-2">
-            <DashboardCardCustomizationOptions
-              triggerSize="w-6 h-6"
-              dropdownSize="w-[150px]"
-            />
-          </div>
-        )}{" "}
-        {isPreview && (
-          <div className="absolute bottom-0 right-0 p-2">
-            <TableCustomizationOptions triggerSize="w-6 h-6" type="link" />
-          </div>
-        )}
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle
-            style={{
-              color: (affiliate && cardHeaderPrimaryTextColor) || undefined,
-            }}
-            className="text-lg"
-          >
-            <div className="flex flex-row items-center gap-2">
-              Link Stats
-              {isPreview && (
-                <DashboardThemeCustomizationOptions
-                  name="cardHeaderPrimaryTextColor"
-                  buttonSize="w-4 h-4"
-                />
-              )}
-              <SyncNotice />
-            </div>
-          </CardTitle>
-          <div className="flex flex-row gap-2 items-center">
+      <section
+        className={`${styles.card} ${isPreview ? styles.cardWithPreview : ""}`}
+        style={dashboardCardStyle}
+      >
+        <div className={styles.cardHeader}>
+          <div className={styles.inlineControl}>
+            <h2
+              className={styles.cardTitle}
+              style={{
+                color: (affiliate && cardHeaderPrimaryTextColor) || undefined,
+              }}
+            >
+              Link stats
+            </h2>
             {isPreview && (
-              <YearSelectCustomizationOptions triggerSize="w-6 h-6" />
+              <DashboardThemeCustomizationOptions
+                name="cardHeaderPrimaryTextColor"
+                buttonSize="w-4 h-4"
+              />
             )}
-            <MonthSelect
-              value={{ year: filters.year, month: filters.month }}
-              onChange={(year, month) => setFilters({ year, month })}
-              affiliate={affiliate}
-            />
+            <SyncNotice />
           </div>
-        </CardHeader>
-        <CardContent>
+
+          <AffiliateDateRangeControl
+            affiliate={affiliate}
+            isPreview={isPreview}
+          />
+        </div>
+
+        <div className={styles.tableScroll}>
           <TableView
             isPending={
               !!(
@@ -332,10 +295,24 @@ export default function Links({
             columns={columns}
             affiliate={affiliate}
             isPreview={isPreview}
-            tableEmptyText="No affiliate links found."
+            tableEmptyText="No affiliate links created yet."
           />
-        </CardContent>
-      </Card>
+        </div>
+
+        {isPreview && (
+          <>
+            <div className={styles.previewBottomLeft}>
+              <DashboardCardCustomizationOptions
+                triggerSize="w-6 h-6"
+                dropdownSize="w-[150px]"
+              />
+            </div>
+            <div className={styles.previewBottomRight}>
+              <TableCustomizationOptions triggerSize="w-6 h-6" type="link" />
+            </div>
+          </>
+        )}
+      </section>
     </div>
   )
 }

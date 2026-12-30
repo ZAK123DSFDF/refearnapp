@@ -1,29 +1,31 @@
-import { getShadowWithColor } from "@/util/GetShadowWithColor"
-import { toValidShadowSize } from "@/util/ValidateShadowColor"
+import type { CSSProperties } from "react"
 import { useAtomValue } from "jotai"
 import { dashboardCardCustomizationAtom } from "@/store/DashboardCustomizationAtom"
+import { getShadowWithColor } from "@/util/GetShadowWithColor"
+import { toValidShadowSize } from "@/util/ValidateShadowColor"
 
-export function useDashboardCard(affiliate: boolean) {
+export function useDashboardCard(affiliate: boolean): CSSProperties {
   const {
-    dashboardCardBackgroundColor,
     dashboardCardShadow,
+    dashboardCardShadowColor,
     dashboardCardBorder,
     dashboardCardBorderColor,
+    dashboardCardBackgroundColor,
     dashboardCardShadowThickness,
-    dashboardCardShadowColor,
   } = useAtomValue(dashboardCardCustomizationAtom)
+
+  if (!affiliate) return {}
+
   return {
-    backgroundColor: (affiliate && dashboardCardBackgroundColor) || undefined,
-    boxShadow:
-      affiliate && dashboardCardShadow
-        ? getShadowWithColor(
-            toValidShadowSize(dashboardCardShadowThickness),
-            dashboardCardShadowColor
-          )
-        : "",
-    border:
-      affiliate && dashboardCardBorder
-        ? `1px solid ${affiliate && dashboardCardBorderColor}`
-        : "none",
+    backgroundColor: dashboardCardBackgroundColor || undefined,
+    boxShadow: dashboardCardShadow
+      ? getShadowWithColor(
+          toValidShadowSize(dashboardCardShadowThickness),
+          dashboardCardShadowColor || "rgba(0, 0, 0, 0.04)"
+        )
+      : undefined,
+    border: dashboardCardBorder
+      ? `1px solid ${dashboardCardBorderColor || "var(--border)"}`
+      : undefined,
   }
 }

@@ -1,5 +1,5 @@
 import { useRouter, useSearchParams } from "next/navigation"
-import { useCallback, useState, useMemo } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { OrderBy } from "@/lib/types/analytics/orderTypes"
 
 type OrderDir = "asc" | "desc"
@@ -8,6 +8,8 @@ export function useQueryFilter<TOrderBy extends string = OrderBy>(
   keys: {
     yearKey?: string
     monthKey?: string
+    startDateKey?: string
+    endDateKey?: string
     orderByKey?: string
     orderDirKey?: string
     offsetKey?: string
@@ -19,6 +21,8 @@ export function useQueryFilter<TOrderBy extends string = OrderBy>(
   const {
     yearKey = "year",
     monthKey = "month",
+    startDateKey = "startDate",
+    endDateKey = "endDate",
     orderByKey = "orderBy",
     orderDirKey = "orderDir",
     offsetKey = "page",
@@ -26,96 +30,126 @@ export function useQueryFilter<TOrderBy extends string = OrderBy>(
     pendingOnlyKey = "pendingOnly",
   } = keys
 
-  const { debounceMs = 3000 } = options
-
+  const { debounceMs = 400 } = options
   const router = useRouter()
   const searchParams = useSearchParams()
-  const params = Object.fromEntries(searchParams.entries())
+  const paramsString = searchParams.toString()
 
-  const initialFilters = useMemo(
-    () => ({
-      year: params[yearKey] ? Number(params[yearKey]) : undefined,
-      month: params[monthKey] ? Number(params[monthKey]) : undefined,
-      orderBy: (params[orderByKey] as TOrderBy) ?? undefined,
-      orderDir: (params[orderDirKey] as OrderDir) ?? undefined,
-      offset: params[offsetKey] ? Number(params[offsetKey]) : undefined,
-      email: params[emailKey] || undefined,
-      pendingOnly: params[pendingOnlyKey] === "true",
-    }),
-    [params, yearKey, monthKey, orderByKey, orderDirKey, offsetKey, emailKey]
-  )
+  const derivedFilters = useMemo(() => {
+    const sp = new URLSearchParams(paramsString)
+    return {
+      year: sp.get(yearKey) ? Number(sp.get(yearKey)) : undefined,
+      month: sp.get(monthKey) ? Number(sp.get(monthKey)) : undefined,
+      startDate: sp.get(startDateKey) || undefined,
+      endDate: sp.get(endDateKey) || undefined,
+      orderBy: (sp.get(orderByKey) as TOrderBy) ?? undefined,
+      orderDir: (sp.get(orderDirKey) as OrderDir) ?? undefined,
+      offset: sp.get(offsetKey) ? Number(sp.get(offsetKey)) : undefined,
+      email: sp.get(emailKey) || undefined,
+      pendingOnly: sp.get(pendingOnlyKey) === "true",
+    }
+  }, [
+    paramsString,
+    yearKey,
+    monthKey,
+    startDateKey,
+    endDateKey,
+    orderByKey,
+    orderDirKey,
+    offsetKey,
+    emailKey,
+    pendingOnlyKey,
+  ])
 
-  const [filters, setFiltersState] =
-    useState<typeof initialFilters>(initialFilters)
-  const [debounceTimer, setDebounceTimer] = useState<NodeJS.Timeout | null>(
-    null
-  )
+  const [filters, setFiltersState] = useState(derivedFilters)
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Keep local state in sync when another component updates the shared URL date range
+  useEffect(() => {
+    setFiltersState(derivedFilters)
+  }, [derivedFilters])
 
   const setFilters = useCallback(
-    (newFilters: Partial<typeof initialFilters>) => {
+    (newFilters: Partial<typeof derivedFilters>) => {
       const applyUpdate = () => {
-        const merged = { ...filters, ...newFilters }
-        if (merged.year === undefined) merged.month = undefined
+        const merged = { ...derivedFilters, ...newFilters }
+        if ("year" in newFilters && merged.year === undefined) {
+          merged.month = undefined
+        }
         setFiltersState(merged)
 
-        const newParams = new URLSearchParams(searchParams.toString())
-        if (merged.pendingOnly !== undefined) {
+        const newParams = new URLSearchParams(paramsString)
+
+        if (merged.pendingOnly !== undefined && "pendingOnly" in newFilters) {
           newParams.set(pendingOnlyKey, String(merged.pendingOnly))
-        } else {
-          newParams.delete(pendingOnlyKey)
         }
-        if (merged.year !== undefined)
+        if (merged.year !== undefined) {
           newParams.set(yearKey, String(merged.year))
-        else newParams.delete(yearKey)
-
-        if (merged.month !== undefined)
+        } else {
+          newParams.delete(yearKey)
+        }
+        if (merged.month !== undefined) {
           newParams.set(monthKey, String(merged.month))
-        else newParams.delete(monthKey)
-
+        } else {
+          newParams.delete(monthKey)
+        }
+        if (merged.startDate) {
+          newParams.set(startDateKey, merged.startDate)
+        } else {
+          newParams.delete(startDateKey)
+        }
+        if (merged.endDate) {
+          newParams.set(endDateKey, merged.endDate)
+        } else {
+          newParams.delete(endDateKey)
+        }
         if (merged.orderBy) {
           newParams.set(orderByKey, merged.orderBy)
         } else {
           newParams.delete(orderByKey)
           newParams.delete(orderDirKey)
         }
-
         if (merged.orderDir && merged.orderBy) {
           newParams.set(orderDirKey, merged.orderDir)
         } else {
           newParams.delete(orderDirKey)
         }
-
-        if (merged.offset !== undefined)
+        if (merged.offset !== undefined) {
           newParams.set(offsetKey, String(merged.offset))
-        else newParams.delete(offsetKey)
-
+        } else {
+          newParams.delete(offsetKey)
+        }
         if (merged.email !== undefined && merged.email !== "") {
           newParams.set(emailKey, merged.email)
         } else {
           newParams.delete(emailKey)
         }
 
-        router.push(`?${newParams.toString()}`, { scroll: false })
+        const qs = newParams.toString()
+        router.push(qs ? `?${qs}` : "?", { scroll: false })
       }
+
       if ("email" in newFilters) {
-        if (debounceTimer) clearTimeout(debounceTimer)
-        setDebounceTimer(setTimeout(applyUpdate, debounceMs))
+        if (timerRef.current) clearTimeout(timerRef.current)
+        timerRef.current = setTimeout(applyUpdate, debounceMs)
       } else {
         applyUpdate()
       }
     },
     [
-      filters,
-      debounceTimer,
+      derivedFilters,
+      paramsString,
       debounceMs,
       router,
-      searchParams,
       yearKey,
       monthKey,
+      startDateKey,
+      endDateKey,
       orderByKey,
       orderDirKey,
       offsetKey,
       emailKey,
+      pendingOnlyKey,
     ]
   )
 

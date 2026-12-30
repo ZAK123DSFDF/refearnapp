@@ -1,7 +1,9 @@
 "use client"
 
-import React, { useState, useMemo, useEffect } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import React, { useState, useMemo, useEffect, useCallback } from "react"
+import { useRouter } from "next/navigation"
+import { useQueryClient } from "@tanstack/react-query"
+import { useAtomValue } from "jotai"
 import { TableView } from "@/components/ui-custom/TableView"
 import { TableTop } from "@/components/ui-custom/TableTop"
 import { AppDialog } from "@/components/ui-custom/AppDialog"
@@ -16,10 +18,7 @@ import { AffiliateCouponData } from "@/lib/types/affiliate/affiliateCouponData"
 import { useCustomToast } from "@/components/ui-custom/ShowCustomToast"
 import { useAppMutation } from "@/hooks/useAppMutation"
 import { markCouponAsSeenAction } from "@/app/affiliate/[orgId]/dashboard/coupons/action"
-import { useRouter } from "next/navigation"
-import { useQueryClient } from "@tanstack/react-query"
 import { getDummyCoupons } from "@/lib/types/analytics/dummyCouponData"
-import { useAtomValue } from "jotai"
 import { dashboardThemeCustomizationAtom } from "@/store/DashboardCustomizationAtom"
 import { useDashboardCard } from "@/hooks/useDashboardCard"
 import { DashboardThemeCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/DashboardThemeCustomizationOptions"
@@ -28,6 +27,7 @@ import { TableCustomizationOptions } from "@/components/ui-custom/Customization/
 import { previewSimulationAtom } from "@/store/PreviewSimulationAtom"
 import { showNotificationAtom } from "@/store/ShowNotificationAtom"
 import { useVerifyAffiliateSession } from "@/hooks/useVerifyAffiliateSession"
+import styles from "@/components/pages/AffiliateDashboard/affiliate-dashboard.module.css"
 
 export default function AffiliateCouponsTable({
   orgId,
@@ -45,7 +45,7 @@ export default function AffiliateCouponsTable({
   } = useAtomValue(dashboardThemeCustomizationAtom)
   useVerifyAffiliateSession(orgId, affiliate, isPreview)
   const previewSimulation = useAtomValue(previewSimulationAtom)
-  const dashboardCardStyle = useDashboardCard(true) // Always true for affiliate dashboard
+  const dashboardCardStyle = useDashboardCard(true)
   const showNotificationSwitch = useAtomValue(showNotificationAtom)
   const [selectedCoupon, setSelectedCoupon] =
     useState<AffiliateCouponData | null>(null)
@@ -55,16 +55,14 @@ export default function AffiliateCouponsTable({
   const router = useRouter()
   const queryClient = useQueryClient()
 
-  // Simulate loading state for preview when filtering
   const [isFakeLoadingPreview, setIsFakeLoadingPreview] = useState(false)
   useEffect(() => {
     if (!isPreview) return
     setIsFakeLoadingPreview(true)
-    const timer = setTimeout(() => setIsFakeLoadingPreview(false), 800)
+    const timer = setTimeout(() => setIsFakeLoadingPreview(false), 600)
     return () => clearTimeout(timer)
   }, [filters.offset, filters.email, isPreview])
 
-  // 1. Live Data Fetching
   const {
     data: serverData,
     isPending,
@@ -76,23 +74,17 @@ export default function AffiliateCouponsTable({
     { enabled: !!orgId && !isPreview }
   )
 
-  // 2. Dummy Data Logic (Search + Pagination)
   const processedData = useMemo(() => {
     if (!isPreview) return serverData
     if (previewSimulation === "empty") return { rows: [], hasNext: false }
-
     const allDummy = getDummyCoupons()
     const PAGE_SIZE = 10
     const searchFilter = filters.email?.toLowerCase() ?? ""
-
     const filtered = allDummy.filter(
       (c) => !searchFilter || c.code.toLowerCase().includes(searchFilter)
     )
-
-    const currentOffset = filters.offset ?? 1
-    const start = (currentOffset - 1) * PAGE_SIZE
+    const start = ((filters.offset ?? 1) - 1) * PAGE_SIZE
     const end = start + PAGE_SIZE
-
     return {
       rows: filtered.slice(start, end),
       hasNext: filtered.length > end,
@@ -108,30 +100,26 @@ export default function AffiliateCouponsTable({
       onSuccess: (res) => {
         if (res.ok && !isPreview) {
           router.refresh()
-          queryClient
-            .invalidateQueries({
-              queryKey: ["affiliate-coupons", orgId],
-            })
-            .then(() =>
-              console.log(
-                "Affiliate coupons query invalidated after marking as seen"
-              )
-            )
+          queryClient.invalidateQueries({
+            queryKey: ["affiliate-coupons", orgId],
+          })
         }
       },
     }
   )
 
-  const handleDetailsClick = (coupon: AffiliateCouponData) => {
-    setSelectedCoupon(coupon)
-    setIsDialogOpen(true)
-    if (!coupon.isSeenByAffiliate && !isPreview) {
-      markAsSeen({ couponId: coupon.id })
-    }
-  }
+  const handleDetailsClick = useCallback(
+    (coupon: AffiliateCouponData) => {
+      setSelectedCoupon(coupon)
+      setIsDialogOpen(true)
+      if (!coupon.isSeenByAffiliate && !isPreview) {
+        markAsSeen({ couponId: coupon.id })
+      }
+    },
+    [isPreview, markAsSeen]
+  )
 
   const effectiveShowNotification = isPreview ? showNotificationSwitch : true
-
   const columns = useMemo(
     () =>
       affiliateCouponColumns(
@@ -141,9 +129,9 @@ export default function AffiliateCouponsTable({
       ),
     [handleDetailsClick, showCustomToast, effectiveShowNotification]
   )
+
   const rows = processedData?.rows ?? []
   const hasNext = processedData?.hasNext ?? false
-
   const { table } = useAppTable({
     data: rows,
     columns,
@@ -151,85 +139,72 @@ export default function AffiliateCouponsTable({
   })
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Header Section */}
-      <div>
-        <div className="flex flex-row gap-2 items-center">
-          <h1
-            className="text-3xl font-bold"
-            style={{ color: dashboardHeaderNameColor || undefined }}
-          >
-            Promotion Codes
-          </h1>
-          {isPreview && (
-            <DashboardThemeCustomizationOptions
-              name="dashboardHeaderNameColor"
-              buttonSize="w-4 h-4"
-            />
-          )}
-        </div>
-        <div className="flex flex-row gap-2 items-center">
-          <p
-            className="text-muted-foreground text-sm"
-            style={{ color: dashboardHeaderDescColor || undefined }}
-          >
-            Share these exclusive discounts with your audience and earn rewards.
-          </p>
-          {isPreview && (
-            <DashboardThemeCustomizationOptions
-              name="dashboardHeaderDescColor"
-              buttonSize="w-4 h-4"
-            />
-          )}
-        </div>
-      </div>
-
-      {/* Main Table Container */}
-      <Card className="relative" style={dashboardCardStyle}>
-        {isPreview && (
-          <div className="absolute bottom-0 left-0 p-2">
-            <DashboardCardCustomizationOptions
-              triggerSize="w-6 h-6"
-              dropdownSize="w-[150px]"
-            />
+    <div className={styles.pageStack}>
+      <header className={styles.headerRow}>
+        <div className={styles.headerCopy}>
+          <div className={styles.titleRow}>
+            <h1
+              className={styles.pageTitle}
+              style={{ color: dashboardHeaderNameColor || undefined }}
+            >
+              Coupons
+            </h1>
+            {isPreview && (
+              <DashboardThemeCustomizationOptions
+                name="dashboardHeaderNameColor"
+                buttonSize="w-4 h-4"
+              />
+            )}
           </div>
-        )}
-        {isPreview && (
-          <div className="absolute bottom-0 right-0 p-2">
-            <TableCustomizationOptions triggerSize="w-6 h-6" />
+          <div className={styles.titleRow}>
+            <p
+              className={styles.pageSubtitle}
+              style={{ color: dashboardHeaderDescColor || undefined }}
+            >
+              Share these discount codes with your audience to earn commissions.
+            </p>
+            {isPreview && (
+              <DashboardThemeCustomizationOptions
+                name="dashboardHeaderDescColor"
+                buttonSize="w-4 h-4"
+              />
+            )}
           </div>
-        )}
+        </div>
+      </header>
 
-        <CardHeader>
-          <CardTitle
+      <section
+        className={`${styles.card} ${isPreview ? styles.cardWithPreview : ""}`}
+        style={dashboardCardStyle}
+      >
+        <div className={styles.inlineControl}>
+          <h2
+            className={styles.cardTitle}
             style={{ color: cardHeaderPrimaryTextColor || undefined }}
-            className="text-lg"
           >
-            <div className="flex flex-row items-center gap-2">
-              Available Coupons
-              {isPreview && (
-                <DashboardThemeCustomizationOptions
-                  name="cardHeaderPrimaryTextColor"
-                  buttonSize="w-4 h-4"
-                />
-              )}
-            </div>
-          </CardTitle>
-        </CardHeader>
+            Available coupons
+          </h2>
+          {isPreview && (
+            <DashboardThemeCustomizationOptions
+              name="cardHeaderPrimaryTextColor"
+              buttonSize="w-4 h-4"
+            />
+          )}
+        </div>
 
-        <CardContent className="space-y-4">
-          <TableTop
-            filters={{ email: filters.email ?? undefined }}
-            onEmailChange={(val) =>
-              setFilters({ email: val || undefined, offset: 1 })
-            }
-            onOrderChange={() => {}}
-            affiliate={true}
-            table={table}
-            hideOrder={true}
-            placeholder="Search by code..."
-          />
+        <TableTop
+          filters={{ email: filters.email ?? undefined }}
+          onEmailChange={(val) =>
+            setFilters({ email: val || undefined, offset: 1 })
+          }
+          onOrderChange={() => {}}
+          affiliate={true}
+          table={table}
+          hideOrder={true}
+          placeholder="Search by code..."
+        />
 
+        <div className={styles.tableScroll}>
           <TableView
             isPending={
               (isPending && !isPreview) ||
@@ -247,21 +222,35 @@ export default function AffiliateCouponsTable({
             isPreview={isPreview}
             tableEmptyText="No coupons assigned to you yet."
           />
+        </div>
 
-          <PaginationControls
-            offset={filters.offset ?? 1}
-            tableDataLength={rows.length}
-            hasNext={hasNext}
-            setFilters={setFilters}
-          />
-        </CardContent>
-      </Card>
+        <PaginationControls
+          offset={filters.offset ?? 1}
+          tableDataLength={rows.length}
+          hasNext={hasNext}
+          setFilters={setFilters}
+        />
+
+        {isPreview && (
+          <>
+            <div className={styles.previewBottomLeft}>
+              <DashboardCardCustomizationOptions
+                triggerSize="w-6 h-6"
+                dropdownSize="w-[150px]"
+              />
+            </div>
+            <div className={styles.previewBottomRight}>
+              <TableCustomizationOptions triggerSize="w-6 h-6" />
+            </div>
+          </>
+        )}
+      </section>
 
       <AppDialog
         open={isDialogOpen}
         onOpenChange={setIsDialogOpen}
-        title="Coupon Details"
-        description="Review reward and sharing strategy."
+        title="Coupon details"
+        description="Review reward terms and sharing details."
         affiliate={true}
         showFooter={false}
       >

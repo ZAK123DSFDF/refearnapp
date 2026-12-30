@@ -1,8 +1,11 @@
 "use client"
+
 import React from "react"
 import Cards from "@/components/ui-custom/Cards/Cards"
 import SocialTrafficCharts from "@/components/ui-custom/Chart/DataSourceChart"
 import { ChartDailyMetrics } from "@/components/ui-custom/Chart/SalesChart"
+import { AffiliateDateRangeControl } from "@/components/ui-custom/AffiliateDateRangeControl"
+import styles from "@/components/pages/AffiliateDashboard/affiliate-dashboard.module.css"
 
 const AffiliateOverview = ({
   orgId,
@@ -14,23 +17,32 @@ const AffiliateOverview = ({
   affiliate: boolean
 }) => {
   return (
-    <div className="space-y-8">
+    <div className={styles.pageStack}>
+      {affiliate && (
+        <header className={styles.headerRow}>
+          <div className={styles.headerCopy}>
+            <h1 className={styles.pageTitle}>Affiliate overview</h1>
+            <p className={styles.pageSubtitle}>
+              Track earnings, clicks, signups, and payout availability.
+            </p>
+          </div>
+          <div className={styles.headerActions}>
+            <AffiliateDateRangeControl affiliate isPreview={isPreview} />
+          </div>
+        </header>
+      )}
       <Cards orgId={orgId} affiliate={affiliate} isPreview={isPreview} />
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <div className="h-full">
-          <ChartDailyMetrics
-            orgId={orgId}
-            affiliate={affiliate}
-            isPreview={isPreview}
-          />
-        </div>
-        <div className="h-full">
-          <SocialTrafficCharts
-            orgId={orgId}
-            isPreview={isPreview}
-            affiliate={affiliate}
-          />
-        </div>
+      <div className={styles.chartsGrid}>
+        <ChartDailyMetrics
+          orgId={orgId}
+          affiliate={affiliate}
+          isPreview={isPreview}
+        />
+        <SocialTrafficCharts
+          orgId={orgId}
+          isPreview={isPreview}
+          affiliate={affiliate}
+        />
       </div>
     </div>
   )

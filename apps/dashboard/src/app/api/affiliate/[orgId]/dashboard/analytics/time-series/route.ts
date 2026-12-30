@@ -3,35 +3,33 @@ import { handleRoute } from "@/lib/handleRoute"
 import { getAffiliateOrganization } from "@/lib/server/affiliate/GetAffiliateOrganization"
 import { getOrgCurrencyAffiliate } from "@/lib/server/internal/getOrgCurrencyAffiliate"
 import { getAffiliateLinks } from "@/lib/server/affiliate/getAffiliateLinks"
-import { getTimeSeriesData } from "@/lib/server/analytics/getTimeSeriesData"
+import { getAffiliateTimeSeriesByRange } from "@/lib/server/affiliate/getAffiliateAnalytics"
 import { ExchangeRate } from "@/util/ExchangeRate"
+import { resolveDateRangeFromParams } from "@/util/dateRange"
+
 export const GET = handleRoute(
   "Get Affiliate Time Series",
   async (req, { orgId }: { orgId: string }) => {
     const { searchParams } = new URL(req.url)
-
-    const year = searchParams.get("year")
-      ? Number(searchParams.get("year"))
-      : undefined
-    const month = searchParams.get("month")
-      ? Number(searchParams.get("month"))
-      : undefined
+    const range = resolveDateRangeFromParams(searchParams)
 
     const decoded = await getAffiliateOrganization(orgId)
-    const currency = await getOrgCurrencyAffiliate(orgId)
+    const [currency, { linkIds, promoIds }] = await Promise.all([
+      getOrgCurrencyAffiliate(orgId),
+      getAffiliateLinks(decoded),
+    ])
     const rate = await ExchangeRate(currency)
 
-    const { linkIds, promoIds } = await getAffiliateLinks(decoded)
-    if (!linkIds.length) return NextResponse.json({ ok: true, data: [] })
+    if (!linkIds.length && !promoIds.length) {
+      return NextResponse.json({ ok: true, data: [] })
+    }
 
-    const rawData = await getTimeSeriesData(
+    const rawData = await getAffiliateTimeSeriesByRange(
       linkIds,
       promoIds,
-      year,
-      month,
-      true
+      range
     )
-    const data = rawData.map((item: any) => ({
+    const data = rawData.map((item) => ({
       ...item,
       amount: item.amount * rate,
     }))

@@ -244,8 +244,8 @@ const Signup = ({
     } else {
       normalMutation.mutate({
         ...data,
-        transactionId: txnId,
-        polarCheckoutId,
+        transactionId: txnId ?? undefined,
+        polarCheckoutId: polarCheckoutId ?? undefined,
         turnstileToken,
       })
     }

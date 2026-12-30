@@ -12,9 +12,16 @@ export const GET_AFFILIATE_REFERRALS_TABLE_PATH = (
 export const GET_AFFILIATE_KPI_PATH = (
   orgId: string,
   year?: number,
-  month?: number
+  month?: number,
+  startDate?: string,
+  endDate?: string
 ) =>
-  withQuery(`/api/affiliate/${orgId}/dashboard/analytics/kpi`, { year, month })
+  withQuery(`/api/affiliate/${orgId}/dashboard/analytics/kpi`, {
+    year,
+    month,
+    startDate,
+    endDate,
+  })
 export const GET_AFFILIATE_PROMOTION_CODES_PATH = (
   orgId: string,
   query: { offset?: number }
@@ -22,26 +29,44 @@ export const GET_AFFILIATE_PROMOTION_CODES_PATH = (
 export const GET_AFFILIATE_REFERRERS_PATH = (
   orgId: string,
   year?: number,
-  month?: number
+  month?: number,
+  startDate?: string,
+  endDate?: string,
+  dimension?: "referrer" | "device" | "browser"
 ) =>
   withQuery(`/api/affiliate/${orgId}/dashboard/analytics/referrers`, {
     year,
     month,
+    startDate,
+    endDate,
+    dimension,
   })
 export const GET_AFFILIATE_TIME_SERIES_PATH = (
   orgId: string,
   year?: number,
-  month?: number
+  month?: number,
+  startDate?: string,
+  endDate?: string
 ) =>
   withQuery(`/api/affiliate/${orgId}/dashboard/analytics/time-series`, {
     year,
     month,
+    startDate,
+    endDate,
   })
 export const GET_AFFILIATE_LINKS_PATH = (
   orgId: string,
   year?: number,
-  month?: number
-) => withQuery(`/api/affiliate/${orgId}/dashboard/links`, { year, month })
+  month?: number,
+  startDate?: string,
+  endDate?: string
+) =>
+  withQuery(`/api/affiliate/${orgId}/dashboard/links`, {
+    year,
+    month,
+    startDate,
+    endDate,
+  })
 export const GET_AFFILIATE_PAYMENT = (orgId: string, year?: number) =>
   withQuery(`/api/affiliate/${orgId}/dashboard/payment`, { year })
 export const GET_AFFILIATE_PAYMENT_METHOD_PATH = (orgId: string) =>

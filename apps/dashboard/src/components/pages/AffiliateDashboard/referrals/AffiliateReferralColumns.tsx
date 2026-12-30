@@ -1,25 +1,22 @@
-// @/app/affiliate/[orgId]/dashboard/referrals/AffiliateReferralColumns.tsx
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
-import { Badge } from "@/components/ui/badge"
 import { format } from "date-fns"
+import { Badge } from "@/components/arc/badge/badge"
 import { formatCurrency } from "@/util/Formatter"
 import { ReferralRow } from "@/lib/types/internal/ReferralRow"
 
 export const AffiliateReferralColumns: ColumnDef<ReferralRow>[] = [
   {
     accessorKey: "signupEmail",
-    header: "User Email",
-    cell: ({ row }) => (
-      <span className="font-medium">{row.original.signupEmail}</span>
-    ),
+    header: "User email",
+    cell: ({ row }) => <span>{row.original.signupEmail}</span>,
   },
   {
     accessorKey: "status",
     header: "Type",
     cell: ({ row }) => (
-      <Badge variant={row.original.convertedAt ? "default" : "secondary"}>
+      <Badge tone={row.original.convertedAt ? "success" : "neutral"} size="sm">
         {row.original.convertedAt ? "Sale" : "Lead"}
       </Badge>
     ),
@@ -31,12 +28,13 @@ export const AffiliateReferralColumns: ColumnDef<ReferralRow>[] = [
   },
   {
     accessorKey: "commissionEarned",
-    header: "Your Earnings",
+    header: "Commission",
     cell: ({ row }) => {
-      if (!row.original.convertedAt)
-        return <span className="text-muted-foreground">-</span>
+      if (!row.original.convertedAt) {
+        return <span className="text-muted-foreground">0</span>
+      }
       return (
-        <span className="text-green-600 font-bold">
+        <span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 500 }}>
           {formatCurrency(
             Number(row.original.commissionEarned),
             row.original.currency

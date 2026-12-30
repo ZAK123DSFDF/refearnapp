@@ -677,6 +677,11 @@ export const organization_dashboard_customization_seed = [
   buildDashboardCustomizationSeed({
     id: "tp7JLBb5",
     dashboard: {
+      useDashboardCardCustomization: {
+        dashboardCardShadowThickness: "sm",
+        dashboardCardBorder: true,
+        dashboardCardShadow: true,
+      },
       useKpiCardCustomization: {
         cardShadowThickness: "sm",
         cardShadow: true,

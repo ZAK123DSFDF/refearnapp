@@ -1,10 +1,9 @@
-// @/components/pages/AffiliateDashboard/AffiliateCoupon/affiliateCouponColumns.tsx
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Info, Copy } from "lucide-react"
+import { Copy, Info } from "lucide-react"
+import { Badge } from "@/components/arc/badge/badge"
+import { Button } from "@/components/arc/button/button"
 import { formatCurrency } from "@/util/Formatter"
 import { AffiliateCouponData } from "@/lib/types/affiliate/affiliateCouponData"
 
@@ -15,30 +14,31 @@ export const affiliateCouponColumns = (
 ): ColumnDef<AffiliateCouponData>[] => [
   {
     accessorKey: "code",
-    header: "Coupon Code",
+    header: "Coupon code",
     cell: ({ row }) => {
       const code = row.original.code
       const handleCopy = () => {
-        navigator.clipboard.writeText(code).then(() => console.log("copied"))
+        navigator.clipboard.writeText(code)
         showCustomToast({
           type: "success",
-          title: "Copied!",
+          title: "Copied",
           description: `Code ${code} copied to clipboard.`,
           affiliate: true,
         })
       }
       return (
-        <div className="flex items-center gap-2">
-          <span className="font-mono font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded">
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <Badge tone="info" size="md">
             {code}
-          </span>
+          </Badge>
           <Button
             variant="ghost"
-            size="icon"
-            className="h-8 w-8"
+            size="sm"
+            iconOnly
+            aria-label={`Copy code ${code}`}
             onClick={handleCopy}
           >
-            <Copy className="h-3 w-3" />
+            <Copy size={14} strokeWidth={1.75} aria-hidden="true" />
           </Button>
         </div>
       )
@@ -46,32 +46,27 @@ export const affiliateCouponColumns = (
   },
   {
     accessorKey: "discountValue",
-    header: "User Discount",
+    header: "Customer discount",
     cell: ({ row }) => {
       const { discountValue, discountType, currency } = row.original
       const isFlat = discountType === "FLAT_FEE"
-
       return (
-        <span className="font-medium">
+        <span style={{ fontVariantNumeric: "tabular-nums" }}>
           {isFlat
-            ? `${formatCurrency(Number(discountValue), currency)} OFF`
-            : `${discountValue}% OFF`}
+            ? `${formatCurrency(Number(discountValue), currency)} off`
+            : `${discountValue}% off`}
         </span>
       )
     },
   },
   {
     accessorKey: "commissionValue",
-    header: "Your Reward",
+    header: "Your reward",
     cell: ({ row }) => {
       const { commissionValue, commissionType, currency } = row.original
       const isFlat = commissionType === "FLAT_FEE"
-
       return (
-        <Badge
-          variant="secondary"
-          className="bg-green-100 text-green-700 hover:bg-green-100 border-none"
-        >
+        <Badge tone="success" size="sm">
           {isFlat
             ? formatCurrency(Number(commissionValue), currency)
             : `${commissionValue}%`}
@@ -81,24 +76,23 @@ export const affiliateCouponColumns = (
   },
   {
     id: "actions",
+    header: "Actions",
     cell: ({ row }) => {
       const isNew = !row.original.isSeenByAffiliate && showNotification
       return (
-        <div className="relative inline-block">
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
-            className="gap-2"
             onClick={() => onDetails(row.original)}
           >
-            <Info className="h-4 w-4" />
+            <Info size={14} strokeWidth={1.75} aria-hidden="true" />
             Details
           </Button>
           {isNew && (
-            <span className="absolute -top-1 -right-1 flex h-3 w-3">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
-            </span>
+            <Badge tone="danger" size="sm">
+              New
+            </Badge>
           )}
         </div>
       )

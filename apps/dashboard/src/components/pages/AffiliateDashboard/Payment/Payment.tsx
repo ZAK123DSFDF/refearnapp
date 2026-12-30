@@ -1,9 +1,8 @@
 "use client"
 
-import React, { useEffect, useState } from "react"
-
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import YearSelect from "@/components/ui-custom/YearSelect"
+import React, { useEffect, useMemo, useState } from "react"
+import { useAtomValue } from "jotai"
+import { AffiliateYearDropdown } from "@/components/ui-custom/AffiliateYearDropdown"
 import { DashboardThemeCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/DashboardThemeCustomizationOptions"
 import { DashboardCardCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/DashboardCardCustomizationOptions"
 import { TableCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/TableCustomizationOptions"
@@ -12,7 +11,6 @@ import { paymentColumns } from "@/components/pages/AffiliateDashboard/Payment/Pa
 import { useQueryFilter } from "@/hooks/useQueryFilter"
 import { useDashboardCard } from "@/hooks/useDashboardCard"
 import { dummyAffiliatePayments } from "@/lib/types/organization/previewData"
-import { useAtomValue } from "jotai"
 import { dashboardThemeCustomizationAtom } from "@/store/DashboardCustomizationAtom"
 import { useAppQuery } from "@/hooks/useAppQuery"
 import { TableView } from "@/components/ui-custom/TableView"
@@ -20,6 +18,7 @@ import { previewSimulationAtom } from "@/store/PreviewSimulationAtom"
 import { api } from "@/lib/apiClient"
 import { useAppTable } from "@/hooks/useAppTable"
 import { useVerifyAffiliateSession } from "@/hooks/useVerifyAffiliateSession"
+import styles from "@/components/pages/AffiliateDashboard/affiliate-dashboard.module.css"
 
 interface AffiliateCommissionTableProps {
   orgId: string
@@ -42,17 +41,14 @@ export default function AffiliateCommissionTable({
   const dashboardCardStyle = useDashboardCard(affiliate)
   const { filters, setFilters } = useQueryFilter()
   const [isFakeLoadingPreview, setIsFakeLoadingPreview] = useState(false)
+
   useEffect(() => {
     if (!isPreview) return
-
     setIsFakeLoadingPreview(true)
-
-    const timer = setTimeout(() => {
-      setIsFakeLoadingPreview(false)
-    }, 1500)
-
+    const timer = setTimeout(() => setIsFakeLoadingPreview(false), 800)
     return () => clearTimeout(timer)
   }, [filters, isPreview])
+
   const {
     data: yearSelectedData,
     error: searchError,
@@ -61,38 +57,56 @@ export default function AffiliateCommissionTable({
     ["affiliate-commissions", orgId, filters.year],
     (id, year) => api.affiliate.dashboard.payment([id, year]),
     [orgId, filters.year] as const,
-    {
-      enabled: !!(orgId && !isPreview),
-    }
+    { enabled: !!(orgId && !isPreview) }
   )
-  const filteredData = React.useMemo(() => {
-    if (!isPreview) return yearSelectedData
+
+  const rows = useMemo(() => {
+    if (!isPreview) return yearSelectedData ?? []
     if (previewSimulation === "empty") return []
     if (!filters.year) return dummyAffiliatePayments
+    return dummyAffiliatePayments.filter(
+      (row) => new Date(row.month).getFullYear() === filters.year
+    )
+  }, [filters.year, isPreview, previewSimulation, yearSelectedData])
 
-    return dummyAffiliatePayments.filter((row) => {
-      const rowYear = new Date(row.month).getFullYear()
-      return rowYear === filters.year
-    })
-  }, [filters.year, isPreview, previewSimulation])
+  const currency = rows[0]?.currency || "USD"
+  const fmtMoney = (amount: number) =>
+    new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency,
+    }).format(amount)
+
+  const totals = useMemo(
+    () =>
+      rows.reduce(
+        (acc, row) => ({
+          total: acc.total + Number(row.totalCommission ?? 0),
+          paid: acc.paid + Number(row.paidCommission ?? 0),
+          unpaid: acc.unpaid + Number(row.unpaidCommission ?? 0),
+        }),
+        { total: 0, paid: 0, unpaid: 0 }
+      ),
+    [rows]
+  )
 
   const columns = paymentColumns(affiliate)
   const { table } = useAppTable({
-    data: isPreview ? (filteredData ?? []) : (yearSelectedData ?? []),
+    data: rows,
     columns,
   })
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <div className="flex flex-row gap-2 items-center">
+    <div className={styles.pageStack}>
+      <header className={styles.headerRow}>
+        <div className={styles.headerCopy}>
+          <div className={styles.titleRow}>
             <h1
-              className="text-3xl font-bold"
+              className={styles.pageTitle}
               style={{
                 color: (affiliate && dashboardHeaderNameColor) || undefined,
               }}
             >
-              Affiliate Earnings
+              Earnings and payouts
             </h1>
             {isPreview && (
               <DashboardThemeCustomizationOptions
@@ -101,14 +115,14 @@ export default function AffiliateCommissionTable({
               />
             )}
           </div>
-          <div className="flex flex-row gap-2 items-center">
+          <div className={styles.titleRow}>
             <p
-              className="text-muted-foreground"
+              className={styles.pageSubtitle}
               style={{
                 color: (affiliate && dashboardHeaderDescColor) || undefined,
               }}
             >
-              Monthly breakdown of your affiliate commissions
+              Monthly breakdown of earned, paid, and unpaid commissions.
             </p>
             {isPreview && (
               <DashboardThemeCustomizationOptions
@@ -118,50 +132,58 @@ export default function AffiliateCommissionTable({
             )}
           </div>
         </div>
-      </div>
-      <Card className="relative" style={dashboardCardStyle}>
-        {isPreview && (
-          <div className="absolute bottom-0 left-0 p-2">
-            <DashboardCardCustomizationOptions
-              triggerSize="w-6 h-6"
-              dropdownSize="w-[150px]"
-            />
-          </div>
-        )}{" "}
-        {isPreview && (
-          <div className="absolute bottom-0 right-0 p-2">
-            <TableCustomizationOptions triggerSize="w-6 h-6" type="payment" />
-          </div>
-        )}
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle
-            style={{
-              color: (affiliate && cardHeaderPrimaryTextColor) || undefined,
-            }}
-          >
-            <div className="flex flex-row gap-2 items-center">
-              Monthly Commission Stats
-              {isPreview && (
-                <DashboardThemeCustomizationOptions
-                  name="cardHeaderPrimaryTextColor"
-                  buttonSize="w-4 h-4"
-                />
-              )}
-            </div>
-          </CardTitle>
-          <div className="flex flex-row gap-2 items-center">
+
+        <div className={styles.headerActions}>
+          {isPreview && (
+            <YearSelectCustomizationOptions triggerSize="w-6 h-6" />
+          )}
+          <AffiliateYearDropdown
+            year={filters.year}
+            onChange={(year) => setFilters({ year })}
+            affiliate={affiliate}
+          />
+        </div>
+      </header>
+
+      <section className={styles.summaryStrip} aria-label="Yearly totals">
+        <article className={styles.stripCard} style={dashboardCardStyle}>
+          <span className={styles.stripLabel}>Total earned</span>
+          <p className={styles.stripValue}>{fmtMoney(totals.total)}</p>
+        </article>
+        <article className={styles.stripCard} style={dashboardCardStyle}>
+          <span className={styles.stripLabel}>Paid out</span>
+          <p className={styles.stripValue}>{fmtMoney(totals.paid)}</p>
+        </article>
+        <article className={styles.stripCard} style={dashboardCardStyle}>
+          <span className={styles.stripLabel}>Unpaid balance</span>
+          <p className={styles.stripValue}>{fmtMoney(totals.unpaid)}</p>
+        </article>
+      </section>
+
+      <section
+        className={`${styles.card} ${isPreview ? styles.cardWithPreview : ""}`}
+        style={dashboardCardStyle}
+      >
+        <div className={styles.cardHeader}>
+          <div className={styles.inlineControl}>
+            <h2
+              className={styles.cardTitle}
+              style={{
+                color: (affiliate && cardHeaderPrimaryTextColor) || undefined,
+              }}
+            >
+              Monthly statements
+            </h2>
             {isPreview && (
-              <YearSelectCustomizationOptions triggerSize="w-6 h-6" />
+              <DashboardThemeCustomizationOptions
+                name="cardHeaderPrimaryTextColor"
+                buttonSize="w-4 h-4"
+              />
             )}
-            <YearSelect
-              value={{ year: filters.year }}
-              onChange={(year) => setFilters({ year })}
-              affiliate={affiliate}
-              allowAll={false}
-            />
           </div>
-        </CardHeader>
-        <CardContent>
+        </div>
+
+        <div className={styles.tableScroll}>
           <TableView
             isPending={
               !!(
@@ -179,10 +201,24 @@ export default function AffiliateCommissionTable({
             columns={columns}
             affiliate={affiliate}
             isPreview={isPreview}
-            tableEmptyText="No commission data available for the selected year."
+            tableEmptyText="No commission data for the selected year."
           />
-        </CardContent>
-      </Card>
+        </div>
+
+        {isPreview && (
+          <>
+            <div className={styles.previewBottomLeft}>
+              <DashboardCardCustomizationOptions
+                triggerSize="w-6 h-6"
+                dropdownSize="w-[150px]"
+              />
+            </div>
+            <div className={styles.previewBottomRight}>
+              <TableCustomizationOptions triggerSize="w-6 h-6" type="payment" />
+            </div>
+          </>
+        )}
+      </section>
     </div>
   )
 }

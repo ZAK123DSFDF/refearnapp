@@ -1,38 +1,33 @@
 "use client"
 
 import React, { useState } from "react"
+import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   BarChart3,
   Link as LinkIcon,
-  Users,
-  User,
-  Ticket,
   MousePointerClick,
+  Ticket,
+  Wallet,
 } from "lucide-react"
+import { useAtomValue } from "jotai"
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
   SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import Link from "next/link"
-import { cn } from "@/lib/utils"
+import { Avatar } from "@/components/arc/avatar/avatar"
+import { Badge } from "@/components/arc/badge/badge"
 import { AffiliateData } from "@/lib/types/organization/profileTypes"
-import { useAtomValue } from "jotai"
 import { sidebarCustomizationAtom } from "@/store/DashboardCustomizationAtom"
 import { useAffiliatePath } from "@/hooks/useUrl"
 import { OrgHeader } from "@/components/ui-custom/OrgHeader"
 import { SidebarCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/SidebarCustomizationOptions"
 import { useCloseSidebarOnNavigation } from "@/hooks/useCloseSidebarOnNavigation"
 import { showNotificationAtom } from "@/store/ShowNotificationAtom"
-import { UserLicense } from "@/lib/server/organization/getLicense"
 import { useAccess } from "@/hooks/useAccess"
+import styles from "@/components/pages/AffiliateDashboard/affiliate-dashboard.module.css"
 
 type Props = {
   orgId: string
@@ -63,15 +58,23 @@ const AffiliateDashboardSidebar = ({
       ? 3
       : 0
     : unseenCouponsCount
+
   const items = [
     {
       title: "Dashboard",
+      key: "dashboard",
       url: getPath("dashboard/analytics"),
       icon: BarChart3,
     },
-    { title: "Links", url: getPath("dashboard/links"), icon: LinkIcon },
+    {
+      title: "Links",
+      key: "links",
+      url: getPath("dashboard/links"),
+      icon: LinkIcon,
+    },
     {
       title: "Referrals",
+      key: "referrals",
       url: getPath("dashboard/referrals"),
       icon: MousePointerClick,
     },
@@ -79,57 +82,32 @@ const AffiliateDashboardSidebar = ({
       ? [
           {
             title: "Coupons",
+            key: "coupons",
             url: getPath("dashboard/coupons"),
             icon: Ticket,
             badge: displayBadgeCount > 0 ? displayBadgeCount : null,
           },
         ]
       : []),
-    { title: "Payment", url: getPath("dashboard/payment"), icon: Users },
+    {
+      title: "Payments",
+      key: "payment",
+      url: getPath("dashboard/payment"),
+      icon: Wallet,
+    },
   ]
-  const itemsPreview = [
-    { title: "Dashboard", key: "dashboard", icon: BarChart3 },
-    { title: "Links", key: "links", icon: LinkIcon },
-    { title: "Referrals", key: "referrals", icon: MousePointerClick },
-    ...(canAccessUltimate
-      ? [
-          {
-            title: "Coupons",
-            key: "coupons",
-            icon: Ticket,
-            badge: displayBadgeCount > 0 ? displayBadgeCount : null,
-          },
-        ]
-      : []),
-    { title: "Payment", key: "payment", icon: Users },
-  ]
+
   const [hoveredKey, setHoveredKey] = useState<string | null>(null)
-  const {
-    sideBarHoverNavigationTextColor,
-    sideBarHoverNavigationBackgroundColor,
-    sideBarActiveNavigationBackgroundColor,
-    sideBarProfileTextSecondaryColor,
-    sideBarInActiveNavigationTextColor,
-    sideBarNavigationFocusRingColor,
-    sideBarProfileTextPrimaryColor,
-    sideBarBackgroundColor,
-    sideBarProfileBackgroundColor,
-    sideBarActiveNavigationTextColor,
-  } = useAtomValue(sidebarCustomizationAtom)
-  const baseSidebarClass = isPreview ? "relative h-full" : "" // you can add full-screen layout styles here
-  const setProfile = () => {
-    onSelectPage && onSelectPage("profile")
-  }
+  const custom = useAtomValue(sidebarCustomizationAtom)
+  const sidebarBg = (affiliate && custom.sideBarBackgroundColor) || undefined
+
   return (
-    <Sidebar className={baseSidebarClass}>
+    <Sidebar className={isPreview ? "relative h-full" : ""}>
       <SidebarHeader
-        style={{
-          backgroundColor:
-            (affiliate && sideBarBackgroundColor) ||
-            "hsl(var(--sidebar-background))",
-        }}
+        className="p-4"
+        style={{ backgroundColor: sidebarBg }}
       >
-        <div className="flex items-center justify-center gap-3 w-full">
+        <div className={styles.sidebarHead}>
           <OrgHeader
             orgId={orgId}
             affiliate={affiliate}
@@ -141,157 +119,154 @@ const AffiliateDashboardSidebar = ({
       </SidebarHeader>
 
       <SidebarContent
-        style={{
-          backgroundColor:
-            (affiliate && sideBarBackgroundColor) ||
-            "hsl(var(--sidebar-background))",
-        }}
+        className="px-3 py-2"
+        style={{ backgroundColor: sidebarBg }}
       >
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {(isPreview ? itemsPreview : items).map((item: any) => {
-                const isActive = currentPage === item.key
-                const isHovered = hoveredKey === item.key
+        <nav className={styles.navList} aria-label="Affiliate navigation">
+          {items.map((item) => {
+            const Icon = item.icon
+            const isActive = isPreview
+              ? currentPage === item.key
+              : pathname === item.url
+            const isHovered = hoveredKey === item.key
 
-                const backgroundColor = isActive
-                  ? (affiliate && sideBarActiveNavigationBackgroundColor) ||
-                    "hsl(var(--sidebar-accent))"
-                  : isHovered
-                    ? (affiliate && sideBarHoverNavigationBackgroundColor) ||
+            const itemStyle = affiliate
+              ? {
+                  backgroundColor: isActive
+                    ? custom.sideBarActiveNavigationBackgroundColor ||
                       undefined
-                    : undefined
+                    : isHovered
+                      ? custom.sideBarHoverNavigationBackgroundColor ||
+                        undefined
+                      : undefined,
+                  color: isActive
+                    ? custom.sideBarActiveNavigationTextColor || undefined
+                    : isHovered
+                      ? custom.sideBarHoverNavigationTextColor || undefined
+                      : custom.sideBarInActiveNavigationTextColor || undefined,
+                }
+              : undefined
 
-                const textColor = isActive
-                  ? (affiliate && sideBarActiveNavigationTextColor) || undefined
-                  : isHovered
-                    ? (affiliate && sideBarHoverNavigationTextColor) ||
-                      undefined
-                    : (affiliate && sideBarInActiveNavigationTextColor) ||
-                      undefined
+            const inner = (
+              <>
+                <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+                <span>{item.title}</span>
+                {item.badge ? (
+                  <Badge tone="danger" size="sm" className={styles.navBadge}>
+                    {item.badge}
+                  </Badge>
+                ) : null}
+              </>
+            )
 
-                return (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={!isPreview && pathname === item.url}
-                      tooltip={item.title}
-                    >
-                      {isPreview ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onSelectPage && onSelectPage(item.key)
-                          }}
-                          onMouseEnter={() => setHoveredKey(item.key)}
-                          onMouseLeave={() => setHoveredKey(null)}
-                          className={cn(
-                            "flex items-center gap-2 w-full px-2 py-1.5 text-sm rounded-md transition-colors",
-                            "focus:outline-none focus-visible:outline-none",
-                            "focus-visible:ring-2 focus-visible:ring-red-500"
-                          )}
-                          style={{
-                            backgroundColor: backgroundColor || undefined,
-                            color: textColor || undefined,
-                            ["--tw-ring-color" as any]:
-                              (affiliate && sideBarNavigationFocusRingColor) ||
-                              "hsl(var(--sidebar-ring))",
-                          }}
-                        >
-                          <item.icon
-                            className={cn("w-5 h-5", isActive && "font-medium")}
-                            style={{ color: textColor || undefined }}
-                          />
-                          <span className={cn(isActive && "font-medium")}>
-                            {item.title}
-                          </span>
-                          {item.badge && (
-                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-medium text-white">
-                              {item.badge}
-                            </span>
-                          )}
-                        </button>
-                      ) : (
-                        <Link href={item.url}>
-                          <item.icon className="w-5 h-5" />
-                          <span className={isPreview ? "text-sm" : ""}>
-                            {item.title}
-                          </span>
-                          {item.badge && (
-                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-medium text-white">
-                              {item.badge}
-                            </span>
-                          )}
-                        </Link>
-                      )}
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                )
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+            const className = `${styles.navItem} ${isActive ? styles.navItemActive : ""}`
+
+            if (isPreview) {
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  className={className}
+                  style={itemStyle}
+                  aria-current={isActive ? "page" : undefined}
+                  onMouseEnter={() => setHoveredKey(item.key)}
+                  onMouseLeave={() => setHoveredKey(null)}
+                  onClick={() => onSelectPage?.(item.key)}
+                >
+                  {inner}
+                </button>
+              )
+            }
+
+            return (
+              <Link
+                key={item.key}
+                href={item.url}
+                className={className}
+                style={itemStyle}
+                aria-current={isActive ? "page" : undefined}
+                onMouseEnter={() => setHoveredKey(item.key)}
+                onMouseLeave={() => setHoveredKey(null)}
+              >
+                {inner}
+              </Link>
+            )
+          })}
+        </nav>
       </SidebarContent>
 
       <SidebarFooter
-        className="p-4"
-        style={{
-          backgroundColor:
-            (affiliate && sideBarBackgroundColor) ||
-            "hsl(var(--sidebar-background))",
-        }}
+        className="p-3 border-t border-[var(--border-subtle)]"
+        style={{ backgroundColor: sidebarBg }}
       >
         {isPreview ? (
-          <div
-            className="flex items-center space-x-3 p-2 rounded-md bg-primary/10 cursor-pointer"
-            onClick={setProfile}
+          <button
+            type="button"
+            className={styles.profileCard}
+            onClick={() => onSelectPage?.("profile")}
             style={{
               backgroundColor:
-                (affiliate && sideBarProfileBackgroundColor) || undefined,
+                (affiliate && custom.sideBarProfileBackgroundColor) ||
+                undefined,
             }}
           >
-            <div className="flex-1 min-w-0">
-              <p
-                className="text-sm font-medium truncate"
+            <Avatar name="Jane Doe" size="sm" />
+            <span className={styles.profileCopy}>
+              <span
+                className={styles.profileName}
                 style={{
                   color:
-                    (affiliate && sideBarProfileTextPrimaryColor) || undefined,
-                }}
-              >
-                John Doe
-              </p>
-              <p
-                className="text-xs text-muted-foreground truncate"
-                style={{
-                  color:
-                    (affiliate && sideBarProfileTextSecondaryColor) ||
+                    (affiliate && custom.sideBarProfileTextPrimaryColor) ||
                     undefined,
                 }}
               >
-                john.doe@example.com
-              </p>
-            </div>
-            <User
-              className="w-4 h-4 text-muted-foreground"
-              style={{
-                color:
-                  (affiliate && sideBarProfileTextSecondaryColor) || undefined,
-              }}
-            />
-          </div>
+                Jane Doe
+              </span>
+              <span
+                className={styles.profileEmail}
+                style={{
+                  color:
+                    (affiliate && custom.sideBarProfileTextSecondaryColor) ||
+                    undefined,
+                }}
+              >
+                jane@example.com
+              </span>
+            </span>
+          </button>
         ) : (
-          <Link href={getPath("dashboard/profile")}>
-            <div className="flex items-center space-x-3 p-2 rounded-md bg-primary/10 hover:bg-primary/15 transition-colors cursor-pointer">
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">
-                  {AffiliateData?.name}
-                </p>
-                <p className="text-xs text-muted-foreground truncate">
-                  {AffiliateData?.email}
-                </p>
-              </div>
-              <User className="w-4 h-4 text-muted-foreground" />
-            </div>
+          <Link
+            href={getPath("dashboard/profile")}
+            className={styles.profileCard}
+            style={{
+              backgroundColor:
+                (affiliate && custom.sideBarProfileBackgroundColor) ||
+                undefined,
+            }}
+          >
+            <Avatar name={AffiliateData?.name || "Affiliate"} size="sm" />
+            <span className={styles.profileCopy}>
+              <span
+                className={styles.profileName}
+                style={{
+                  color:
+                    (affiliate && custom.sideBarProfileTextPrimaryColor) ||
+                    undefined,
+                }}
+              >
+                {AffiliateData?.name || "Account"}
+              </span>
+              <span
+                className={styles.profileEmail}
+                style={{
+                  color:
+                    (affiliate && custom.sideBarProfileTextSecondaryColor) ||
+                    undefined,
+                }}
+              >
+                {AffiliateData?.email}
+              </span>
+            </span>
           </Link>
         )}
       </SidebarFooter>

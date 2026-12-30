@@ -1,4 +1,4 @@
-// app/dashboard/layout.tsx
+import React from "react"
 import {
   SidebarProvider,
   SidebarInset,
@@ -9,16 +9,16 @@ import AffiliateDashboardSidebar from "@/components/AffiliateDashboardSidebar"
 import { getValidatedOrgFromParams } from "@/util/getValidatedOrgFromParams"
 import { CustomizationProvider } from "@/app/affiliate/[orgId]/dashboard/customizationProvider"
 import { requireAffiliateWithOrg } from "@/lib/server/auth/authGuards"
-import React from "react"
 import { getAffiliateData } from "@/lib/server/affiliate/getAffiliateData"
 import { getUnseenCouponsCount } from "@/lib/server/affiliate/getUnseenCouponsCount"
 import { AffiliateSupportButton } from "@/components/ui-custom/AffiliateSupportButton"
 import { getOrganization } from "@/lib/server/organization/getOrganization"
-import { getLicense } from "@/lib/server/organization/getLicense"
+import styles from "@/components/pages/AffiliateDashboard/affiliate-dashboard.module.css"
 
 interface AffiliateDashboardLayoutProps extends OrgIdProps {
   children: React.ReactNode
 }
+
 export default async function DashboardLayout({
   children,
   params,
@@ -28,14 +28,12 @@ export default async function DashboardLayout({
   await requireAffiliateWithOrg(orgId)
   const affiliateResponse = await getAffiliateData(orgId)
   if (!affiliateResponse.ok) {
-    console.log("No affiliate found or unauthorized")
     return null
   }
 
   const affiliate = affiliateResponse.data
   const unseenCouponsCount = await getUnseenCouponsCount(orgId, affiliate.id)
-  const licenseResult = await getLicense()
-  const licenseData = licenseResult?.ok ? licenseResult.data : null
+
   return (
     <CustomizationProvider affiliate orgId={orgId}>
       <SidebarProvider affiliate orgId={orgId}>
@@ -47,12 +45,12 @@ export default async function DashboardLayout({
         />
         <SidebarInset
           affiliate
-          className="relative flex w-full flex-1 flex-col bg-background overflow-auto"
+          className={`relative flex w-full flex-1 flex-col overflow-auto ${styles.dashboardInset}`}
         >
-          <div className="md:hidden px-6 pt-4">
+          <div className={styles.mobileTriggerRow}>
             <SidebarTrigger affiliate />
           </div>
-          <div className="py-6 px-6 w-full max-w-7xl mx-auto">{children}</div>
+          <div className={styles.dashboardContainer}>{children}</div>
           <AffiliateSupportButton
             supportEmail={org.supportEmail}
             orgName={org.name}
