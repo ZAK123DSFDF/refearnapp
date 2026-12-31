@@ -1,19 +1,12 @@
 "use client"
 
 import React from "react"
-import { Card } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { CopyButton } from "@/components/ui/copy-button"
-import { Prism as SyntaxHighlighter } from "react-syntax-highlighter"
-import { vscDarkPlus } from "react-syntax-highlighter/dist/cjs/styles/prism"
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/arc/tabs/tabs"
+import { CopyButton } from "@/components/arc/copy-button/copy-button"
+import { Select } from "@/components/arc/select/select"
 import { InfoCard } from "@/components/ui-custom/InfoCard"
+import orgStyles from "@/components/pages/Dashboard/org-dashboard.module.css"
+import styles from "@/components/ui-custom/ui-chunk3.module.css"
 
 const EmbedStripeCheckout = () => {
   const snippets = {
@@ -227,11 +220,11 @@ export default defineEventHandler(async (event) => {
   const [value, setValue] = React.useState(snippetKeys[0])
 
   return (
-    <Card className="p-6 space-y-4">
-      <h4 className="text-lg font-semibold">
-        Embed Affiliate Code in Checkout
-      </h4>
-      <p className="text-muted-foreground">
+    <section className={orgStyles.card}>
+      <h3 className={orgStyles.cardTitle}>
+        Embed affiliate code in checkout
+      </h3>
+      <p style={{ margin: 0, color: "var(--text-secondary)" }}>
         Pass the affiliate code in metadata when redirecting users to Stripe
         Checkout.
       </p>
@@ -241,77 +234,55 @@ export default defineEventHandler(async (event) => {
         onValueChange={(val) => setValue(val as keyof typeof snippets)}
         className="w-full"
       >
-        {/* 📱 MOBILE SELECT (shadcn) */}
-        <div className="xl:hidden mb-4">
+        <div className="xl:hidden" style={{ marginBottom: "var(--space-4)" }}>
           <Select
+            label="Framework"
+            placeholder="Select framework"
             value={value}
             onValueChange={(val) => setValue(val as keyof typeof snippets)}
-          >
-            <SelectTrigger affiliate={false} className="w-full">
-              <SelectValue placeholder="Select framework" />
-            </SelectTrigger>
-
-            <SelectContent affiliate={false}>
-              {snippetKeys.map((key) => (
-                <SelectItem affiliate={false} key={key} value={key}>
-                  {labels[key]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            options={snippetKeys.map((key) => ({
+              value: key,
+              label: labels[key],
+            }))}
+          />
         </div>
 
-        {/* 💻 DESKTOP TABS */}
-        <TabsList className="hidden xl:flex w-full gap-3 p-2">
-          {snippetKeys.map((key) => (
-            <TabsTrigger key={key} value={key} className="flex-1 text-center">
-              {labels[key]}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        <div className="hidden xl:block">
+          <TabsList>
+            {snippetKeys.map((key) => (
+              <TabsTrigger key={key} value={key}>
+                {labels[key]}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
 
         {snippetKeys.map((key) => (
-          <TabsContent key={key} value={key}>
-            <Card className="relative overflow-hidden">
-              <CopyButton
-                value={snippets[key]}
-                className="absolute top-2 right-2 z-10 text-white"
-              />
-              <SyntaxHighlighter
-                language="ts"
-                style={vscDarkPlus}
-                customStyle={{
-                  margin: 0,
-                  padding: "1rem",
-                  fontSize: "0.875rem",
-                  backgroundColor: "#1e1e1e",
-                  borderRadius: "0.75rem",
-                  whiteSpace: "pre",
-                }}
-              >
-                {snippets[key]}
-              </SyntaxHighlighter>
-            </Card>
+          <TabsContent
+            key={key}
+            value={key}
+            style={{ paddingTop: "var(--space-4)" }}
+          >
+            <div className={styles.codeShell}>
+              <div className={styles.codeHead}>
+                <span className={styles.formSectionTitle}>{labels[key]}</span>
+                <CopyButton value={snippets[key]} label="Copy" />
+              </div>
+              <pre className={styles.codePre}>{snippets[key]}</pre>
+            </div>
           </TabsContent>
         ))}
       </Tabs>
       <InfoCard
-        title="Developer Strategy: AI Credit Protection"
+        title="Developer strategy: AI credit protection"
         variant="warning"
       >
         To avoid paying commissions on low-margin items like{" "}
-        <span className="text-blue-600 font-semibold">one-time AI credits</span>
-        , simply omit the{" "}
-        <code className="bg-slate-200 px-1.5 py-0.5 rounded text-slate-800">
-          refearnapp_affiliate_code
-        </code>{" "}
-        from the{" "}
-        <code className="bg-slate-200 px-1.5 py-0.5 rounded text-slate-800">
-          metadata
-        </code>{" "}
+        <strong>one-time AI credits</strong>, simply omit the{" "}
+        <code>refearnapp_affiliate_code</code> from the <code>metadata</code>{" "}
         field for those specific checkout sessions.
       </InfoCard>
-    </Card>
+    </section>
   )
 }
 

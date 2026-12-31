@@ -3,18 +3,11 @@
 import React from "react"
 import Link from "next/link"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { AlertTriangle, Loader2, Zap } from "lucide-react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { Alert } from "@/components/arc/alert/alert"
+import { Badge } from "@/components/arc/badge/badge"
+import { Select } from "@/components/arc/select/select"
+import { Skeleton } from "@/components/arc/skeleton/skeleton"
+import { Switch } from "@/components/arc/switch/switch"
 import { useAppMutation } from "@/hooks/useAppMutation"
 import {
   getTremendousAccountStatus,
@@ -24,6 +17,8 @@ import {
   getPaypalAccountStatus,
   updatePaypalAutomationConfig,
 } from "@/app/(organization)/organization/[orgId]/dashboard/payout/paypalActions"
+import orgStyles from "@/components/pages/Dashboard/org-dashboard.module.css"
+import styles from "@/components/ui-custom/ui-chunk3.module.css"
 
 interface PayoutAutomationSettingsProps {
   orgId: string
@@ -33,33 +28,26 @@ export function PayoutAutomationSettings({
   orgId,
 }: PayoutAutomationSettingsProps) {
   return (
-    <Card id="payout-automation">
-      <CardHeader className="pb-3">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <Zap className="h-5 w-5 text-primary" />
-              Payout Automation
-            </CardTitle>
-            <p className="text-sm text-muted-foreground mt-1">
-              Automatically pay eligible commissions on the 1st of every month
-              at 00:00 UTC—independent of which methods are shown to new
-              affiliates. Changes here save immediately.
-            </p>
-          </div>
-          <Button variant="outline" size="sm" asChild className="w-fit">
-            <Link href={`/organization/${orgId}/dashboard/integration`}>
-              Manage API Keys
-            </Link>
-          </Button>
+    <section id="payout-automation" className={orgStyles.card}>
+      <div className={orgStyles.cardHeader}>
+        <div className={orgStyles.cardHeaderCopy}>
+          <h2 className={orgStyles.cardTitle}>Payout automation</h2>
+          <p className={orgStyles.cardMeta}>
+            Automatically pay eligible commissions on the 1st of every month at
+            00:00 UTC. Changes save immediately.
+          </p>
         </div>
-      </CardHeader>
+        <Link
+          href={`/organization/${orgId}/dashboard/integration`}
+          className={styles.linkButton}
+        >
+          Manage API keys
+        </Link>
+      </div>
 
-      <CardContent className="space-y-4">
-        <TremendousAutomationRow orgId={orgId} />
-        <PaypalAutomationRow orgId={orgId} />
-      </CardContent>
-    </Card>
+      <TremendousAutomationRow orgId={orgId} />
+      <PaypalAutomationRow orgId={orgId} />
+    </section>
   )
 }
 
@@ -100,95 +88,84 @@ function TremendousAutomationRow({ orgId }: { orgId: string }) {
   )
 
   return (
-    <div className="rounded-lg border p-4 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="font-semibold text-sm">Tremendous</span>
+    <div className={styles.automationGroup}>
+      <div className={styles.automationHead}>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <span className={styles.formSectionTitle}>Tremendous</span>
           {status?.connected && (
-            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 uppercase">
-              {status.environment}
-            </span>
+            <Badge
+              tone={status.environment === "production" ? "warning" : "success"}
+              size="sm"
+            >
+              {status.environment === "production" ? "Production" : "Sandbox"}
+            </Badge>
           )}
         </div>
 
         {isPending ? (
-          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+          <Skeleton lines={1} label="Loading Tremendous status" />
         ) : !error && !status?.connected ? (
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`/organization/${orgId}/dashboard/integration`}>
-              Connect in Integrations
-            </Link>
-          </Button>
+          <Link
+            href={`/organization/${orgId}/dashboard/integration`}
+            className={styles.linkButton}
+          >
+            Connect in integrations
+          </Link>
         ) : null}
       </div>
 
       {error ? (
-        <p className="text-xs text-red-700">{(error as Error).message}</p>
+        <Alert tone="danger" title="Could not load Tremendous status">
+          {(error as Error).message}
+        </Alert>
       ) : !isPending && !status?.connected ? (
-        <p className="text-xs text-muted-foreground">
+        <p className={styles.formSectionDesc}>
           Connect your Tremendous API key in Integrations to enable automatic
           payouts.
         </p>
       ) : status?.connected ? (
-        <div className="space-y-3">
+        <div style={{ display: "grid", gap: 12 }}>
           {!status.webhookConnected && (
-            <p className="inline-flex items-center gap-1.5 text-xs text-amber-700">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-              Webhook not registered — verify your connection in Integrations.
-            </p>
+            <Alert tone="warning" title="Webhook not registered">
+              Verify your connection in Integrations.
+            </Alert>
           )}
 
           {status.lastPayoutError && (
-            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-              <strong>Last payout error:</strong> {status.lastPayoutError}
-            </div>
+            <Alert tone="danger" title="Last payout error">
+              {status.lastPayoutError}
+            </Alert>
           )}
 
-          <div className="max-w-sm space-y-1.5">
-            <Label className="text-xs">Tremendous Campaign</Label>
+          <div style={{ maxWidth: 360 }}>
             <Select
+              label="Tremendous campaign"
+              placeholder="Select a campaign"
               value={status.campaignId ?? ""}
               disabled={configMutation.isPending}
+              options={status.campaigns.map((c) => ({
+                value: c.id,
+                label: c.name,
+              }))}
               onValueChange={(campaignId) =>
                 configMutation.mutate({ campaignId })
               }
-            >
-              <SelectTrigger affiliate={false}>
-                <SelectValue placeholder="Select a campaign" />
-              </SelectTrigger>
-              <SelectContent affiliate={false}>
-                {status.campaigns.map((c) => (
-                  <SelectItem affiliate={false} key={c.id} value={c.id}>
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            />
           </div>
 
-          <div className="flex items-center justify-between gap-4 rounded-lg border bg-muted/20 px-4 py-3">
-            <div className="space-y-0.5">
-              <Label
-                htmlFor="settings-tremendous-auto-payout"
-                className="text-sm font-medium cursor-pointer"
-              >
-                Enable Automatic Payouts
-              </Label>
-              <p className="text-xs text-muted-foreground">
-                {status.autoPayoutEnabled && status.nextPayoutAt ? (
-                  <>
-                    Next run:{" "}
-                    <strong>
-                      {new Date(status.nextPayoutAt).toUTCString()}
-                    </strong>
-                  </>
-                ) : (
-                  "Off — payouts are only sent when you trigger them manually."
-                )}
+          <div className={styles.automationSwitchRow}>
+            <div>
+              <p className={styles.formSectionTitle}>
+                Enable automatic payouts
+              </p>
+              <p className={styles.formSectionDesc}>
+                {status.autoPayoutEnabled && status.nextPayoutAt
+                  ? `Next run: ${new Date(status.nextPayoutAt).toUTCString()}`
+                  : "Off. Payouts are only sent when you trigger them manually."}
               </p>
             </div>
             <Switch
-              id="settings-tremendous-auto-payout"
+              aria-label="Enable Tremendous automatic payouts"
               checked={status.autoPayoutEnabled}
               disabled={configMutation.isPending || !status.campaignId}
               onCheckedChange={(checked) =>
@@ -237,73 +214,68 @@ function PaypalAutomationRow({ orgId }: { orgId: string }) {
   )
 
   return (
-    <div className="rounded-lg border p-4 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="font-semibold text-sm">PayPal</span>
+    <div className={styles.automationGroup}>
+      <div className={styles.automationHead}>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <span className={styles.formSectionTitle}>PayPal</span>
           {status?.connected && (
-            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 uppercase">
-              {status.environment}
-            </span>
+            <Badge
+              tone={status.environment === "production" ? "warning" : "success"}
+              size="sm"
+            >
+              {status.environment === "production" ? "Production" : "Sandbox"}
+            </Badge>
           )}
         </div>
 
         {isPending ? (
-          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+          <Skeleton lines={1} label="Loading PayPal status" />
         ) : !error && !status?.connected ? (
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`/organization/${orgId}/dashboard/integration`}>
-              Connect in Integrations
-            </Link>
-          </Button>
+          <Link
+            href={`/organization/${orgId}/dashboard/integration`}
+            className={styles.linkButton}
+          >
+            Connect in integrations
+          </Link>
         ) : null}
       </div>
 
       {error ? (
-        <p className="text-xs text-red-700">{(error as Error).message}</p>
+        <Alert tone="danger" title="Could not load PayPal status">
+          {(error as Error).message}
+        </Alert>
       ) : !isPending && !status?.connected ? (
-        <p className="text-xs text-muted-foreground">
+        <p className={styles.formSectionDesc}>
           Connect your PayPal Payouts API credentials in Integrations to enable
           automatic payouts.
         </p>
       ) : status?.connected ? (
-        <div className="space-y-3">
+        <div style={{ display: "grid", gap: 12 }}>
           {!status.webhookConnected && (
-            <p className="inline-flex items-center gap-1.5 text-xs text-amber-700">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-              Webhook not registered — verify your connection in Integrations.
-            </p>
+            <Alert tone="warning" title="Webhook not registered">
+              Verify your connection in Integrations.
+            </Alert>
           )}
 
           {status.lastPayoutError && (
-            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-              <strong>Last payout error:</strong> {status.lastPayoutError}
-            </div>
+            <Alert tone="danger" title="Last payout error">
+              {status.lastPayoutError}
+            </Alert>
           )}
 
-          <div className="flex items-center justify-between gap-4 rounded-lg border bg-muted/20 px-4 py-3">
-            <div className="space-y-0.5">
-              <Label
-                htmlFor="settings-paypal-auto-payout"
-                className="text-sm font-medium cursor-pointer"
-              >
-                Enable Automatic Payouts
-              </Label>
-              <p className="text-xs text-muted-foreground">
-                {status.autoPayoutEnabled && status.nextPayoutAt ? (
-                  <>
-                    Next run:{" "}
-                    <strong>
-                      {new Date(status.nextPayoutAt).toUTCString()}
-                    </strong>
-                  </>
-                ) : (
-                  "Off — payouts are only sent when you trigger them manually."
-                )}
+          <div className={styles.automationSwitchRow}>
+            <div>
+              <p className={styles.formSectionTitle}>
+                Enable automatic payouts
+              </p>
+              <p className={styles.formSectionDesc}>
+                {status.autoPayoutEnabled && status.nextPayoutAt
+                  ? `Next run: ${new Date(status.nextPayoutAt).toUTCString()}`
+                  : "Off. Payouts are only sent when you trigger them manually."}
               </p>
             </div>
             <Switch
-              id="settings-paypal-auto-payout"
+              aria-label="Enable PayPal automatic payouts"
               checked={status.autoPayoutEnabled}
               disabled={configMutation.isPending}
               onCheckedChange={(checked) => configMutation.mutate(checked)}

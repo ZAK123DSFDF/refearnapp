@@ -1,8 +1,17 @@
 "use client"
 
-import MonthSelect from "@/components/ui-custom/MonthSelect"
+import { useMemo, useState } from "react"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useQueryClient } from "@tanstack/react-query"
+import z from "zod"
+import { Mail, Plus, ShieldAlert } from "lucide-react"
+import { AffiliateDateRangeControl } from "@/components/ui-custom/AffiliateDateRangeControl"
 import { TableTop } from "@/components/ui-custom/TableTop"
-import { AffiliatesColumns } from "@/components/pages/Dashboard/Affiliates/AffiliatesColumns"
+import {
+  AffiliatesColumns,
+  AffiliateTableView,
+} from "@/components/pages/Dashboard/Affiliates/AffiliatesColumns"
 import { useQueryFilter } from "@/hooks/useQueryFilter"
 import PaginationControls from "@/components/ui-custom/PaginationControls"
 import { useAppQuery } from "@/hooks/useAppQuery"
@@ -12,8 +21,6 @@ import { api } from "@/lib/apiClient"
 import { Form } from "@/components/ui/form"
 import { useAppTable } from "@/hooks/useAppTable"
 import { OrderBy } from "@/lib/types/analytics/orderTypes"
-import z from "zod"
-import { useMemo, useState } from "react"
 import {
   inviteTeamAffiliateAction,
   updateTeamAffiliateStatusAction,
@@ -23,23 +30,19 @@ import {
   updateAffiliateStatusAction,
 } from "@/app/(organization)/organization/[orgId]/dashboard/affiliates/action"
 import { useAppMutation } from "@/hooks/useAppMutation"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
 import { Badge } from "@/components/arc/badge/badge"
 import { Button } from "@/components/arc/button/button"
 import SegmentedControl from "@/components/arc/segmented-control/segmented-control"
 import { Skeleton } from "@/components/arc/skeleton/skeleton"
-import { Mail, Plus, ShieldAlert } from "lucide-react"
 import { AppDialog } from "@/components/ui-custom/AppDialog"
 import { InputField, TextareaField } from "@/components/Auth/FormFields"
 import { AffiliateUpdateDialog } from "@/components/ui-custom/AffiliateUpdateDialog"
 import { AffiliateDetails } from "./AffiliateDetails"
 import { AffiliateAnalysisDialog } from "./AffiliateAnalysisDialog"
-import { useQueryClient } from "@tanstack/react-query"
 import { AffiliateStatus } from "@/db/schema"
 import { SyncNotice } from "@/components/ui-custom/SyncNotice"
-import { AffiliateTableView } from "@/components/pages/Dashboard/Affiliates/AffiliatesColumns"
 import styles from "@/components/pages/Dashboard/org-dashboard.module.css"
+import MonthSelect from "@/components/ui-custom/MonthSelect"
 
 interface AffiliatesTableProps {
   orgId: string
@@ -50,13 +53,15 @@ interface AffiliatesTableProps {
   isTeam?: boolean
   orderOptions?: OrderBy[]
 }
+
 const inviteSchema = z.object({
-  email: z.string().email("Valid email required"),
-  message: z.string().min(1, "Message is required"),
+  email: z.string().email("Enter an email like name@company.com"),
+  message: z.string().min(1, "Enter a message"),
 })
+
 export default function AffiliatesTable({
   orgId,
-  cardTitle = "Overview of all affiliate activities",
+  cardTitle = "All affiliates",
   showHeader = false,
   affiliate = false,
   mode = "default",
@@ -68,7 +73,6 @@ export default function AffiliatesTable({
   const [selectedAffiliateId, setSelectedAffiliateId] = useState<string | null>(
     null
   )
-
   const [viewMode, setViewMode] = useState<AffiliateTableView>("performance")
   const [analysisAffiliateId, setAnalysisAffiliateId] = useState<string | null>(
     null
@@ -81,6 +85,7 @@ export default function AffiliatesTable({
     ? inviteTeamAffiliateAction
     : inviteAffiliateAction
   useVerifyTeamSession(orgId, isTeam)
+
   const form = useForm<z.infer<typeof inviteSchema>>({
     resolver: zodResolver(inviteSchema),
     defaultValues: { email: "", message: "" },
@@ -94,6 +99,7 @@ export default function AffiliatesTable({
       }
     },
   })
+
   const onInviteSubmit = (data: z.infer<typeof inviteSchema>) => {
     inviteMutation.mutate({ ...data, orgId })
   }
@@ -107,16 +113,15 @@ export default function AffiliatesTable({
     [orgId, selectedAffiliateId] as const,
     { enabled: !!selectedAffiliateId }
   )
+
   const statusMutation = useAppMutation(
     isTeam ? updateTeamAffiliateStatusAction : updateAffiliateStatusAction,
     {
       affiliate: false,
       onSuccess: () => {
-        queryClient
-          .invalidateQueries({
-            queryKey: [isTeam ? "team-affiliates" : "org-affiliates", orgId],
-          })
-          .then(() => console.log("invalidated"))
+        queryClient.invalidateQueries({
+          queryKey: [isTeam ? "team-affiliates" : "org-affiliates", orgId],
+        })
       },
     }
   )
@@ -183,8 +188,8 @@ export default function AffiliatesTable({
   const flaggedOnPage = tableData.filter(
     (r) => (r.flaggedCount ?? 0) > 0 || (r.maxSuspicionScore ?? 0) >= 70
   ).length
-
   const hasNext = searchData?.hasNext ?? false
+
   const { table } = useAppTable({
     data: tableData,
     columns,
@@ -204,7 +209,7 @@ export default function AffiliatesTable({
     { value: "performance", label: "Performance" },
     {
       value: "fraud",
-      label: "Fraud & Risk",
+      label: "Fraud and risk",
       accessory:
         flaggedOnPage > 0 ? (
           <Badge tone="danger" size="sm">
@@ -216,19 +221,20 @@ export default function AffiliatesTable({
 
   return (
     <div className={styles.pageStack}>
-      {/* Header */}
       {showHeader && (
         <header className={styles.headerRow}>
           <div className={styles.headerCopy}>
             <h1 className={styles.pageTitle}>Affiliates</h1>
             <p className={styles.pageSubtitle}>
-              Track and manage your affiliate performance metrics
+              Track and manage affiliate performance and risk signals.
             </p>
+          </div>
+          <div className={styles.headerActions}>
+            <AffiliateDateRangeControl affiliate={false} />
           </div>
         </header>
       )}
 
-      {/* Table Card */}
       <section className={styles.card}>
         <div className={styles.cardHeader}>
           <div className={styles.cardHeaderCopy}>
@@ -237,19 +243,28 @@ export default function AffiliatesTable({
               Monitor partner performance, payouts, and risk signals.
             </p>
           </div>
-          <div className={styles.inlineControl}>
-            <MonthSelect
-              value={{ year: filters.year, month: filters.month }}
-              onChange={(year, month) => setFilters({ year, month })}
-              affiliate={false}
-            />
-          </div>
+          {!showHeader && (
+            <div className={styles.inlineControl}>
+              <MonthSelect
+                value={{ year: filters.year, month: filters.month }}
+                onChange={(year, month) =>
+                  setFilters({ year, month, offset: 1 })
+                }
+                affiliate={false}
+              />
+            </div>
+          )}
         </div>
 
         {mode === "default" && (
           <div className={styles.filterBar}>
             <div className={styles.inlineControl}>
-              <ShieldAlert className="h-4 w-4 text-muted-foreground" />
+              <ShieldAlert
+                size={16}
+                strokeWidth={1.75}
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
               <SegmentedControl
                 label="Affiliate status"
                 options={statusOptions}
@@ -265,9 +280,7 @@ export default function AffiliatesTable({
                 label="Affiliate view"
                 options={viewOptions}
                 value={viewMode}
-                onValueChange={(v) =>
-                  setViewMode(v as AffiliateTableView)
-                }
+                onValueChange={(v) => setViewMode(v as AffiliateTableView)}
               />
             </div>
           </div>
@@ -285,22 +298,19 @@ export default function AffiliatesTable({
           leftActions={<SyncNotice />}
           rightActions={
             mode !== "top" && (
-              <div className="grid grid-cols-2 gap-2 w-full sm:flex">
+              <div
+                style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
+              >
                 <Button
+                  type="button"
                   variant="secondary"
-                  size="sm"
-                  className="w-full"
                   onClick={() => setOpenUpdate(true)}
                 >
-                  <Mail className="w-4 h-4" />
+                  <Mail size={15} strokeWidth={1.75} aria-hidden="true" />
                   Update
                 </Button>
-                <Button
-                  size="sm"
-                  className="w-full"
-                  onClick={() => setOpenInvite(true)}
-                >
-                  <Plus className="w-4 h-4" />
+                <Button type="button" onClick={() => setOpenInvite(true)}>
+                  <Plus size={15} strokeWidth={1.75} aria-hidden="true" />
                   Invite
                 </Button>
               </div>
@@ -319,7 +329,7 @@ export default function AffiliatesTable({
             table={table}
             affiliate={false}
             columns={columns}
-            tableEmptyText="No Affiliates found."
+            tableEmptyText="No affiliates found."
           />
         </div>
 
@@ -336,28 +346,29 @@ export default function AffiliatesTable({
       <AppDialog
         open={openInvite}
         onOpenChange={setOpenInvite}
-        title="Invite Affiliate"
-        description="Invite an affiliate to join your affiliate program."
-        confirmText="Send Invitation"
+        title="Invite affiliate"
+        description="Send an invitation to join your affiliate program."
+        confirmText="Send invitation"
         confirmLoading={inviteMutation.isPending}
         onConfirm={form.handleSubmit(onInviteSubmit)}
         affiliate={false}
       >
         <Form {...form}>
-          <form className="space-y-4">
+          <form style={{ display: "grid", gap: 16 }}>
             <InputField
               control={form.control}
               name="email"
-              label="Affiliate Email"
-              placeholder="affiliate@example.com"
+              label="Affiliate email"
+              placeholder="name@company.com"
               type="email"
+              autoComplete="email"
               affiliate={false}
             />
             <TextareaField
               control={form.control}
               name="message"
-              label="Personal Message"
-              placeholder="Hey! Join our program..."
+              label="Personal message"
+              placeholder="Write a short note inviting this partner"
               rows={4}
               affiliate={false}
             />
@@ -368,13 +379,14 @@ export default function AffiliatesTable({
       <AppDialog
         open={!!selectedAffiliateId}
         onOpenChange={(open) => !open && setSelectedAffiliateId(null)}
-        title="Affiliate Profile"
+        title="Affiliate profile"
         description="Review affiliate background and promotion strategy."
         affiliate={false}
         showFooter={false}
+        maxWidth={540}
       >
         {detailPending ? (
-          <div className="space-y-4 p-4">
+          <div style={{ display: "grid", gap: 16 }}>
             <Skeleton lines={2} avatar label="Loading affiliate profile" />
             <Skeleton lines={4} label="Loading affiliate details" />
           </div>
@@ -382,12 +394,14 @@ export default function AffiliatesTable({
           <AffiliateDetails data={affiliateDetail} />
         ) : null}
       </AppDialog>
+
       <AffiliateUpdateDialog
         open={openUpdate}
         onOpenChange={setOpenUpdate}
         orgId={orgId}
         isTeam={isTeam}
       />
+
       <AffiliateAnalysisDialog
         orgId={orgId}
         affiliateId={analysisAffiliateId}

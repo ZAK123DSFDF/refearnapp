@@ -3,16 +3,19 @@
 import * as React from "react"
 import { useState } from "react"
 import {
+  AlertCircle,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   Clock,
-  AlertCircle,
-  Loader2,
 } from "lucide-react"
+import { Badge } from "@/components/arc/badge/badge"
+import { EmptyState } from "@/components/arc/empty-state/empty-state"
+import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import { useAppQuery } from "@/hooks/useAppQuery"
 import { fetchPayoutHistory } from "@/app/(organization)/organization/[orgId]/dashboard/payout/action"
 import { fetchTeamPayoutHistory } from "@/app/(organization)/organization/[orgId]/teams/dashboard/payout/action"
+import styles from "@/components/ui-custom/ui-chunk2.module.css"
 
 const formatCurrency = (value: number, currency: string = "USD") =>
   new Intl.NumberFormat("en-US", {
@@ -20,14 +23,19 @@ const formatCurrency = (value: number, currency: string = "USD") =>
     currency,
   }).format(value)
 
-const formatDate = (value: string | Date) =>
-  new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(value))
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "UTC",
+})
+
+const formatDate = (value: string | Date) => {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? String(value) : `${dateFormatter.format(date)} UTC`
+}
 
 interface PayoutHistoryPanelProps {
   orgId: string
@@ -50,19 +58,19 @@ export function PayoutHistoryPanel({
 
   if (isPending) {
     return (
-      <div className="flex items-center justify-center py-12 text-muted-foreground text-sm gap-2">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        Loading payout history...
+      <div className={styles.historyStack} aria-busy="true">
+        <Skeleton lines={3} label="Loading payout history" />
+        <Skeleton lines={3} label="Loading payout batches" />
       </div>
     )
   }
 
   if (batches.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed py-12 text-center text-sm text-muted-foreground">
-        No payout history yet. Upload a completed Tremendous or PayPal CSV report
-        to record a payout batch here.
-      </div>
+      <EmptyState
+        title="No payout history yet"
+        description="Run a payout or upload a completed Tremendous or PayPal CSV report to record a batch here."
+      />
     )
   }
 
@@ -70,56 +78,66 @@ export function PayoutHistoryPanel({
     setExpanded((prev) => ({ ...prev, [batchId]: !prev[batchId] }))
 
   return (
-    <div className="space-y-3 pt-2">
+    <div className={styles.historyStack}>
       {batches.map((batch, index) => {
         const isOpen = expanded[batch.id] ?? index === 0
+        const providerLabel =
+          batch.provider === "tremendous" ? "Tremendous" : "PayPal"
         const idColumnLabel =
-          batch.provider === "tremendous" ? "Reward / Order ID" : "Transaction ID"
+          batch.provider === "tremendous" ? "Reward or order ID" : "Transaction ID"
 
         const batchStatusLabel =
           batch.failedCount > 0
-            ? `${batch.failedCount} Failed`
+            ? `${batch.failedCount} failed`
             : batch.paidCount === batch.itemCount && batch.itemCount > 0
               ? "Paid"
               : "Pending"
 
-        const batchStatusClass =
+        const batchTone: "danger" | "success" | "warning" =
           batch.failedCount > 0
-            ? "bg-red-100 text-red-700"
+            ? "danger"
             : batchStatusLabel === "Paid"
-              ? "bg-emerald-100 text-emerald-800"
-              : "bg-amber-100 text-amber-800"
+              ? "success"
+              : "warning"
 
         return (
-          <div
-            key={batch.id}
-            className="rounded-lg border bg-card overflow-hidden"
-          >
+          <div key={batch.id} className={styles.batchCard}>
             <button
               type="button"
+              aria-expanded={isOpen}
               onClick={() => toggleBatch(batch.id)}
-              className="w-full flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-left hover:bg-muted/30 transition-colors"
+              className={styles.batchTrigger}
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className={styles.batchHeadLeft}>
                 {isOpen ? (
-                  <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
+                  <ChevronDown
+                    size={16}
+                    strokeWidth={1.75}
+                    style={{ color: "var(--text-muted)", flex: "none" }}
+                    aria-hidden="true"
+                  />
                 ) : (
-                  <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                  <ChevronRight
+                    size={16}
+                    strokeWidth={1.75}
+                    style={{ color: "var(--text-muted)", flex: "none" }}
+                    aria-hidden="true"
+                  />
                 )}
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-sm capitalize">
-                      {batch.provider} Payout Batch
+                <div style={{ minWidth: 0 }}>
+                  <div className={styles.batchTitleRow}>
+                    <span className={styles.batchTitle}>
+                      {providerLabel} payout batch
                     </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${batchStatusClass}`}
-                    >
+                    <Badge tone={batchTone} size="sm">
                       {batchStatusLabel}
-                    </span>
+                    </Badge>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-0.5">
+                  <p className={styles.batchMeta}>
                     {formatDate(batch.createdAt)} · {batch.paidCount} paid
-                    {batch.failedCount > 0 ? ` · ${batch.failedCount} failed` : ""}
+                    {batch.failedCount > 0
+                      ? ` · ${batch.failedCount} failed`
+                      : ""}
                     {batch.pendingCount > 0
                       ? ` · ${batch.pendingCount} pending`
                       : ""}
@@ -127,11 +145,11 @@ export function PayoutHistoryPanel({
                 </div>
               </div>
 
-              <div className="text-right shrink-0">
-                <div className="font-semibold text-sm">
+              <div className={styles.batchAmountCol}>
+                <div className={styles.batchAmount}>
                   {formatCurrency(batch.totalAmount, batch.currency)}
                 </div>
-                <div className="text-xs text-muted-foreground">
+                <div className={styles.batchMeta}>
                   {batch.itemCount}{" "}
                   {batch.itemCount === 1 ? "payout" : "payouts"}
                 </div>
@@ -139,84 +157,99 @@ export function PayoutHistoryPanel({
             </button>
 
             {isOpen && (
-              <div className="border-t overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="text-xs text-muted-foreground border-b bg-muted/20">
+              <div className={styles.batchTableWrap}>
+                <table className={styles.batchTable}>
+                  <thead>
                     <tr>
-                      <th className="px-4 py-2 text-left font-medium">
-                        Affiliate
-                      </th>
-                      <th className="px-4 py-2 text-left font-medium">
-                        Ref ID
-                      </th>
-                      <th className="px-4 py-2 text-left font-medium">
-                        {idColumnLabel}
-                      </th>
-                      <th className="px-4 py-2 text-right font-medium">
-                        Amount
-                      </th>
-                      <th className="px-4 py-2 text-right font-medium">
-                        Status
-                      </th>
+                      <th>Affiliate</th>
+                      <th>Ref ID</th>
+                      <th>{idColumnLabel}</th>
+                      <th style={{ textAlign: "right" }}>Amount</th>
+                      <th style={{ textAlign: "right" }}>Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y">
+                  <tbody>
                     {batch.records.map((rec) => {
                       const isVerified = rec.verificationStatus === "verified"
                       const isFailed = rec.verificationStatus === "failed"
                       const isPaid = Boolean(rec.paidAt)
 
                       return (
-                        <tr
-                          key={rec.id}
-                          className="hover:bg-muted/20 transition-colors"
-                        >
-                          <td className="px-4 py-2.5">
-                            <div className="font-medium leading-tight">
+                        <tr key={rec.id}>
+                          <td>
+                            <div className={styles.batchTitle}>
                               {rec.affiliateName || rec.affiliateEmail}
                             </div>
                             {rec.affiliateName && (
-                              <div className="text-xs text-muted-foreground">
+                              <div className={styles.batchMeta}>
                                 {rec.affiliateEmail}
                               </div>
                             )}
                           </td>
-                          <td className="px-4 py-2.5 font-mono text-xs text-muted-foreground">
+                          <td className={styles.monoText}>
                             {rec.refId ?? "-"}
                           </td>
-                          <td className="px-4 py-2.5 font-mono text-xs">
+                          <td className={styles.monoText}>
                             <div>{rec.externalRewardId ?? "-"}</div>
                             {rec.externalOrderId && (
-                              <div className="text-[11px] text-muted-foreground">
-                                Order: {rec.externalOrderId}
-                              </div>
+                              <div>Order: {rec.externalOrderId}</div>
                             )}
                           </td>
-                          <td className="px-4 py-2.5 text-right font-medium whitespace-nowrap">
+                          <td
+                            style={{
+                              textAlign: "right",
+                              fontWeight: 500,
+                              fontVariantNumeric: "tabular-nums",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
                             {formatCurrency(rec.amount, rec.currency)}
                           </td>
-                          <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                          <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                             {isFailed ? (
-                              <span
-                                title={rec.failureReason ?? undefined}
-                                className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700"
+                              <Badge
+                                tone="danger"
+                                size="sm"
+                                icon={
+                                  <AlertCircle
+                                    size={12}
+                                    strokeWidth={1.75}
+                                    aria-hidden="true"
+                                  />
+                                }
                               >
-                                <AlertCircle className="h-3 w-3" />
-                                Failed
                                 {rec.failureReason
-                                  ? ` · ${rec.failureReason}`
-                                  : ""}
-                              </span>
+                                  ? `Failed: ${rec.failureReason}`
+                                  : "Failed"}
+                              </Badge>
                             ) : isPaid ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">
-                                <CheckCircle2 className="h-3 w-3" />
-                                {isVerified ? "Paid · Verified" : "Paid"}
-                              </span>
+                              <Badge
+                                tone="success"
+                                size="sm"
+                                icon={
+                                  <CheckCircle2
+                                    size={12}
+                                    strokeWidth={1.75}
+                                    aria-hidden="true"
+                                  />
+                                }
+                              >
+                                {isVerified ? "Paid, verified" : "Paid"}
+                              </Badge>
                             ) : (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-                                <Clock className="h-3 w-3" />
+                              <Badge
+                                tone="warning"
+                                size="sm"
+                                icon={
+                                  <Clock
+                                    size={12}
+                                    strokeWidth={1.75}
+                                    aria-hidden="true"
+                                  />
+                                }
+                              >
                                 {rec.failureReason || "Pending"}
-                              </span>
+                              </Badge>
                             )}
                           </td>
                         </tr>

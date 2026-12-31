@@ -6,6 +6,7 @@ import { FormField, FormItem, FormControl } from "@/components/ui/form"
 import { Input } from "@/components/arc/input/input"
 import { PasswordField } from "@/components/arc/password-field/password-field"
 import { Checkbox } from "@/components/arc/checkbox/checkbox"
+import { Textarea } from "@/components/arc/textarea/textarea"
 import {
   checkboxCustomizationAtom,
   inputCustomizationAtom,
@@ -243,30 +244,15 @@ export const TextareaField = ({
         const styleVars = buildInputVars(affiliate, !!errorMessage, colors)
         return (
           <FormItem>
-            <div className={styles.fieldWrap} style={styleVars}>
-              <label
-                htmlFor={field.name}
-                className={`${styles.fieldLabel} ${errorMessage ? styles.fieldLabelError : ""}`}
-                style={{
-                  color: errorMessage
-                    ? (affiliate && colors.inputLabelErrorColor) || undefined
-                    : (affiliate && colors.inputLabelColor) || undefined,
-                }}
-              >
-                {label}
-              </label>
+            <div style={styleVars}>
               <FormControl>
-                <textarea
+                <Textarea
                   {...field}
-                  id={field.name}
+                  label={label}
                   placeholder={placeholder}
                   rows={rows}
                   disabled={disabled}
-                  aria-invalid={errorMessage ? true : undefined}
-                  aria-describedby={
-                    errorMessage ? `${field.name}-error` : undefined
-                  }
-                  className={styles.textarea}
+                  error={errorMessage}
                   style={
                     affiliate &&
                     (errorMessage
@@ -281,15 +267,6 @@ export const TextareaField = ({
                   }
                 />
               </FormControl>
-              {errorMessage && (
-                <p
-                  id={`${field.name}-error`}
-                  className={styles.fieldError}
-                  role="alert"
-                >
-                  {errorMessage}
-                </p>
-              )}
             </div>
           </FormItem>
         )

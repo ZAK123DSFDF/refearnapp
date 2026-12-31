@@ -1,28 +1,34 @@
-import { CardTitle } from "@/components/ui/card"
-import { DashboardThemeCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/DashboardThemeCustomizationOptions"
+"use client"
+
 import React from "react"
 import { useAtomValue } from "jotai"
+import { DashboardThemeCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/DashboardThemeCustomizationOptions"
 import { dashboardThemeCustomizationAtom } from "@/store/DashboardCustomizationAtom"
-interface profileCardHeaderProps {
+import styles from "@/components/pages/AffiliateDashboard/affiliate-dashboard.module.css"
+
+interface ProfileCardHeaderProps {
   affiliate: boolean
   isPreview?: boolean
 }
+
 export default function ProfileCardHeader({
   affiliate = false,
   isPreview = false,
-}: profileCardHeaderProps) {
+}: ProfileCardHeaderProps) {
   const { cardHeaderPrimaryTextColor } = useAtomValue(
     dashboardThemeCustomizationAtom
   )
+
   return (
-    <div className="flex flex-row gap-2 items-center">
-      <CardTitle
+    <div className={styles.inlineControl}>
+      <h2
+        className={styles.cardTitle}
         style={{
           color: (affiliate && cardHeaderPrimaryTextColor) || undefined,
         }}
       >
-        Account Information
-      </CardTitle>
+        Account information
+      </h2>
       {isPreview && (
         <DashboardThemeCustomizationOptions
           name="cardHeaderPrimaryTextColor"

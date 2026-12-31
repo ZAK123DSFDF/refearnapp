@@ -1,0 +1,66 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.searchSlot {
+  width: 100%;
+  max-width: 300px;
+  min-width: 0;
+}
+
+.right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.actionSlot {
+  min-width: 0;
+}
+
+.columnsIconOnly {
+  display: none;
+}
+
+.columnsLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+@media (max-width: 640px) {
+  .searchSlot {
+    max-width: none;
+  }
+
+  .right {
+    width: 100%;
+  }
+
+  .actionSlot {
+    flex: 1 1 auto;
+  }
+
+  .columnsIconOnly {
+    display: inline-flex;
+  }
+
+  .columnsLabel {
+    display: none;
+  }
+}

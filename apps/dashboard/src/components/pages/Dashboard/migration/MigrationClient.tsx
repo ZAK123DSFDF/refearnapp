@@ -3,31 +3,22 @@
 import React, { useMemo, useState } from "react"
 import Link from "next/link"
 import {
-  AlertTriangle,
   ArrowRight,
   Check,
-  CheckCircle2,
-  Copy,
   ExternalLink,
   Globe,
   KeyRound,
-  Loader2,
   ShieldCheck,
 } from "lucide-react"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Alert } from "@/components/arc/alert/alert"
+import { Badge } from "@/components/arc/badge/badge"
+import { Button } from "@/components/arc/button/button"
+import { Checkbox } from "@/components/arc/checkbox/checkbox"
+import { CopyButton } from "@/components/arc/copy-button/copy-button"
+import { Input } from "@/components/arc/input/input"
+import { Select } from "@/components/arc/select/select"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/arc/tabs/tabs"
 import { useAppMutation } from "@/hooks/useAppMutation"
-import { useCustomToast } from "@/components/ui-custom/ShowCustomToast"
 import {
   previewMigration,
   runMigration,
@@ -39,6 +30,8 @@ import type {
   MigrationProvider,
   MigrationResult,
 } from "@/lib/types/migration"
+import orgStyles from "@/components/pages/Dashboard/org-dashboard.module.css"
+import styles from "@/components/ui-custom/ui-chunk3.module.css"
 
 interface Props {
   orgId: string
@@ -82,38 +75,22 @@ const PROVIDERS: Array<{
 function CodeSnippet({
   title,
   code,
-  onCopy,
 }: {
   title: string
   code: string
-  onCopy: (text: string, label: string) => void
 }) {
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-muted-foreground">
-          {title}
-        </span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-7 px-2 text-xs"
-          onClick={() => onCopy(code, title)}
-        >
-          <Copy className="w-3.5 h-3.5 mr-1" />
-          Copy
-        </Button>
+    <div className={styles.codeShell}>
+      <div className={styles.codeHead}>
+        <span className={styles.formSectionTitle}>{title}</span>
+        <CopyButton value={code} label="Copy" />
       </div>
-      <pre className="rounded-lg border bg-muted/50 p-3 text-xs font-mono overflow-x-auto whitespace-pre-wrap break-all">
-        {code}
-      </pre>
+      <pre className={styles.codePre}>{code}</pre>
     </div>
   )
 }
 
 export function MigrationClient({ orgId, domainContext }: Props) {
-  const { showCustomToast } = useCustomToast()
   const [activeTab, setActiveTab] = useState<"migrate" | "domain">("migrate")
   const [provider, setProvider] = useState<MigrationProvider>("rewardful")
   const [apiKey, setApiKey] = useState("")
@@ -159,30 +136,11 @@ export function MigrationClient({ orgId, domainContext }: Props) {
     onSuccess: (res) => {
       if (res.ok) {
         setResult(res.data)
-        setApiKey("") // Clear secret from client state once migrated
+        setApiKey("")
         setAccountId("")
       }
     },
   })
-
-  const handleCopy = async (text: string, label: string) => {
-    try {
-      await navigator.clipboard.writeText(text)
-      showCustomToast({
-        type: "success",
-        title: "Copied",
-        description: `${label} copied to clipboard.`,
-        affiliate: false,
-      })
-    } catch {
-      showCustomToast({
-        type: "error",
-        title: "Copy failed",
-        description: "Please copy the snippet manually.",
-        affiliate: false,
-      })
-    }
-  }
 
   const handlePreview = (e: React.FormEvent) => {
     e.preventDefault()
@@ -251,137 +209,160 @@ Thanks for being a partner!
   const isBusy = previewMutation.isPending || importMutation.isPending
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Migration</h1>
-          <p className="text-sm text-muted-foreground">
+    <div className={orgStyles.pageStack}>
+      <header className={orgStyles.headerRow}>
+        <div className={orgStyles.headerCopy}>
+          <h1 className={orgStyles.pageTitle}>Migration</h1>
+          <p className={orgStyles.pageSubtitle}>
             One-click import from Rewardful, Tolt, or FirstPromoter with guided
             domain and tracking cutover instructions.
           </p>
         </div>
+      </header>
 
-        <div className="inline-flex rounded-lg border bg-muted p-1 w-fit">
-          <button
-            type="button"
-            onClick={() => setActiveTab("migrate")}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-              activeTab === "migrate"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            1. Import Data
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("domain")}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-              activeTab === "domain"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            2. Domain & Tracking Setup
-          </button>
-        </div>
-      </div>
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => setActiveTab(value as "migrate" | "domain")}
+      >
+        <TabsList>
+          <TabsTrigger value="migrate">1. Import data</TabsTrigger>
+          <TabsTrigger value="domain">2. Domain &amp; tracking setup</TabsTrigger>
+        </TabsList>
 
-      {activeTab === "migrate" ? (
-        <div className="space-y-6">
-          {/* Provider Selection */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {PROVIDERS.map((item) => {
-              const isSelected = provider === item.id
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  disabled={!item.available || isBusy}
-                  onClick={() => {
-                    setProvider(item.id)
-                    setPreview(null)
-                    setResult(null)
+        <TabsContent value="migrate" style={{ paddingTop: "var(--space-5)" }}>
+          <div className={orgStyles.pageStack}>
+            <div className={styles.threeCol}>
+              {PROVIDERS.map((item) => {
+                const isSelected = provider === item.id
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    disabled={!item.available || isBusy}
+                    aria-pressed={isSelected}
+                    onClick={() => {
+                      setProvider(item.id)
+                      setPreview(null)
+                      setResult(null)
+                    }}
+                    className={styles.migrationProviderBtn}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 8,
+                      }}
+                    >
+                      <span style={{ fontWeight: 500 }}>{item.name}</span>
+                      {item.available ? (
+                        <Badge tone="success" size="sm">
+                          Ready
+                        </Badge>
+                      ) : (
+                        <Badge tone="neutral" size="sm">
+                          Soon
+                        </Badge>
+                      )}
+                    </div>
+                    <p
+                      style={{
+                        margin: 0,
+                        fontSize: "var(--text-xs)",
+                        lineHeight: "var(--leading-body)",
+                        color: "var(--text-secondary)",
+                      }}
+                    >
+                      {item.description}
+                    </p>
+                  </button>
+                )
+              })}
+            </div>
+
+            <section className={orgStyles.card}>
+              <div className={orgStyles.cardHeaderCopy}>
+                <h2
+                  className={orgStyles.cardTitle}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
                   }}
-                  className={`text-left rounded-xl border p-4 transition-all ${
-                    isSelected
-                      ? "border-primary bg-primary/5 ring-1 ring-primary"
-                      : "hover:border-muted-foreground/40"
-                  } ${!item.available ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
                 >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-semibold">{item.name}</span>
-                    {item.available ? (
-                      <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300">
-                        Ready
-                      </span>
-                    ) : (
-                      <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                        Soon
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    {item.description}
-                  </p>
-                </button>
-              )
-            })}
-          </div>
+                  <KeyRound size={17} strokeWidth={1.75} aria-hidden="true" />
+                  Connect {selectedProvider.name}
+                </h2>
+                <p className={orgStyles.cardMeta}>
+                  {selectedProvider.apiKeyHelp}
+                </p>
+              </div>
 
-          {/* Step 1: API Key */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <KeyRound className="w-5 h-5" />
-                Connect {selectedProvider.name}
-              </CardTitle>
-              <CardDescription>{selectedProvider.apiKeyHelp}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handlePreview} className="space-y-4">
+              <form
+                onSubmit={handlePreview}
+                style={{ display: "grid", gap: "var(--space-4)" }}
+              >
                 {needsAccountId ? (
                   <>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-2">
-                        <Label htmlFor="migration-api-key">
-                          {selectedProvider.name} API Key
-                        </Label>
-                        <Input
-                          id="migration-api-key"
-                          type="password"
-                          autoComplete="off"
-                          placeholder="Paste your API key..."
-                          value={apiKey}
-                          onChange={(e) => {
-                            setApiKey(e.target.value)
-                            if (preview) setPreview(null)
-                          }}
-                          disabled={isBusy}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="migration-account-id">
-                          FirstPromoter Account ID
-                        </Label>
-                        <Input
-                          id="migration-account-id"
-                          type="text"
-                          autoComplete="off"
-                          placeholder="e.g. 123456 or acc_123456"
-                          value={accountId}
-                          onChange={(e) => {
-                            setAccountId(e.target.value)
-                            if (preview) setPreview(null)
-                          }}
-                          disabled={isBusy}
-                        />
-                      </div>
+                    <div className={styles.twoCol}>
+                      <Input
+                        id="migration-api-key"
+                        label={`${selectedProvider.name} API key`}
+                        type="password"
+                        autoComplete="off"
+                        placeholder="Paste your API key..."
+                        value={apiKey}
+                        onChange={(e) => {
+                          setApiKey(e.target.value)
+                          if (preview) setPreview(null)
+                        }}
+                        disabled={isBusy}
+                      />
+                      <Input
+                        id="migration-account-id"
+                        label="FirstPromoter account ID"
+                        type="text"
+                        autoComplete="off"
+                        placeholder="e.g. 123456 or acc_123456"
+                        value={accountId}
+                        onChange={(e) => {
+                          setAccountId(e.target.value)
+                          if (preview) setPreview(null)
+                        }}
+                        disabled={isBusy}
+                      />
                     </div>
 
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <ShieldCheck className="w-4 h-4 text-green-600 shrink-0" />
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: "var(--space-3)",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "flex-start",
+                          gap: 8,
+                          fontSize: "var(--text-xs)",
+                          color: "var(--text-muted)",
+                          maxWidth: "60ch",
+                        }}
+                      >
+                        <ShieldCheck
+                          size={15}
+                          strokeWidth={1.75}
+                          style={{
+                            color: "var(--success)",
+                            flex: "none",
+                            marginTop: 1,
+                          }}
+                          aria-hidden="true"
+                        />
                         <span>
                           Your API key and Account ID are only used in memory to
                           fetch your data and are never saved to our database.
@@ -389,18 +370,20 @@ Thanks for being a partner!
                       </div>
                       <Button
                         type="submit"
+                        variant="primary"
+                        loading={previewMutation.isPending}
                         disabled={!credentialsReady || isBusy}
-                        className="shrink-0"
                       >
                         {previewMutation.isPending ? (
-                          <>
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                            Fetching...
-                          </>
+                          "Fetching"
                         ) : (
                           <>
-                            Connect & Preview
-                            <ArrowRight className="w-4 h-4 ml-2" />
+                            Connect &amp; preview
+                            <ArrowRight
+                              size={15}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
                           </>
                         )}
                       </Button>
@@ -408,45 +391,67 @@ Thanks for being a partner!
                   </>
                 ) : (
                   <>
-                    <div className="space-y-2">
-                      <Label htmlFor="migration-api-key">
-                        {selectedProvider.name} API Secret
-                      </Label>
-                      <div className="flex flex-col sm:flex-row gap-3">
-                        <Input
-                          id="migration-api-key"
-                          type="password"
-                          autoComplete="off"
-                          placeholder="Paste your API secret key..."
-                          value={apiKey}
-                          onChange={(e) => {
-                            setApiKey(e.target.value)
-                            if (preview) setPreview(null)
-                          }}
-                          disabled={isBusy}
-                        />
+                    <div className={styles.twoCol}>
+                      <Input
+                        id="migration-api-key"
+                        label={`${selectedProvider.name} API secret`}
+                        type="password"
+                        autoComplete="off"
+                        placeholder="Paste your API secret key..."
+                        value={apiKey}
+                        onChange={(e) => {
+                          setApiKey(e.target.value)
+                          if (preview) setPreview(null)
+                        }}
+                        disabled={isBusy}
+                      />
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "flex-end",
+                        }}
+                      >
                         <Button
                           type="submit"
+                          variant="primary"
+                          loading={previewMutation.isPending}
                           disabled={!credentialsReady || isBusy}
-                          className="shrink-0"
                         >
                           {previewMutation.isPending ? (
-                            <>
-                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                              Fetching...
-                            </>
+                            "Fetching"
                           ) : (
                             <>
-                              Connect & Preview
-                              <ArrowRight className="w-4 h-4 ml-2" />
+                              Connect &amp; preview
+                              <ArrowRight
+                                size={15}
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                              />
                             </>
                           )}
                         </Button>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <ShieldCheck className="w-4 h-4 text-green-600 shrink-0" />
+                    <div
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "flex-start",
+                        gap: 8,
+                        fontSize: "var(--text-xs)",
+                        color: "var(--text-muted)",
+                      }}
+                    >
+                      <ShieldCheck
+                        size={15}
+                        strokeWidth={1.75}
+                        style={{
+                          color: "var(--success)",
+                          flex: "none",
+                          marginTop: 1,
+                        }}
+                        aria-hidden="true"
+                      />
                       <span>
                         Your API key is only used in memory to fetch your data
                         and is never saved to our database.
@@ -455,87 +460,76 @@ Thanks for being a partner!
                   </>
                 )}
               </form>
-            </CardContent>
-          </Card>
+            </section>
 
-          {/* Step 2: Preview & Options */}
-          {preview && !result && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">
-                  Preview {selectedProvider.name} Import
-                </CardTitle>
-                <CardDescription>
-                  Review what was found and choose what to import. Re-running a
-                  migration safely skips duplicates.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {preview && !result && (
+              <section className={orgStyles.card}>
+                <div className={orgStyles.cardHeaderCopy}>
+                  <h2 className={orgStyles.cardTitle}>
+                    Preview {selectedProvider.name} import
+                  </h2>
+                  <p className={orgStyles.cardMeta}>
+                    Review what was found and choose what to import. Re-running a
+                    migration safely skips duplicates.
+                  </p>
+                </div>
+
+                <div className={styles.statGrid}>
                   {[
                     { label: "Campaigns", value: preview.counts.campaigns },
                     { label: "Affiliates", value: preview.counts.affiliates },
                     { label: "Links", value: preview.counts.links },
                     { label: "Coupons", value: preview.counts.coupons },
                     {
-                      label: "Leads & Conversions",
+                      label: "Leads & conversions",
                       value: preview.counts.referrals,
                     },
                     { label: "Commissions", value: preview.counts.commissions },
                     {
-                      label: "Paid Payouts",
+                      label: "Paid payouts",
                       value: preview.counts.paidPayouts,
                     },
                     {
-                      label: "Total Visitors",
+                      label: "Total visitors",
                       value: preview.counts.totalVisitors,
                     },
                   ].map((stat) => (
-                    <div
-                      key={stat.label}
-                      className="rounded-lg border p-3 bg-muted/30"
-                    >
-                      <div className="text-2xl font-bold tabular-nums">
+                    <div key={stat.label} className={styles.statBox}>
+                      <span className={styles.statNumber}>
                         {stat.value.toLocaleString()}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {stat.label}
-                      </div>
+                      </span>
+                      <span className={styles.statCaption}>{stat.label}</span>
                     </div>
                   ))}
                 </div>
 
                 {preview.campaigns.length > 0 && (
-                  <div className="space-y-2">
-                    <Label htmlFor="campaign-select">
-                      Source campaign settings
-                    </Label>
-                    <select
-                      id="campaign-select"
-                      className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
+                  <div style={{ maxWidth: 460 }}>
+                    <Select
+                      label="Source campaign settings"
+                      placeholder="Select a campaign"
                       value={options.campaignExternalId || ""}
-                      onChange={(e) =>
+                      onValueChange={(value) =>
                         setOptions((prev) => ({
                           ...prev,
-                          campaignExternalId: e.target.value,
+                          campaignExternalId: value,
                         }))
                       }
-                    >
-                      {preview.campaigns.map((c) => (
-                        <option key={c.externalId} value={c.externalId}>
-                          {c.name} ({c.commissionValue}
-                          {c.commissionType === "PERCENTAGE"
+                      options={preview.campaigns.map((c) => ({
+                        value: c.externalId,
+                        label: `${c.name} (${c.commissionValue}${
+                          c.commissionType === "PERCENTAGE"
                             ? "%"
-                            : ` ${c.currency}`}
-                          , {c.cookieLifetimeValue}d cookie
-                          {c.isDefault ? " • Default" : ""})
-                        </option>
-                      ))}
-                    </select>
+                            : ` ${c.currency}`
+                        }, ${c.cookieLifetimeValue}d cookie${
+                          c.isDefault ? " — Default" : ""
+                        })`,
+                      }))}
+                    />
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div className={styles.twoCol}>
                   {(
                     [
                       {
@@ -570,11 +564,9 @@ Thanks for being a partner!
                       },
                     ] as const
                   ).map((item) => (
-                    <label
-                      key={item.key}
-                      className="flex items-start gap-2.5 text-sm cursor-pointer rounded-md border p-3 hover:bg-muted/30"
-                    >
+                    <div key={item.key} className={styles.providerCard}>
                       <Checkbox
+                        label={item.label}
                         checked={options[item.key]}
                         onCheckedChange={(checked) =>
                           setOptions((prev) => ({
@@ -582,36 +574,44 @@ Thanks for being a partner!
                             [item.key]: Boolean(checked),
                           }))
                         }
-                        className="mt-0.5"
                       />
-                      <span>{item.label}</span>
-                    </label>
+                    </div>
                   ))}
                 </div>
 
                 {preview.warnings.length > 0 && (
-                  <Alert>
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertTitle>Notes before importing</AlertTitle>
-                    <AlertDescription>
-                      <ul className="list-disc pl-4 mt-1 space-y-1 text-xs">
-                        {preview.warnings.slice(0, 6).map((w, idx) => (
-                          <li key={idx}>{w.message}</li>
-                        ))}
-                        {preview.warnings.length > 6 && (
-                          <li>
-                            And {preview.warnings.length - 6} more note(s).
-                          </li>
-                        )}
-                      </ul>
-                    </AlertDescription>
+                  <Alert tone="warning" title="Notes before importing">
+                    <ul
+                      style={{
+                        margin: "4px 0 0",
+                        paddingLeft: 18,
+                        display: "grid",
+                        gap: 4,
+                      }}
+                    >
+                      {preview.warnings.slice(0, 6).map((w, idx) => (
+                        <li key={idx}>{w.message}</li>
+                      ))}
+                      {preview.warnings.length > 6 && (
+                        <li>
+                          And {preview.warnings.length - 6} more note(s).
+                        </li>
+                      )}
+                    </ul>
                   </Alert>
                 )}
 
-                <div className="flex flex-col sm:flex-row justify-end gap-3">
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    justifyContent: "flex-end",
+                    gap: "var(--space-3)",
+                  }}
+                >
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     onClick={() => setPreview(null)}
                     disabled={importMutation.isPending}
                   >
@@ -619,296 +619,329 @@ Thanks for being a partner!
                   </Button>
                   <Button
                     type="button"
+                    variant="primary"
+                    loading={importMutation.isPending}
                     onClick={handleRunMigration}
                     disabled={importMutation.isPending || !credentialsReady}
                   >
                     {importMutation.isPending ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Migrating...
-                      </>
+                      "Migrating"
                     ) : (
                       <>
-                        <Check className="w-4 h-4 mr-2" />
-                        Start One-Click Migration
+                        <Check size={15} strokeWidth={1.75} aria-hidden="true" />
+                        Start one-click migration
                       </>
                     )}
                   </Button>
                 </div>
-              </CardContent>
-            </Card>
-          )}
+              </section>
+            )}
 
-          {/* Step 3: Result Report */}
-          {result && (
-            <Card className="border-green-200 dark:border-green-900">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg text-green-700 dark:text-green-400">
-                  <CheckCircle2 className="w-5 h-5" />
-                  Migration Completed
-                </CardTitle>
-                <CardDescription>
-                  Your API key has been cleared from memory. Follow the Domain &
-                  Tracking Setup step next to finish switching over.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-                  <div className="rounded-lg border p-3">
-                    <div className="font-bold text-lg">
+            {result && (
+              <section className={orgStyles.card}>
+                <div className={orgStyles.cardHeaderCopy}>
+                  <h2 className={orgStyles.cardTitle}>
+                    Migration completed
+                  </h2>
+                  <p className={orgStyles.cardMeta}>
+                    Your API key has been cleared from memory. Follow the Domain
+                    &amp; tracking setup step next to finish switching over.
+                  </p>
+                </div>
+
+                <Alert tone="success" title="Import finished">
+                  {result.stats.affiliatesCreated} affiliates created,{" "}
+                  {result.stats.commissionsCreated} commissions imported, and{" "}
+                  {result.stats.payoutsCreated} paid payouts imported.
+                </Alert>
+
+                <div className={styles.statGrid}>
+                  <div className={styles.statBox}>
+                    <span className={styles.statNumber}>
                       {result.stats.affiliatesCreated}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
+                    </span>
+                    <span className={styles.statCaption}>
                       Affiliates created ({result.stats.affiliatesSkipped}{" "}
                       skipped)
-                    </div>
+                    </span>
                   </div>
-                  <div className="rounded-lg border p-3">
-                    <div className="font-bold text-lg">
+                  <div className={styles.statBox}>
+                    <span className={styles.statNumber}>
                       {result.stats.linksCreated + result.stats.linksReused}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
+                    </span>
+                    <span className={styles.statCaption}>
                       Links ready ({result.stats.linksSyncedToRedis} synced to
                       edge)
-                    </div>
+                    </span>
                   </div>
-                  <div className="rounded-lg border p-3">
-                    <div className="font-bold text-lg">
+                  <div className={styles.statBox}>
+                    <span className={styles.statNumber}>
                       {result.stats.commissionsCreated}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
+                    </span>
+                    <span className={styles.statCaption}>
                       Commissions ({result.stats.commissionsSkipped} skipped)
-                    </div>
+                    </span>
                   </div>
-                  <div className="rounded-lg border p-3">
-                    <div className="font-bold text-lg">
+                  <div className={styles.statBox}>
+                    <span className={styles.statNumber}>
                       {result.stats.payoutsCreated}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
+                    </span>
+                    <span className={styles.statCaption}>
                       Paid payouts imported
-                    </div>
+                    </span>
                   </div>
                 </div>
 
                 {result.warnings.length > 0 && (
-                  <Alert>
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertTitle>
-                      Migration notes ({result.warnings.length})
-                    </AlertTitle>
-                    <AlertDescription>
-                      <ul className="list-disc pl-4 mt-1 space-y-1 text-xs max-h-40 overflow-y-auto">
-                        {result.warnings.map((w, idx) => (
-                          <li key={idx}>{w.message}</li>
-                        ))}
-                      </ul>
-                    </AlertDescription>
+                  <Alert
+                    tone="warning"
+                    title={`Migration notes (${result.warnings.length})`}
+                  >
+                    <ul
+                      style={{
+                        margin: "4px 0 0",
+                        paddingLeft: 18,
+                        display: "grid",
+                        gap: 4,
+                        maxHeight: 160,
+                        overflowY: "auto",
+                      }}
+                    >
+                      {result.warnings.map((w, idx) => (
+                        <li key={idx}>{w.message}</li>
+                      ))}
+                    </ul>
                   </Alert>
                 )}
 
-                <div className="flex flex-wrap gap-3 pt-2">
-                  <Button onClick={() => setActiveTab("domain")}>
-                    Continue to Domain & Tracking Setup
-                    <ArrowRight className="w-4 h-4 ml-2" />
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: "var(--space-3)",
+                  }}
+                >
+                  <Button
+                    type="button"
+                    variant="primary"
+                    onClick={() => setActiveTab("domain")}
+                  >
+                    Continue to Domain &amp; tracking setup
+                    <ArrowRight
+                      size={15}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
                   </Button>
-                  <Button variant="outline" asChild>
-                    <Link href={`/organization/${orgId}/dashboard/affiliates`}>
-                      View Migrated Affiliates
-                    </Link>
-                  </Button>
+                  <Link
+                    href={`/organization/${orgId}/dashboard/affiliates`}
+                    className={styles.linkButton}
+                  >
+                    View migrated affiliates
+                  </Link>
                 </div>
-              </CardContent>
-            </Card>
-          )}
-        </div>
-      ) : (
-        /* Domain & Tracking Cutover Guide */
-        <div className="space-y-6">
-          {/* 1. Domain & DNS */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Globe className="w-5 h-5" />
-                Step 1: Connect Your Affiliate Domain
-              </CardTitle>
-              <CardDescription>
-                Point your custom domain (e.g.{" "}
-                <code>
-                  affiliates.
-                  {
-                    domainContext.websiteUrl
+              </section>
+            )}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="domain" style={{ paddingTop: "var(--space-5)" }}>
+          <div className={orgStyles.pageStack}>
+            <section className={orgStyles.card}>
+              <div className={orgStyles.cardHeaderCopy}>
+                <h2
+                  className={orgStyles.cardTitle}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                  }}
+                >
+                  <Globe size={17} strokeWidth={1.75} aria-hidden="true" />
+                  Step 1: Connect your affiliate domain
+                </h2>
+                <p className={orgStyles.cardMeta}>
+                  Point your custom domain (e.g.{" "}
+                  <code>
+                    affiliates.
+                    {domainContext.websiteUrl
                       .replace(/^https?:\/\//, "")
-                      .split("/")[0]
-                  }
-                </code>
-                ) to RefearnApp, then remove the old platform&apos;s DNS record.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+                      .split("/")[0]}
+                  </code>
+                  ) to RefearnApp, then remove the old platform&apos;s DNS
+                  record.
+                </p>
+              </div>
+
               {domainContext.domains.length > 0 ? (
-                <div className="rounded-lg border divide-y text-sm">
+                <div className={styles.dividedList}>
                   {domainContext.domains.map((d) => (
-                    <div
-                      key={d.id}
-                      className="flex items-center justify-between p-3 gap-2"
-                    >
-                      <div className="font-mono text-xs sm:text-sm truncate">
+                    <div key={d.id} className={styles.dividedRow}>
+                      <span className={styles.monoText}>
                         {d.domainName}
                         {d.isPrimary && (
-                          <span className="ml-2 text-[10px] font-sans font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                          <Badge
+                            tone="info"
+                            size="sm"
+                            style={{ marginLeft: 8 }}
+                          >
                             Primary
-                          </span>
+                          </Badge>
                         )}
-                      </div>
-                      <span
-                        className={`text-xs font-medium px-2 py-0.5 rounded-full shrink-0 ${
-                          d.isVerified
-                            ? "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300"
-                            : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
-                        }`}
+                      </span>
+                      <Badge
+                        tone={d.isVerified ? "success" : "warning"}
+                        size="sm"
                       >
                         {d.dnsStatus}
-                      </span>
+                      </Badge>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: "var(--text-sm)",
+                    color: "var(--text-secondary)",
+                  }}
+                >
                   No domain connected yet. Add one in{" "}
-                  <strong>Manage Domains</strong> first.
+                  <strong>Manage domains</strong> first.
                 </p>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="rounded-lg border p-3 bg-muted/40 font-mono text-xs space-y-1">
-                  <div className="font-sans font-semibold text-sm mb-2">
-                    For a Subdomain (Recommended)
-                  </div>
-                  <div>
+              <div className={styles.twoCol}>
+                <div className={styles.previewBox}>
+                  <span className={styles.formSectionTitle}>
+                    For a subdomain (recommended)
+                  </span>
+                  <span className={styles.monoText}>
                     <b>Type:</b> CNAME
-                  </div>
-                  <div>
+                  </span>
+                  <span className={styles.monoText}>
                     <b>Name:</b> affiliates (or your subdomain)
-                  </div>
-                  <div>
+                  </span>
+                  <span className={styles.monoText}>
                     <b>Value:</b>{" "}
                     {domainContext.isSelfHosted
                       ? domainContext.cnameTarget
                       : "cname.vercel-dns.com"}
-                  </div>
+                  </span>
                 </div>
 
-                <div className="rounded-lg border p-3 bg-muted/40 font-mono text-xs space-y-1">
-                  <div className="font-sans font-semibold text-sm mb-2">
-                    For a Root / Apex Domain
-                  </div>
-                  <div>
+                <div className={styles.previewBox}>
+                  <span className={styles.formSectionTitle}>
+                    For a root / apex domain
+                  </span>
+                  <span className={styles.monoText}>
                     <b>Type:</b> A
-                  </div>
-                  <div>
+                  </span>
+                  <span className={styles.monoText}>
                     <b>Name:</b> @
-                  </div>
-                  <div>
+                  </span>
+                  <span className={styles.monoText}>
                     <b>Value:</b>{" "}
                     {domainContext.isSelfHosted
                       ? domainContext.vpsIp
                       : "216.198.79.1"}
-                  </div>
+                  </span>
                 </div>
               </div>
 
               {domainContext.isSelfHosted && (
-                <p className="text-xs text-muted-foreground">
+                <p className={styles.formSectionDesc}>
                   If using Cloudflare DNS, set Proxy status to{" "}
                   <strong>DNS only (grey cloud)</strong> until SSL is issued.
                 </p>
               )}
 
-              <Button variant="outline" size="sm" asChild>
-                <Link href={`/organization/${orgId}/dashboard/manageDomains`}>
-                  Open Manage Domains
-                  <ExternalLink className="w-3.5 h-3.5 ml-1.5" />
+              <div>
+                <Link
+                  href={`/organization/${orgId}/dashboard/manageDomains`}
+                  className={styles.linkButton}
+                >
+                  Open Manage domains
+                  <ExternalLink
+                    size={14}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                 </Link>
-              </Button>
-            </CardContent>
-          </Card>
+              </div>
+            </section>
 
-          {/* 2. Tracking Script */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">
-                Step 2: Swap Your Website Tracking Script
-              </CardTitle>
-              <CardDescription>
-                Remove the old {selectedProvider.name} script tag (
-                <code>{oldScriptHint}</code>) from your website{" "}
-                <code>&lt;head&gt;</code> and paste this RefearnApp snippet.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+            <section className={orgStyles.card}>
+              <div className={orgStyles.cardHeaderCopy}>
+                <h2 className={orgStyles.cardTitle}>
+                  Step 2: Swap your website tracking script
+                </h2>
+                <p className={orgStyles.cardMeta}>
+                  Remove the old {selectedProvider.name} script tag (
+                  <code>{oldScriptHint}</code>) from your website{" "}
+                  <code>&lt;head&gt;</code> and paste this RefearnApp snippet.
+                </p>
+              </div>
               <CodeSnippet
-                title="RefearnApp Tracking Script"
+                title="RefearnApp tracking script"
                 code={scriptSnippet}
-                onCopy={handleCopy}
               />
-              <p className="text-xs text-muted-foreground">
+              <p className={styles.formSectionDesc}>
                 Existing affiliate links using <code>?via=&lt;token&gt;</code>,{" "}
                 <code>?ref=</code>, <code>?aff=</code>, or <code>?fpr=</code>{" "}
                 are automatically recognized.
               </p>
-            </CardContent>
-          </Card>
+            </section>
 
-          {/* 3. Signup Tracking */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">
-                Step 3: Replace Signup Attribution Call
-              </CardTitle>
-              <CardDescription>
-                Replace <code>{oldSignupHint}</code> with{" "}
-                <code>trackSignup(email)</code> right after a user signs up so
-                their referral is attributed to the affiliate.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+            <section className={orgStyles.card}>
+              <div className={orgStyles.cardHeaderCopy}>
+                <h2 className={orgStyles.cardTitle}>
+                  Step 3: Replace signup attribution call
+                </h2>
+                <p className={orgStyles.cardMeta}>
+                  Replace <code>{oldSignupHint}</code> with{" "}
+                  <code>trackSignup(email)</code> right after a user signs up so
+                  their referral is attributed to the affiliate.
+                </p>
+              </div>
               <CodeSnippet
-                title="RefearnApp trackSignup() Snippet"
+                title="RefearnApp trackSignup() snippet"
                 code={signupSnippet}
-                onCopy={handleCopy}
               />
-            </CardContent>
-          </Card>
+            </section>
 
-          {/* 4. Payment Provider Webhooks */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">
-                Step 4: Connect Payment Provider & Notify Affiliates
-              </CardTitle>
-              <CardDescription>
-                Make sure Stripe, Paddle, or Polar is connected so future
-                renewals and sales track automatically. Then email migrated
-                affiliates so they can claim their password.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <Button variant="outline" size="sm" asChild>
-                <Link href={`/organization/${orgId}/dashboard/integration`}>
-                  Open Integrations
-                  <ExternalLink className="w-3.5 h-3.5 ml-1.5" />
+            <section className={orgStyles.card}>
+              <div className={orgStyles.cardHeaderCopy}>
+                <h2 className={orgStyles.cardTitle}>
+                  Step 4: Connect payment provider &amp; notify affiliates
+                </h2>
+                <p className={orgStyles.cardMeta}>
+                  Make sure Stripe, Paddle, or Polar is connected so future
+                  renewals and sales track automatically. Then email migrated
+                  affiliates so they can claim their password.
+                </p>
+              </div>
+              <div>
+                <Link
+                  href={`/organization/${orgId}/dashboard/integration`}
+                  className={styles.linkButton}
+                >
+                  Open integrations
+                  <ExternalLink
+                    size={14}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                 </Link>
-              </Button>
-
+              </div>
               <CodeSnippet
-                title="Affiliate Migration Announcement Template"
+                title="Affiliate migration announcement template"
                 code={affiliateNoticeTemplate}
-                onCopy={handleCopy}
               />
-            </CardContent>
-          </Card>
-        </div>
-      )}
+            </section>
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

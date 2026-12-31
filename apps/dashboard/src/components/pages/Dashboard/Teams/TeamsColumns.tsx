@@ -15,7 +15,7 @@ export const TeamsColumns = ({
 }): ColumnDef<TeamRow>[] => [
   {
     accessorKey: "email",
-    header: "Team Email",
+    header: "Team email",
     cell: ({ row }) => (
       <div className="font-medium text-sm">{row.getValue("email")}</div>
     ),
@@ -34,7 +34,7 @@ export const TeamsColumns = ({
   },
   {
     id: "actions",
-    header: "Action",
+    header: "Actions",
     cell: ({ row }) => {
       const { id, isActive } = row.original
 

@@ -5,6 +5,7 @@ import { Badge } from "@/components/arc/badge/badge"
 import { AffiliatePayout } from "@/lib/types/affiliate/affiliateStats"
 import { getCommonAffiliateColumns } from "@/components/ui-custom/CommonColumns"
 import type { PayoutProvider } from "@/db/schema"
+import styles from "@/components/ui-custom/ui-chunk2.module.css"
 
 export type PayoutTableView = "payouts" | "eligibility" | "history"
 
@@ -28,22 +29,46 @@ export const PayoutColumns = (
   if (enabledProviders.includes("tremendous")) {
     providerEmailColumns.push({
       accessorKey: "tremendousEmail",
-      header: "Tremendous Email",
+      header: "Tremendous email",
       cell: ({ row }) => (
-        <div className="lowercase text-sm whitespace-nowrap truncate max-w-[220px]">
+        <span
+          style={{
+            display: "block",
+            maxWidth: 220,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+            fontSize: "var(--text-sm)",
+            color: row.getValue("tremendousEmail")
+              ? "var(--foreground)"
+              : "var(--text-muted)",
+          }}
+        >
           {row.getValue("tremendousEmail") || "-"}
-        </div>
+        </span>
       ),
     })
   }
   if (enabledProviders.includes("paypal")) {
     providerEmailColumns.push({
       accessorKey: "paypalEmail",
-      header: "PayPal Email",
+      header: "PayPal email",
       cell: ({ row }) => (
-        <div className="lowercase text-sm whitespace-nowrap truncate max-w-[220px]">
+        <span
+          style={{
+            display: "block",
+            maxWidth: 220,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+            fontSize: "var(--text-sm)",
+            color: row.getValue("paypalEmail")
+              ? "var(--foreground)"
+              : "var(--text-muted)",
+          }}
+        >
           {row.getValue("paypalEmail") || "-"}
-        </div>
+        </span>
       ),
     })
   }
@@ -57,22 +82,21 @@ export const PayoutColumns = (
 
       const status =
         unpaid > 0
-          ? "pending"
+          ? "Pending"
           : totalCommission === 0
-            ? "no earnings"
-            : "paid"
+            ? "No earnings"
+            : "Paid"
 
       return (
         <Badge
           tone={
-            status === "paid"
+            status === "Paid"
               ? "success"
-              : status === "pending"
+              : status === "Pending"
                 ? "warning"
                 : "neutral"
           }
           size="sm"
-          className="capitalize whitespace-nowrap"
         >
           {status}
         </Badge>
@@ -87,7 +111,7 @@ export const PayoutColumns = (
       commonAffiliateColumns.unpaid,
       {
         id: "eligibleUnpaid",
-        header: () => <div className="text-right">Eligible</div>,
+        header: () => <div style={{ textAlign: "right" }}>Eligible</div>,
         cell: ({ row }) => {
           const currency = row.original.currency || "USD"
           const eligible =
@@ -95,19 +119,22 @@ export const PayoutColumns = (
           const held = row.original.heldUnpaid ?? 0
           const flagged = row.original.flaggedUnpaid ?? 0
           return (
-            <div className="text-right whitespace-nowrap">
-              <div className="font-semibold text-emerald-700">
+            <div className={styles.eligibleCell}>
+              <span className={styles.eligibleAmount}>
                 {formatCurrency(eligible, currency)}
-              </div>
+              </span>
               {(held > 0 || flagged > 0) && (
-                <div className="text-[11px] text-slate-500">
-                  {held > 0 ? `Held: ${formatCurrency(held, currency)}` : ""}
-                  {held > 0 && flagged > 0 ? " • " : ""}
-                  {flagged > 0 ? (
-                    <span className="text-red-600">
-                      Flagged: {formatCurrency(flagged, currency)}
-                    </span>
-                  ) : null}
+                <div className={styles.eligibleMetaRow}>
+                  {held > 0 && (
+                    <Badge tone="warning" size="sm">
+                      Held {formatCurrency(held, currency)}
+                    </Badge>
+                  )}
+                  {flagged > 0 && (
+                    <Badge tone="danger" size="sm">
+                      Flagged {formatCurrency(flagged, currency)}
+                    </Badge>
+                  )}
                 </div>
               )}
             </div>

@@ -1,27 +1,19 @@
-// components/ui/AppDialog.tsx
 "use client"
 
 import * as React from "react"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { Loader2 } from "lucide-react"
+import { Dialog, DialogContent } from "@/components/arc/dialog/dialog"
+import { Button } from "@/components/arc/button/button"
 import { useAtomValue } from "jotai"
 import { buttonCustomizationAtom } from "@/store/AuthCustomizationAtom"
+import styles from "./ui-dialog.module.css"
 
 interface AppDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   title?: string
   description?: string
-  children?: React.ReactNode // 👈 accepts any JSX element
-  footer?: React.ReactNode // 👈 optional footer override
+  children?: React.ReactNode
+  footer?: React.ReactNode
   confirmText?: string
   confirmLoading?: boolean
   onConfirm?: () => void
@@ -30,23 +22,24 @@ interface AppDialogProps {
   hideCloseIcon?: boolean
   confirmColor?: string
   confirmDisabled?: boolean
+  maxWidth?: number
 }
 
 export function AppDialog({
   open,
   onOpenChange,
-  title,
+  title = "Dialog",
   description,
   children,
   footer,
-  confirmText = "OK",
+  confirmText = "Confirm",
   confirmLoading = false,
   onConfirm,
   affiliate = false,
   showFooter = true,
-  hideCloseIcon = false,
   confirmColor,
   confirmDisabled = false,
+  maxWidth = 520,
 }: AppDialogProps) {
   const {
     buttonDisabledTextColor,
@@ -54,63 +47,54 @@ export function AppDialog({
     buttonDisabledBackgroundColor,
     buttonTextColor,
   } = useAtomValue(buttonCustomizationAtom)
+
+  const customBg = confirmLoading
+    ? confirmColor || (affiliate && buttonDisabledBackgroundColor) || undefined
+    : confirmColor || (affiliate && buttonBackgroundColor) || undefined
+  const customColor = confirmLoading
+    ? (affiliate && buttonDisabledTextColor) || undefined
+    : (affiliate && buttonTextColor) || undefined
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        affiliate={affiliate}
-        hideCloseIcon={hideCloseIcon}
-        className="max-w-2xl"
+        title={title}
+        description={description}
+        style={{ width: `min(calc(100% - 32px), ${maxWidth}px)` }}
       >
-        {title || description ? (
-          <DialogHeader>
-            {title && <DialogTitle>{title}</DialogTitle>}
-            {description && (
-              <DialogDescription>{description}</DialogDescription>
-            )}
-          </DialogHeader>
-        ) : (
-          // 👇 Provide a hidden title for accessibility
-
-          <DialogTitle className="sr-only">Dialog</DialogTitle>
-        )}
-
-        {/* 👇 Render injected component */}
-        <div className="py-4">{children}</div>
+        {children}
 
         {showFooter && (
-          <DialogFooter>
+          <div className={styles.dialogFooter}>
             {footer ?? (
-              <Button
-                onClick={() => {
-                  onConfirm?.()
-                }}
-                disabled={confirmLoading || confirmDisabled}
-                style={{
-                  backgroundColor: confirmLoading
-                    ? confirmColor ||
-                      (affiliate && buttonDisabledBackgroundColor) ||
-                      undefined
-                    : confirmColor ||
-                      (affiliate && buttonBackgroundColor) ||
-                      undefined,
-                  color: confirmLoading
-                    ? (affiliate && buttonDisabledTextColor) || undefined
-                    : (affiliate && buttonTextColor) || undefined,
-                }}
-              >
-                {confirmLoading && (
-                  <Loader2
-                    style={{
-                      color:
-                        (affiliate && buttonDisabledTextColor) || undefined,
-                    }}
-                    className="w-4 h-4 mr-2 animate-spin"
-                  />
-                )}
-                {confirmText}
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => onOpenChange(false)}
+                >
+                  Close
+                </Button>
+                <Button
+                  type="button"
+                  loading={confirmLoading}
+                  disabled={confirmDisabled}
+                  onClick={() => onConfirm?.()}
+                  style={
+                    customBg || customColor
+                      ? {
+                          backgroundColor: customBg,
+                          borderColor: customBg,
+                          color: customColor,
+                        }
+                      : undefined
+                  }
+                >
+                  {confirmText}
+                </Button>
+              </>
             )}
-          </DialogFooter>
+          </div>
         )}
       </DialogContent>
     </Dialog>

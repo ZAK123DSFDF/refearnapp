@@ -1,14 +1,14 @@
 "use client"
 
 import React, { useState } from "react"
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
-import { cn } from "@/lib/utils"
+import { Badge } from "@/components/arc/badge/badge"
+import SegmentedControl from "@/components/arc/segmented-control/segmented-control"
 import type { PlanInfo } from "@/lib/types/organization/planInfo"
 import { featuresList } from "@/util/FeatureList"
 import { SubscriptionSection } from "@/components/ui-custom/Pricing/SubscriptionSection"
 import { PricingGrid } from "@/components/ui-custom/Pricing/PricingGrid"
-import { getResponsiveTabSize } from "@/util/GetResponsiveTabSize"
 import { UserLicense } from "@/lib/server/organization/getLicense"
+import styles from "@/components/ui-custom/ui-chunk3.module.css"
 
 export type BillingType = "SUBSCRIPTION" | "PURCHASE"
 export type SubscriptionCycle = "MONTHLY" | "YEARLY"
@@ -31,71 +31,55 @@ export default function PricingClient({
   const isSelfHosted = process.env.NEXT_PUBLIC_SELF_HOSTED === "true"
   const [subscriptionCycle, setSubscriptionCycle] =
     useState<SubscriptionCycle>("MONTHLY")
+
   const getButtonText = (
     targetPlan: PlanInfo["plan"],
     billingType: BillingType
   ) => {
-    if (!plan) return "Select Plan"
-
+    if (!plan) return "Select plan"
     const currentPlan = plan.plan
     const currentType = plan.type
+
     if (isSelfHosted) {
-      if (!license) return "Select Plan"
+      if (!license) return "Select plan"
       const isCurrentActive =
         ((targetPlan === "PRO" && license.isPro) ||
           (targetPlan === "ULTIMATE" && license.isUltimate)) &&
         license.isActive
 
-      if (isCurrentActive) return "Current License"
+      if (isCurrentActive) return "Current license"
       if (!license.isActive) {
         return targetPlan === "PRO" ? "Renew Pro" : "Renew Ultimate"
       }
-      if (targetPlan === "ULTIMATE" && license.isPro)
+      if (targetPlan === "ULTIMATE" && license.isPro) {
         return "Upgrade to Ultimate"
-      return targetPlan === "PRO" ? "Get Pro License" : "Get Ultimate License"
-    }
-    // 🔒 1. Handle expired subscriptions
-    if (currentType === "EXPIRED") {
-      // 🧩 Free Expired — always show upgrade options
-      if (currentPlan === "FREE") {
-        if (billingType === "SUBSCRIPTION") {
-          if (targetPlan === "PRO") return "Upgrade to Pro"
-          if (targetPlan === "ULTIMATE") return "Upgrade to Ultimate"
-        }
-        if (billingType === "PURCHASE") {
-          if (targetPlan === "PRO") return "Buy Pro Bundle"
-          if (targetPlan === "ULTIMATE") return "Buy Ultimate Bundle"
-        }
-        return "Upgrade Plan"
       }
+      return targetPlan === "PRO" ? "Get Pro license" : "Get Ultimate license"
+    }
 
-      // 🧩 Pro / Ultimate Expired (subscription expired)
+    if (currentType === "EXPIRED") {
       if (billingType === "SUBSCRIPTION") {
         if (targetPlan === "PRO") return "Upgrade to Pro"
         if (targetPlan === "ULTIMATE") return "Upgrade to Ultimate"
-        return "Upgrade Plan"
+        return "Upgrade plan"
       }
-
-      // 🧩 Expired, but viewing purchase tab
       if (billingType === "PURCHASE") {
-        if (targetPlan === "PRO") return "Buy Pro Bundle"
-        if (targetPlan === "ULTIMATE") return "Buy Ultimate Bundle"
+        if (targetPlan === "PRO") return "Buy Pro bundle"
+        if (targetPlan === "ULTIMATE") return "Buy Ultimate bundle"
       }
     }
 
-    // 🆓 2. Completely FREE plan (active)
     if (currentType === "FREE" || currentPlan === "FREE") {
       if (billingType === "SUBSCRIPTION") {
         if (targetPlan === "PRO") return "Upgrade to Pro"
         if (targetPlan === "ULTIMATE") return "Upgrade to Ultimate"
       }
       if (billingType === "PURCHASE") {
-        if (targetPlan === "PRO") return "Buy Pro Bundle"
-        if (targetPlan === "ULTIMATE") return "Buy Ultimate Bundle"
+        if (targetPlan === "PRO") return "Buy Pro bundle"
+        if (targetPlan === "ULTIMATE") return "Buy Ultimate bundle"
       }
     }
 
-    // 🟢 3. Active matching plans
     if (
       currentPlan === targetPlan &&
       ((currentType === "SUBSCRIPTION" && billingType === "SUBSCRIPTION") ||
@@ -104,149 +88,116 @@ export default function PricingClient({
       if (plan.cycle !== subscriptionCycle) {
         return `Upgrade to ${currentPlan === "PRO" ? "Pro" : "Ultimate"}`
       }
-      return "Current Plan"
+      return "Current plan"
     }
 
-    // 💳 4. Subscription logic (user viewing subscription tab)
     if (billingType === "SUBSCRIPTION") {
-      if (currentType === "PURCHASE") return "Switch to Subscription"
-
-      if (targetPlan === "PRO" && currentPlan === "FREE")
-        return "Upgrade to Pro"
-      if (targetPlan === "ULTIMATE" && currentPlan !== "ULTIMATE")
-        return "Upgrade to Ultimate"
-      if (
-        currentPlan === "ULTIMATE" &&
-        targetPlan === "PRO" &&
-        billingType === "SUBSCRIPTION"
-      ) {
-        // Same cycle → switching plan only
-        if (plan.cycle === subscriptionCycle) {
-          return "Switch to Pro"
-        }
+      if (currentType === "PURCHASE") return "Switch to subscription"
+      if (targetPlan === "PRO" && currentPlan === "FREE") {
         return "Upgrade to Pro"
       }
-      return "Upgrade Plan"
+      if (targetPlan === "ULTIMATE" && currentPlan !== "ULTIMATE") {
+        return "Upgrade to Ultimate"
+      }
+      if (currentPlan === "ULTIMATE" && targetPlan === "PRO") {
+        return plan.cycle === subscriptionCycle
+          ? "Switch to Pro"
+          : "Upgrade to Pro"
+      }
+      return "Upgrade plan"
     }
 
-    // 💰 5. One-time purchase logic (user viewing bundles tab)
     if (billingType === "PURCHASE") {
       if (
-        plan.hasPendingPurchase &&
-        plan.pendingPurchaseTier === "PRO" &&
-        targetPlan === "ULTIMATE"
+        (plan.hasPendingPurchase &&
+          plan.pendingPurchaseTier === "PRO" &&
+          targetPlan === "ULTIMATE") ||
+        (currentType === "PURCHASE" &&
+          currentPlan === "PRO" &&
+          targetPlan === "ULTIMATE")
       ) {
         return "Upgrade to Ultimate ($100)"
       }
-      if (currentType === "PURCHASE") {
-        if (currentPlan === "PRO" && targetPlan === "ULTIMATE")
-          return "Upgrade to Ultimate ($100)"
+      if (targetPlan === "PRO" && currentPlan !== "PRO") {
+        return "Buy Pro bundle"
       }
-
-      if (currentType === "SUBSCRIPTION" || currentType === "EXPIRED") {
-        if (targetPlan === "PRO") return "Buy Pro Bundle"
-        if (targetPlan === "ULTIMATE") return "Buy Ultimate Bundle"
+      if (targetPlan === "ULTIMATE" && currentPlan !== "ULTIMATE") {
+        return "Buy Ultimate bundle"
       }
-
-      if (targetPlan === "PRO" && currentPlan !== "PRO") return "Buy Pro Bundle"
-      if (targetPlan === "ULTIMATE" && currentPlan !== "ULTIMATE")
-        return "Buy Ultimate Bundle"
     }
 
-    return "Upgrade Plan"
+    return "Upgrade plan"
   }
 
   const showBothTabs = showSubscription && showPurchase
 
   return (
-    <main className="min-h-screen flex flex-col items-center px-6 py-12">
-      <h1 className="text-4xl font-bold mb-8 text-center">Choose Your Plan</h1>
+    <div className={styles.pricingPage}>
+      <header className={styles.pricingHeader}>
+        <h1 className={styles.pricingTitle}>Choose your plan</h1>
+
+        {showBothTabs && (
+          <div className={styles.pricingControls}>
+            <SegmentedControl
+              label="Billing type"
+              value={activeTab}
+              onValueChange={(v) => setActiveTab(v as BillingType)}
+              options={[
+                {
+                  value: "PURCHASE",
+                  label: "One-time",
+                  accessory: (
+                    <Badge tone="info" size="sm">
+                      Limited offer
+                    </Badge>
+                  ),
+                },
+                { value: "SUBSCRIPTION", label: "Subscription" },
+              ]}
+            />
+          </div>
+        )}
+      </header>
 
       {showBothTabs ? (
-        // 🌟 Show Top Tabs (One-Time / Subscription)
-        <Tabs
-          value={activeTab}
-          onValueChange={(v) => setActiveTab(v as BillingType)}
-          className="mb-12 flex w-full flex-col items-center gap-6 px-2"
-        >
-          <TabsList className="relative flex w-full max-w-[340px] items-center justify-center rounded-2xl border border-border bg-gray-200/50 p-1 h-14 md:max-w-md md:h-16 md:p-1.5">
-            <div className="absolute -top-4 -left-2 z-10 md:-left-6">
-              <span className="inline-block -rotate-12 transform rounded-lg border-2 border-white bg-yellow-400 px-3 py-1 text-[10px] font-black tracking-wider text-black uppercase shadow-lg md:text-xs">
-                LIMITED TIME OFFER
-              </span>
-            </div>
-            <TabsTrigger
-              value="PURCHASE"
-              className={cn(
-                getResponsiveTabSize(1),
-                "flex flex-1 items-center justify-center rounded-xl px-3 py-2.5 text-xs font-bold whitespace-nowrap transition-all md:px-8 md:py-3 md:text-base",
-                "data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-md text-slate-600",
-                activeTab === "PURCHASE"
-                  ? "bg-primary text-white shadow-md"
-                  : "text-slate-600"
-              )}
-            >
-              One-Time{" "}
-            </TabsTrigger>
-
-            <TabsTrigger
-              value="SUBSCRIPTION"
-              className={cn(
-                getResponsiveTabSize(1),
-                "flex flex-1 items-center justify-center rounded-xl px-3 py-2.5 text-xs font-bold whitespace-nowrap transition-all md:px-8 md:py-3 md:text-base",
-                "data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-md text-slate-600",
-                activeTab === "SUBSCRIPTION"
-                  ? "bg-primary text-white shadow-md"
-                  : "text-slate-600"
-              )}
-            >
-              Subscription
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="PURCHASE" className="w-full">
-            <PricingGrid
-              billingType="PURCHASE"
-              dashboard={dashboard}
-              plan={plan}
-              license={license}
-              featuresList={featuresList}
-              getButtonText={(plan) => getButtonText(plan, "PURCHASE")}
-            />
-          </TabsContent>
-
-          <TabsContent value="SUBSCRIPTION" className="w-full">
-            <SubscriptionSection
-              dashboard={dashboard}
-              plan={plan}
-              featuresList={featuresList}
-              getButtonText={(plan) => getButtonText(plan, "SUBSCRIPTION")}
-              subscriptionCycle={subscriptionCycle}
-              setSubscriptionCycle={setSubscriptionCycle}
-            />
-          </TabsContent>
-        </Tabs>
+        activeTab === "PURCHASE" ? (
+          <PricingGrid
+            billingType="PURCHASE"
+            dashboard={dashboard}
+            plan={plan}
+            license={license}
+            featuresList={featuresList}
+            getButtonText={(p) => getButtonText(p, "PURCHASE")}
+          />
+        ) : (
+          <SubscriptionSection
+            dashboard={dashboard}
+            plan={plan}
+            featuresList={featuresList}
+            getButtonText={(p) => getButtonText(p, "SUBSCRIPTION")}
+            subscriptionCycle={subscriptionCycle}
+            setSubscriptionCycle={setSubscriptionCycle}
+          />
+        )
       ) : showSubscription ? (
-        // 💳 Only Subscription (no tabs)
         <SubscriptionSection
           dashboard={dashboard}
           plan={plan}
           featuresList={featuresList}
-          getButtonText={(plan) => getButtonText(plan, "SUBSCRIPTION")}
+          getButtonText={(p) => getButtonText(p, "SUBSCRIPTION")}
           subscriptionCycle={subscriptionCycle}
           setSubscriptionCycle={setSubscriptionCycle}
         />
       ) : (
-        // 💰 Only One-Time (no tabs)
         <PricingGrid
           billingType="PURCHASE"
           dashboard={dashboard}
           plan={plan}
           license={license}
           featuresList={featuresList}
-          getButtonText={(plan) => getButtonText(plan, "PURCHASE")}
+          getButtonText={(p) => getButtonText(p, "PURCHASE")}
         />
       )}
-    </main>
+    </div>
   )
 }

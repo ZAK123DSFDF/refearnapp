@@ -175,7 +175,7 @@ export default function Teams({
           </p>
         </div>
         <div className={styles.headerActions}>
-          <Button onClick={handleInviteClick}>Invite Member</Button>
+          <Button onClick={handleInviteClick}>Invite member</Button>
         </div>
       </header>
 
@@ -183,7 +183,7 @@ export default function Teams({
       <section className={styles.card}>
         <div className={styles.cardHeader}>
           <div className={styles.cardHeaderCopy}>
-            <h2 className={styles.cardTitle}>Team Members</h2>
+            <h2 className={styles.cardTitle}>Team members</h2>
             <p className={styles.cardMeta}>
               People who can access this organization&apos;s dashboard.
             </p>
@@ -220,9 +220,9 @@ export default function Teams({
       <AppDialog
         open={openInvite}
         onOpenChange={setOpenInvite}
-        title="Invite a Team Member"
+        title="Invite team member"
         description="Send an invitation email to add a new member to your organization."
-        confirmText="Send Invite"
+        confirmText="Send invite"
         confirmLoading={inviteMutation.isPending}
         onConfirm={form.handleSubmit(onSubmit)}
         affiliate={affiliate}
@@ -251,7 +251,7 @@ export default function Teams({
               control={form.control}
               name="description"
               label="Message"
-              placeholder="Write your invitation message..."
+              placeholder="Write a short invitation message"
               rows={4}
               affiliate={affiliate}
             />
@@ -263,12 +263,12 @@ export default function Teams({
         onOpenChange={setUpgradeDialog}
         title={
           plan.type === "EXPIRED"
-            ? "Plan Expired"
+            ? "Plan expired"
             : plan.type === "PURCHASE"
-              ? "Purchase Ultimate Bundle"
+              ? "Purchase Ultimate"
               : plan.plan === "FREE"
-                ? "Upgrade Required"
-                : "Upgrade Required"
+                ? "Upgrade required"
+                : "Upgrade required"
         }
         description={
           plan.type === "EXPIRED"
@@ -281,12 +281,12 @@ export default function Teams({
         }
         confirmText={
           plan.type === "EXPIRED"
-            ? "Renew Now"
+            ? "Renew now"
             : plan.type === "PURCHASE"
-              ? "Purchase Ultimate Bundle"
+              ? "Purchase Ultimate"
               : plan.plan === "FREE"
-                ? "View Pricing"
-                : "Upgrade Now"
+                ? "View pricing"
+                : "Upgrade now"
         }
         onConfirm={() => {
           setUpgradeDialog(false)
@@ -311,9 +311,9 @@ export default function Teams({
         onOpenChange={(open) =>
           setDeleteDialog({ open, id: open ? deleteDialog.id : null })
         }
-        title="Delete Team Member"
+        title="Delete team member"
         description="Are you sure you want to delete this team member? This action cannot be undone."
-        confirmText="Yes, Delete"
+        confirmText="Delete"
         confirmLoading={deleteMutation.isPending}
         onConfirm={confirmDelete}
         affiliate={affiliate}
@@ -333,15 +333,15 @@ export default function Teams({
         }
         title={
           toggleDialog.active
-            ? "Deactivate Team Member"
-            : "Activate Team Member"
+            ? "Deactivate team member"
+            : "Activate team member"
         }
         description={
           toggleDialog.active
             ? "Are you sure you want to deactivate this team member?"
             : "Are you sure you want to activate this team member?"
         }
-        confirmText={toggleDialog.active ? "Yes, Deactivate" : "Yes, Activate"}
+        confirmText={toggleDialog.active ? "Deactivate" : "Activate"}
         confirmLoading={toggleMutation.isPending}
         onConfirm={confirmToggle}
         affiliate={affiliate}

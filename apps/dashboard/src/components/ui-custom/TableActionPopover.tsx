@@ -1,28 +1,31 @@
 "use client"
 
 import React from "react"
+import { MoreHorizontal } from "lucide-react"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover"
-import { Button } from "@/components/ui/button"
-import { MoreHorizontal } from "lucide-react"
+} from "@/components/arc/popover/popover"
+import { Button } from "@/components/arc/button/button"
+import styles from "./ui-chunk1.module.css"
 
 export function TableActionPopover({
   children,
+  label = "Row actions",
 }: {
   children: React.ReactNode
+  label?: string
 }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="h-8 w-8">
-          <MoreHorizontal className="h-4 w-4" />
+        <Button type="button" variant="ghost" size="sm" iconOnly aria-label={label}>
+          <MoreHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-48 p-1">
-        <div className="flex flex-col gap-1">{children}</div>
+      <PopoverContent align="end" className={styles.popoverContent}>
+        <div className={styles.popoverMenu}>{children}</div>
       </PopoverContent>
     </Popover>
   )

@@ -1,12 +1,13 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
+import { ShieldAlert } from "lucide-react"
+import { Button } from "@/components/arc/button/button"
 import { LinksDialog } from "@/components/ui-custom/LinksDialog"
 import {
   RiskScoreBadge,
   RiskStatusDot,
 } from "@/components/ui-custom/RiskScoreBadge"
-import { ShieldAlert } from "lucide-react"
+import styles from "./ui-chunk1.module.css"
 
 const formatCurrency = (value: any, currency: string = "USD") => {
   const amount = parseFloat(value)
@@ -16,9 +17,6 @@ const formatCurrency = (value: any, currency: string = "USD") => {
     currency,
   }).format(amount)
 }
-
-const INTERACTIVE_CLASS =
-  "p-0 h-auto font-medium text-slate-900 underline decoration-dashed decoration-slate-300 underline-offset-4 cursor-help hover:text-slate-600 transition-colors text-left"
 
 export const getCommonAffiliateColumns = (
   onEmailClick?: (id: string) => void,
@@ -39,11 +37,12 @@ export const getCommonAffiliateColumns = (
 
       if (onEmailClick) {
         return (
-          <div className="flex items-center gap-2 min-w-0">
+          <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
             {dot}
             <button
+              type="button"
               onClick={() => onEmailClick(row.original.id)}
-              className={`${INTERACTIVE_CLASS} truncate`}
+              className={styles.cellLink}
             >
               {email}
             </button>
@@ -51,9 +50,18 @@ export const getCommonAffiliateColumns = (
         )
       }
       return (
-        <div className="flex items-center gap-2 min-w-0">
+        <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
           {dot}
-          <span className="lowercase text-sm truncate">{email}</span>
+          <span
+            style={{
+              fontSize: "var(--text-sm)",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {email}
+          </span>
         </div>
       )
     },
@@ -64,29 +72,44 @@ export const getCommonAffiliateColumns = (
     cell: ({ row }: any) => (
       <LinksDialog
         links={row.original.links}
-        title="Affiliate Links"
+        title="Affiliate links"
         description="All links created by this affiliate."
-        triggerClassName={INTERACTIVE_CLASS}
+        triggerClassName={styles.cellLink}
       />
     ),
   } as any,
   visitors: {
     accessorKey: "visitors",
     header: "Visitors",
-    cell: ({ row }: any) => <div>{row.getValue("visitors")}</div>,
+    cell: ({ row }: any) => (
+      <span style={{ fontVariantNumeric: "tabular-nums" }}>
+        {row.getValue("visitors")}
+      </span>
+    ),
   },
   sales: {
     accessorKey: "sales",
     header: "Sales",
-    cell: ({ row }: any) => <div>{row.getValue("sales")}</div>,
+    cell: ({ row }: any) => (
+      <span style={{ fontVariantNumeric: "tabular-nums" }}>
+        {row.getValue("sales")}
+      </span>
+    ),
   },
   commission: {
     accessorKey: "commission",
-    header: () => <div className="text-right">Commission</div>,
+    header: () => <div style={{ textAlign: "right" }}>Commission</div>,
     cell: ({ row }: any) => {
       const currency = row.original.currency || "USD"
       return (
-        <div className="text-right font-medium whitespace-nowrap">
+        <div
+          style={{
+            textAlign: "right",
+            fontWeight: 500,
+            fontVariantNumeric: "tabular-nums",
+            whiteSpace: "nowrap",
+          }}
+        >
           {formatCurrency(row.getValue("commission"), currency)}
         </div>
       )
@@ -94,11 +117,18 @@ export const getCommonAffiliateColumns = (
   },
   paid: {
     accessorKey: "paid",
-    header: () => <div className="text-right">Paid</div>,
+    header: () => <div style={{ textAlign: "right" }}>Paid</div>,
     cell: ({ row }: any) => {
       const currency = row.original.currency || "USD"
       return (
-        <div className="text-right font-medium whitespace-nowrap">
+        <div
+          style={{
+            textAlign: "right",
+            fontWeight: 500,
+            fontVariantNumeric: "tabular-nums",
+            whiteSpace: "nowrap",
+          }}
+        >
           {formatCurrency(row.getValue("paid"), currency)}
         </div>
       )
@@ -106,11 +136,18 @@ export const getCommonAffiliateColumns = (
   },
   unpaid: {
     accessorKey: "unpaid",
-    header: () => <div className="text-right">Unpaid</div>,
+    header: () => <div style={{ textAlign: "right" }}>Unpaid</div>,
     cell: ({ row }: any) => {
       const currency = row.original.currency || "USD"
       return (
-        <div className="text-right font-medium whitespace-nowrap">
+        <div
+          style={{
+            textAlign: "right",
+            fontWeight: 500,
+            fontVariantNumeric: "tabular-nums",
+            whiteSpace: "nowrap",
+          }}
+        >
           {formatCurrency(row.getValue("unpaid"), currency)}
         </div>
       )
@@ -118,7 +155,7 @@ export const getCommonAffiliateColumns = (
   },
   riskScore: {
     id: "riskScore",
-    header: "Risk Score",
+    header: "Risk score",
     cell: ({ row }: any) => (
       <RiskScoreBadge
         score={row.original.maxSuspicionScore ?? 0}
@@ -131,13 +168,13 @@ export const getCommonAffiliateColumns = (
     header: "Analysis",
     cell: ({ row }: any) => (
       <Button
-        variant="outline"
+        type="button"
+        variant="secondary"
         size="sm"
-        className="h-7 text-xs gap-1.5 whitespace-nowrap shrink-0"
         onClick={() => onAnalyzeClick?.(row.original.id)}
       >
-        <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
-        Show Analysis
+        <ShieldAlert size={14} strokeWidth={1.75} aria-hidden="true" />
+        Show analysis
       </Button>
     ),
   },

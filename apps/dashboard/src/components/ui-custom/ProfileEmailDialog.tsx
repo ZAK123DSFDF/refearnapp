@@ -1,24 +1,19 @@
 "use client"
 
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
+import React from "react"
 import { useForm } from "react-hook-form"
-import { InputField } from "@/components/Auth/FormFields"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { Form } from "@/components/ui/form"
-import { Loader2 } from "lucide-react"
-import React from "react"
 import { useAtomValue } from "jotai"
+import { Dialog, DialogContent } from "@/components/arc/dialog/dialog"
+import { Form } from "@/components/ui/form"
+import { Button } from "@/components/arc/button/button"
+import { InputField } from "@/components/Auth/FormFields"
 import { buttonCustomizationAtom } from "@/store/AuthCustomizationAtom"
+import styles from "./ui-dialog.module.css"
+
 const emailSchema = z.object({
-  newEmail: z.string().email("Invalid email address"),
+  newEmail: z.string().email("Enter an email like name@company.com"),
 })
 
 type EmailFormValues = z.infer<typeof emailSchema>
@@ -46,53 +41,61 @@ export default function ProfileEmailDialog({
     buttonDisabledBackgroundColor,
     buttonTextColor,
   } = useAtomValue(buttonCustomizationAtom)
+
+  const customBg = loading
+    ? (affiliate && buttonDisabledBackgroundColor) || undefined
+    : (affiliate && buttonBackgroundColor) || undefined
+  const customColor = loading
+    ? (affiliate && buttonDisabledTextColor) || undefined
+    : (affiliate && buttonTextColor) || undefined
+
   return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent affiliate={affiliate}>
-        <DialogHeader>
-          <DialogTitle>Change Email</DialogTitle>
-        </DialogHeader>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+    >
+      <DialogContent
+        title="Change email"
+        style={{ width: "min(calc(100% - 32px), 460px)" }}
+      >
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            className={styles.dialogForm}
+          >
             <InputField
               control={form.control}
               name="newEmail"
-              label="New Email Address"
-              placeholder="new@example.com"
+              label="New email address"
+              placeholder="name@company.com"
               type="email"
+              autoComplete="email"
               profile
               affiliate={affiliate}
             />
 
-            <DialogFooter>
+            <div className={styles.dialogFormFooter}>
+              <Button type="button" variant="secondary" onClick={onClose}>
+                Cancel
+              </Button>
               <Button
                 type="submit"
-                disabled={loading}
-                style={{
-                  backgroundColor: loading
-                    ? (affiliate && buttonDisabledBackgroundColor) || undefined
-                    : (affiliate && buttonBackgroundColor) || undefined,
-                  color: loading
-                    ? (affiliate && buttonDisabledTextColor) || undefined
-                    : (affiliate && buttonTextColor) || undefined,
-                }}
+                loading={loading}
+                style={
+                  customBg || customColor
+                    ? {
+                        backgroundColor: customBg,
+                        borderColor: customBg,
+                        color: customColor,
+                      }
+                    : undefined
+                }
               >
-                {loading ? (
-                  <>
-                    <Loader2
-                      className="h-4 w-4 animate-spin"
-                      style={{
-                        color:
-                          (affiliate && buttonDisabledTextColor) || undefined,
-                      }}
-                    />
-                    submitting...
-                  </>
-                ) : (
-                  <>changeEmail</>
-                )}
+                {loading ? "Sending" : "Send verification link"}
               </Button>
-            </DialogFooter>
+            </div>
           </form>
         </Form>
       </DialogContent>

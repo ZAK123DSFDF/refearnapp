@@ -1,13 +1,15 @@
 "use client"
 
 import React, { useState } from "react"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsContent } from "@/components/arc/tabs/tabs"
 import StripeIntegration from "@/components/pages/Dashboard/Integration/StripeIntegration"
 import PaddleIntegration from "@/components/pages/Dashboard/Integration/PaddleIntegration"
 import PolarIntegration from "@/components/pages/Dashboard/Integration/PolarIntegration"
 import TremendousIntegration from "@/components/pages/Dashboard/Integration/TremendousIntegration"
 import PaypalIntegration from "@/components/pages/Dashboard/Integration/PaypalIntegration"
 import { useVerifyTeamSession } from "@/hooks/useVerifyTeamSession"
+import orgStyles from "@/components/pages/Dashboard/org-dashboard.module.css"
+import styles from "@/components/ui-custom/ui-chunk3.module.css"
 
 const IntegrationClientPage = ({
   orgId,
@@ -19,130 +21,107 @@ const IntegrationClientPage = ({
   const [activeTab, setActiveTab] = useState("stripe")
   useVerifyTeamSession(orgId, isTeam)
 
-  const tabCardClass = (tab: string) =>
-    `bg-white border rounded-lg p-5 flex items-center justify-center w-48 h-16 transition-all duration-200 ${
-      activeTab === tab ? "border-blue-500 scale-[1.06]" : "border-gray-300"
-    }`
-
-  const tabCardStyle = (tab: string) =>
-    activeTab === tab ? { backgroundColor: "#E3F2FD" } : {}
-
   return (
-    <div className="p-8 flex justify-start">
-      <Tabs
-        defaultValue="stripe"
-        value={activeTab}
-        onValueChange={setActiveTab}
-        className="w-full"
-      >
-        <TabsList className="flex flex-col xl:flex-row xl:items-end gap-6 mb-10 bg-slate-300 py-8 px-8 rounded-2xl h-auto w-full justify-start">
-          {/* Payment Tracking */}
-          <div className="space-y-2.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 text-left px-1">
-              Payment Tracking
-            </p>
-            <div className="flex flex-wrap gap-4">
-              <TabsTrigger value="stripe" className="rounded-lg transition p-0">
-                <div
-                  className={tabCardClass("stripe")}
-                  style={tabCardStyle("stripe")}
-                >
-                  <img
-                    src="/stripe-logo.svg"
-                    alt="Stripe"
-                    width={95}
-                    height={95}
-                    className="object-contain"
-                  />
-                </div>
-              </TabsTrigger>
+    <div className={orgStyles.pageStack}>
+      <header className={orgStyles.headerRow}>
+        <div className={orgStyles.headerCopy}>
+          <h1 className={orgStyles.pageTitle}>Integrations</h1>
+          <p className={orgStyles.pageSubtitle}>
+            Connect payment and payout providers to track sales and settle
+            commissions.
+          </p>
+        </div>
+      </header>
 
-              <TabsTrigger value="paddle" className="rounded-lg transition p-0">
-                <div
-                  className={tabCardClass("paddle")}
-                  style={tabCardStyle("paddle")}
-                >
-                  <img
-                    src="/paddle-logo.svg"
-                    alt="Paddle"
-                    width={95}
-                    height={95}
-                    className="object-contain"
-                  />
-                </div>
-              </TabsTrigger>
-
-              <TabsTrigger value="polar" className="rounded-lg transition p-0">
-                <div
-                  className={tabCardClass("polar")}
-                  style={tabCardStyle("polar")}
-                >
-                  <img
-                    src="/polar-logo.png"
-                    alt="Polar"
-                    className="h-6 w-auto max-w-full object-contain"
-                  />
-                </div>
-              </TabsTrigger>
-            </div>
-          </div>
-
-          {/* Divider */}
-          <div className="hidden xl:block h-16 w-px bg-slate-400/60 shrink-0" />
-          <div className="block xl:hidden h-px w-full bg-slate-400/60" />
-
-          {/* Payout Providers */}
-          <div className="space-y-2.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 text-left px-1">
-              Payouts
-            </p>
-            <div className="flex flex-wrap gap-4">
-              <TabsTrigger
-                value="tremendous"
-                className="rounded-lg transition p-0"
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <div className={styles.providerPicker}>
+          <div className={styles.providerGroup}>
+            <p className={styles.providerGroupLabel}>Payment tracking</p>
+            <div className={styles.providerLogoGrid}>
+              <button
+                type="button"
+                className={styles.providerLogoBtn}
+                aria-pressed={activeTab === "stripe"}
+                onClick={() => setActiveTab("stripe")}
               >
-                <div
-                  className={tabCardClass("tremendous")}
-                  style={tabCardStyle("tremendous")}
-                >
-                  <img
-                    src="/Tremendous_Logo.svg"
-                    alt="Tremendous"
-                    className="h-6 w-auto max-w-full object-contain"
-                  />
-                </div>
-              </TabsTrigger>
-
-              <TabsTrigger value="paypal" className="rounded-lg transition p-0">
-                <div
-                  className={tabCardClass("paypal")}
-                  style={tabCardStyle("paypal")}
-                >
-                  <img
-                    src="/PayPal_Logo.svg"
-                    alt="PayPal"
-                    className="h-6 w-auto max-w-full object-contain"
-                  />
-                </div>
-              </TabsTrigger>
+                <img
+                  src="/stripe-logo.svg"
+                  alt="Stripe"
+                  className={styles.providerLogoImg}
+                />
+              </button>
+              <button
+                type="button"
+                className={styles.providerLogoBtn}
+                aria-pressed={activeTab === "paddle"}
+                onClick={() => setActiveTab("paddle")}
+              >
+                <img
+                  src="/paddle-logo.svg"
+                  alt="Paddle"
+                  className={styles.providerLogoImg}
+                />
+              </button>
+              <button
+                type="button"
+                className={styles.providerLogoBtn}
+                aria-pressed={activeTab === "polar"}
+                onClick={() => setActiveTab("polar")}
+              >
+                <img
+                  src="/polar-logo.png"
+                  alt="Polar"
+                  className={styles.providerLogoImg}
+                />
+              </button>
             </div>
           </div>
-        </TabsList>
 
-        <div className="flex justify-start">
-          <TabsContent value="stripe" className="w-full">
+          <div className={styles.providerGroup}>
+            <p className={styles.providerGroupLabel}>Payouts</p>
+            <div className={styles.providerLogoGrid}>
+              <button
+                type="button"
+                className={styles.providerLogoBtn}
+                aria-pressed={activeTab === "tremendous"}
+                onClick={() => setActiveTab("tremendous")}
+              >
+                <img
+                  src="/Tremendous_Logo.svg"
+                  alt="Tremendous"
+                  className={styles.providerLogoImg}
+                />
+              </button>
+              <button
+                type="button"
+                className={styles.providerLogoBtn}
+                aria-pressed={activeTab === "paypal"}
+                onClick={() => setActiveTab("paypal")}
+              >
+                <img
+                  src="/PayPal_Logo.svg"
+                  alt="PayPal"
+                  className={styles.providerLogoImg}
+                />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div style={{ marginTop: "var(--space-5)" }}>
+          <TabsContent value="stripe">
             <StripeIntegration orgId={orgId} isTeam={isTeam} />
           </TabsContent>
-          <TabsContent value="paddle" className="w-full">
+          <TabsContent value="paddle">
             <PaddleIntegration orgId={orgId} isTeam={isTeam} />
           </TabsContent>
-          <TabsContent value="polar" className="w-full">
+          <TabsContent value="polar">
             <PolarIntegration orgId={orgId} isTeam={isTeam} />
           </TabsContent>
-          <TabsContent value="tremendous" className="w-full">
+          <TabsContent value="tremendous">
             <TremendousIntegration orgId={orgId} isTeam={isTeam} />
           </TabsContent>
-          <TabsContent value="paypal" className="w-full">
+          <TabsContent value="paypal">
             <PaypalIntegration orgId={orgId} isTeam={isTeam} />
           </TabsContent>
         </div>

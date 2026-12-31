@@ -1,10 +1,11 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/arc/button/button"
 import { UseMutationResult } from "@tanstack/react-query"
 import { logoutButtonCustomizationAtom } from "@/store/DashboardCustomizationAtom"
 import { useAtomValue } from "jotai"
 import { LogoutButtonCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/LogoutButtonCustomizationOptions"
+import styles from "@/components/pages/AffiliateDashboard/affiliate-dashboard.module.css"
 
 type LogoutButtonProps = {
   logoutMutation: UseMutationResult<any, any, void>
@@ -24,30 +25,39 @@ export function LogoutButton({
     logoutButtonDisabledTextColor,
   } = useAtomValue(logoutButtonCustomizationAtom)
 
-  const isDisabled = logoutMutation.isPending
+  const isPending = logoutMutation.isPending
+  const customBg = affiliate
+    ? isPending
+      ? logoutButtonDisabledBackgroundColor || undefined
+      : logoutButtonBackgroundColor || undefined
+    : undefined
+  const customColor = affiliate
+    ? isPending
+      ? logoutButtonDisabledTextColor || undefined
+      : logoutButtonTextColor || undefined
+    : undefined
 
   return (
-    <div className="flex items-center space-x-6">
+    <div className={styles.inlineControl}>
+      {isPreview && <LogoutButtonCustomizationOptions size="w-6 h-6" />}
       <Button
-        variant="destructive"
+        type="button"
+        variant="danger"
+        size="sm"
+        loading={isPending}
         onClick={() => logoutMutation.mutate()}
-        disabled={isDisabled}
         style={
-          affiliate
+          customBg || customColor
             ? {
-                backgroundColor: isDisabled
-                  ? logoutButtonDisabledBackgroundColor || undefined
-                  : logoutButtonBackgroundColor || undefined,
-                color: isDisabled
-                  ? logoutButtonDisabledTextColor || undefined
-                  : logoutButtonTextColor || undefined,
+                backgroundColor: customBg,
+                borderColor: customBg,
+                color: customColor,
               }
             : undefined
         }
       >
-        {isDisabled ? "Logging out..." : "Logout"}
+        {isPending ? "Signing out" : "Sign out"}
       </Button>
-      {isPreview && <LogoutButtonCustomizationOptions size="w-6 h-6" />}
     </div>
   )
 }

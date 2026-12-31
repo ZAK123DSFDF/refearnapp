@@ -1,22 +1,13 @@
 "use client"
 
 import React, { useEffect, useMemo, useState } from "react"
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
-import { CopyButton } from "@/components/ui/copy-button"
-import { Card } from "@/components/ui/card"
-import { Prism as SyntaxHighlighter } from "react-syntax-highlighter"
-import { vscDarkPlus } from "react-syntax-highlighter/dist/cjs/styles/prism"
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select"
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/arc/tabs/tabs"
+import { CopyButton } from "@/components/arc/copy-button/copy-button"
+import { Select } from "@/components/arc/select/select"
+import styles from "@/components/ui-custom/ui-chunk3.module.css"
 
 export default function FrameworkInstructions() {
-  const [value, setValue] = React.useState("Next.js")
-  // 1. Detect the origin (fallback to your cloud domain during SSR)
+  const [value, setValue] = useState("Next.js")
   const [origin, setOrigin] = useState("https://refearnapp.com")
 
   useEffect(() => {
@@ -24,6 +15,7 @@ export default function FrameworkInstructions() {
       setOrigin(window.location.origin)
     }
   }, [])
+
   const frameworks = useMemo(() => {
     const url = `${origin}/affiliateTrackingJavascript.js`
 
@@ -66,77 +58,69 @@ export default function FrameworkInstructions() {
       },
       {
         name: "Svelte / SvelteKit",
-        description: "Place this in your app.html root template template:",
+        description: "Place this in your app.html root template:",
         code: `<script src="${url}"></script>`,
         language: "html",
       },
     ]
   }, [origin])
+
   return (
-    <div className="mt-8 space-y-6 text-left">
-      <p className="text-muted-foreground">
+    <div style={{ display: "grid", gap: "var(--space-4)" }}>
+      <p style={{ margin: 0, color: "var(--text-secondary)" }}>
         Copy and paste the following code snippet into the appropriate location
         in your project depending on your framework:
       </p>
 
       <Tabs value={value} onValueChange={setValue} className="w-full">
-        {/* 📱 MOBILE SELECT */}
-        <div className="lg:hidden mb-4">
-          <Select value={value} onValueChange={setValue}>
-            <SelectTrigger affiliate={false} className="w-full">
-              <SelectValue placeholder="Select framework" />
-            </SelectTrigger>
-
-            <SelectContent affiliate={false}>
-              {frameworks.map((fw) => (
-                <SelectItem affiliate={false} key={fw.name} value={fw.name}>
-                  {fw.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="lg:hidden" style={{ marginBottom: "var(--space-4)" }}>
+          <Select
+            label="Framework"
+            placeholder="Select framework"
+            value={value}
+            onValueChange={setValue}
+            options={frameworks.map((fw) => ({
+              value: fw.name,
+              label: fw.name,
+            }))}
+          />
         </div>
 
-        {/* 💻 DESKTOP TABS */}
-        <TabsList className="hidden lg:grid lg:grid-cols-4 w-full h-auto gap-3 p-2">
-          {frameworks.map((fw) => (
-            <TabsTrigger key={fw.name} value={fw.name}>
-              {fw.name}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        <div className="hidden lg:block">
+          <TabsList>
+            {frameworks.map((fw) => (
+              <TabsTrigger key={fw.name} value={fw.name}>
+                {fw.name}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
 
-        {/* CONTENT */}
         {frameworks.map((fw) => (
-          <TabsContent key={fw.name} value={fw.name} className="pt-4">
-            <p className="mb-2 text-sm text-muted-foreground">
+          <TabsContent
+            key={fw.name}
+            value={fw.name}
+            style={{ paddingTop: "var(--space-4)" }}
+          >
+            <p
+              style={{
+                margin: "0 0 var(--space-3)",
+                fontSize: "var(--text-sm)",
+                color: "var(--text-secondary)",
+              }}
+            >
               {fw.description}
             </p>
 
-            <Card className="relative w-full p-0 overflow-hidden rounded-xl">
-              <CopyButton
-                className="absolute top-2 right-2 z-10 text-white"
-                value={fw.code}
-              />
-              <SyntaxHighlighter
-                language={fw.language}
-                style={vscDarkPlus}
-                wrapLongLines={true}
-                customStyle={{
-                  margin: 0,
-                  padding: "1rem",
-                  fontSize: "0.875rem",
-                  backgroundColor: "#1e1e1e",
-                  borderRadius: "0.75rem",
-                  whiteSpace: "pre-wrap",
-                  wordBreak: "break-word",
-                  maxWidth: "100%",
-                  overflowX: "auto",
-                }}
-              >
-                {fw.code}
-              </SyntaxHighlighter>
-            </Card>
+            <div className={styles.codeShell}>
+              <div className={styles.codeHead}>
+                <span className={styles.formSectionTitle}>
+                  {fw.language}
+                </span>
+                <CopyButton value={fw.code} label="Copy" />
+              </div>
+              <pre className={styles.codePre}>{fw.code}</pre>
+            </div>
           </TabsContent>
         ))}
       </Tabs>

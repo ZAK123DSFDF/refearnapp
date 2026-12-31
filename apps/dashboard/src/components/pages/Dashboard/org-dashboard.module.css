@@ -79,7 +79,6 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-surface);
   background: var(--surface);
-  box-shadow: var(--shadow-resting);
   padding: var(--space-6);
   display: grid;
   gap: var(--space-5);
@@ -197,7 +196,6 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-surface);
   background: var(--surface);
-  box-shadow: var(--shadow-resting);
   padding: var(--space-5);
   display: grid;
   gap: var(--space-2);

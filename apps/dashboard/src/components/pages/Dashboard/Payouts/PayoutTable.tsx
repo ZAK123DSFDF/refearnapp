@@ -5,14 +5,10 @@ import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  AlertTriangle,
   ChevronDown,
   Download,
   ExternalLink,
-  Loader2,
   Send,
-  ShieldAlert,
-  ShieldCheck,
   X,
   Zap,
 } from "lucide-react"
@@ -32,11 +28,12 @@ import {
   getPaypalAccountStatus,
   runPaypalPayoutNow,
 } from "@/app/(organization)/organization/[orgId]/dashboard/payout/paypalActions"
-import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Skeleton } from "@/components/ui/skeleton"
+import { Alert } from "@/components/arc/alert/alert"
+import { Badge } from "@/components/arc/badge/badge"
+import { Button } from "@/components/arc/button/button"
+import { Checkbox } from "@/components/arc/checkbox/checkbox"
+import SegmentedControl from "@/components/arc/segmented-control/segmented-control"
+import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import {
   createAffiliatePayouts,
   createExportAffiliatePayouts,
@@ -71,7 +68,6 @@ import { useAppTable } from "@/hooks/useAppTable"
 import { useCachedValidation } from "@/hooks/useCachedValidation"
 import { getNormalizedMonths } from "@/util/Months"
 import { api } from "@/lib/apiClient"
-import { cn } from "@/lib/utils"
 import { UnpaidMonth } from "@/lib/types/organization/unpaidMonth"
 import { PayoutResult } from "@/lib/types/organization/payoutResult"
 import { AffiliatePayout } from "@/lib/types/affiliate/affiliateStats"
@@ -80,6 +76,8 @@ import { PayoutSortKeys } from "@/lib/types/organization/PayoutSortKeys"
 import { buildTremendousCSV } from "@/lib/payout/tremendous"
 import type { Currency, PayoutProvider } from "@/db/schema"
 import { PayoutConfirmDialog } from "@/components/pages/Dashboard/Payouts/PayoutConfirmDialog"
+import styles from "@/components/pages/Dashboard/org-dashboard.module.css"
+import payoutStyles from "@/components/ui-custom/ui-chunk2.module.css"
 
 interface AffiliatesTablePayoutProps {
   orgId: string
@@ -348,24 +346,24 @@ export default function PayoutTable({
         affiliate: false,
       }),
     errorMessage:
-      "No eligible unpaid commissions meet the minimum payout threshold, hold period, and payout email requirements",
+      "No eligible unpaid commissions meet the minimum payout threshold, hold period, and payout email requirements.",
     maxCacheSize: 10,
   })
 
-  function generatePaypalCSV(tableData: any[]) {
+  function generatePaypalCSV(rows: any[]) {
     const header = "PayPal Email,Amount,Currency,Note\n"
-    const rows = tableData
+    const csvRows = rows
       .filter((r) => r.unpaid > 0 && r.paypalEmail)
       .map((r) => {
         const currency = (r.currency ?? "USD") as Currency
         return `${r.paypalEmail},${Number(r.unpaid).toFixed(2)},${currency},${r.refId ?? ""}`
       })
-    return header + rows.join("\n")
+    return header + csvRows.join("\n")
   }
 
-  function generateTremendousCSV(tableData: any[]) {
+  function generateTremendousCSV(rows: any[]) {
     return buildTremendousCSV(
-      tableData
+      rows
         .filter((r) => r.unpaid > 0 && r.tremendousEmail)
         .map((r) => ({
           recipientName: r.name ?? "",
@@ -574,30 +572,46 @@ export default function PayoutTable({
     createExportPayoutsBulkMutation.isPending ||
     createPayoutMutation.isPending
 
+  const viewOptions = [
+    { value: "payouts", label: "Payouts" },
+    {
+      value: "eligibility",
+      label: "Eligibility and fraud",
+      accessory:
+        flaggedOnPage > 0 ? (
+          <Badge tone="danger" size="sm">
+            {flaggedOnPage}
+          </Badge>
+        ) : undefined,
+    },
+    { value: "history", label: "Payout history" },
+  ]
+
   return (
-    <div className="flex flex-col gap-6">
-      {/* Page Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold">Payments</h1>
-          <p className="text-muted-foreground">Manage your payment records</p>
+    <div className={styles.pageStack}>
+      <header className={styles.headerRow}>
+        <div className={styles.headerCopy}>
+          <h1 className={styles.pageTitle}>Payouts</h1>
+          <p className={styles.pageSubtitle}>
+            Review eligible balances, run automated payouts, and track batches.
+          </p>
         </div>
-      </div>
+      </header>
+
       {activeErrors.length > 0 && (
-        <div className="space-y-2">
+        <div style={{ display: "grid", gap: 8 }}>
           {activeErrors.map((err) => (
-            <div
+            <Alert
               key={err.provider}
-              className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700"
+              tone="danger"
+              title={`${err.provider} last payout error`}
             >
-              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>
-                <strong>{err.provider} last payout error:</strong> {err.message}
-              </span>
-            </div>
+              {err.message}
+            </Alert>
           ))}
         </div>
       )}
+
       <AppDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
@@ -605,13 +619,16 @@ export default function PayoutTable({
         title="Action not available"
         description="At least one affiliate must have eligible unpaid commission and a payout email."
         affiliate={false}
-        hideCloseIcon={true}
       />
 
-      {/* Main Card */}
-      <Card>
-        <CardHeader className="flex flex-row items-center gap-4 md:justify-between">
-          <CardTitle>Payment Records</CardTitle>
+      <section className={styles.card}>
+        <div className={styles.cardHeader}>
+          <div className={styles.cardHeaderCopy}>
+            <h2 className={styles.cardTitle}>Payment records</h2>
+            <p className={styles.cardMeta}>
+              Filter by period, review risk flags, or export payout reports.
+            </p>
+          </div>
           {viewMode !== "history" && (
             <MonthSelect
               value={{ year: filters.year, month: filters.month }}
@@ -620,75 +637,36 @@ export default function PayoutTable({
               affiliate={false}
             />
           )}
-        </CardHeader>
+        </div>
 
-        <CardContent className="space-y-0">
-          {/* View Toggle Row (matches Affiliates page rhythm) */}
-          <div className="border-b border-slate-100 mb-2 pb-2.5 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1 rounded-lg border bg-muted/50 p-1 w-full sm:w-fit">
-              <button
-                type="button"
-                onClick={() => setViewMode("payouts")}
-                className={cn(
-                  "h-8 rounded-md px-3 text-xs font-medium inline-flex items-center transition-colors whitespace-nowrap",
-                  viewMode === "payouts"
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                Payouts
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("eligibility")}
-                className={cn(
-                  "h-8 rounded-md px-3 text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap",
-                  viewMode === "eligibility"
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
-                Eligibility & Fraud
-                {flaggedOnPage > 0 && (
-                  <span className="rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-700 leading-none">
-                    {flaggedOnPage}
-                  </span>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("history")}
-                className={cn(
-                  "h-8 rounded-md px-3 text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap",
-                  viewMode === "history"
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-                Payout History
-              </button>
-            </div>
+        <div className={payoutStyles.payoutControlsRow}>
+          <SegmentedControl
+            label="Payout view"
+            options={viewOptions}
+            value={viewMode}
+            onValueChange={(v) => setViewMode(v as PayoutTableView)}
+          />
 
+          <div className={payoutStyles.payoutStatusLinks}>
             {isUnpaidMode && selectedMonths.length > 0 && (
-              <div className="inline-flex h-9 items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-3 text-xs font-medium text-blue-800 whitespace-nowrap">
-                <span>Unpaid Months Selected ({selectedMonths.length})</span>
+              <span className={payoutStyles.selectedMonthsChip}>
+                <span>Unpaid months ({selectedMonths.length})</span>
                 <button
                   type="button"
                   onClick={clearUnpaidMonths}
                   aria-label="Clear selected unpaid months"
-                  className="rounded-full p-0.5 text-blue-600 hover:bg-blue-100 hover:text-blue-900"
+                  className={payoutStyles.chipClearBtn}
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X size={13} strokeWidth={1.75} aria-hidden="true" />
                 </button>
-              </div>
+              </span>
             )}
+
             {canManageAutomation && (
-              <div className="flex flex-wrap items-center gap-2">
+              <>
                 {showTremendous &&
                   (tremendousStatusLoading ? (
-                    <Skeleton className="h-7 w-36 rounded-full" />
+                    <Skeleton lines={1} label="Loading Tremendous status" />
                   ) : (
                     <Link
                       href={
@@ -696,23 +674,22 @@ export default function PayoutTable({
                           ? `/organization/${orgId}/dashboard/settings#payout-automation`
                           : `/organization/${orgId}/dashboard/integration`
                       }
-                      className={cn(
-                        "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition-colors whitespace-nowrap",
-                        tremendousConnected &&
-                          tremendousStatus.autoPayoutEnabled
-                          ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                          : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                      )}
+                      className={`${payoutStyles.statusLinkChip} ${
+                        tremendousConnected && tremendousStatus.autoPayoutEnabled
+                          ? payoutStyles.statusLinkActive
+                          : ""
+                      }`}
                     >
-                      <Zap className="h-3 w-3" />
+                      <Zap size={12} strokeWidth={1.75} aria-hidden="true" />
                       {tremendousConnected
-                        ? `Tremendous Auto: ${tremendousStatus.autoPayoutEnabled ? "On" : "Off"}`
+                        ? `Tremendous auto: ${tremendousStatus.autoPayoutEnabled ? "On" : "Off"}`
                         : "Connect Tremendous"}
                     </Link>
                   ))}
+
                 {showPaypal &&
                   (paypalStatusLoading ? (
-                    <Skeleton className="h-7 w-32 rounded-full" />
+                    <Skeleton lines={1} label="Loading PayPal status" />
                   ) : (
                     <Link
                       href={
@@ -720,309 +697,249 @@ export default function PayoutTable({
                           ? `/organization/${orgId}/dashboard/settings#payout-automation`
                           : `/organization/${orgId}/dashboard/integration`
                       }
-                      className={cn(
-                        "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition-colors whitespace-nowrap",
+                      className={`${payoutStyles.statusLinkChip} ${
                         paypalConnected && paypalStatus.autoPayoutEnabled
-                          ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                          : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                      )}
+                          ? payoutStyles.statusLinkActive
+                          : ""
+                      }`}
                     >
-                      <Zap className="h-3 w-3" />
+                      <Zap size={12} strokeWidth={1.75} aria-hidden="true" />
                       {paypalConnected
-                        ? `PayPal Auto: ${paypalStatus.autoPayoutEnabled ? "On" : "Off"}`
+                        ? `PayPal auto: ${paypalStatus.autoPayoutEnabled ? "On" : "Off"}`
                         : "Connect PayPal"}
                     </Link>
                   ))}
-              </div>
+              </>
             )}
           </div>
+        </div>
 
-          {viewMode === "history" ? (
-            <PayoutHistoryPanel orgId={orgId} isTeam={isTeam} />
-          ) : (
-            <>
-              {/* Search / Sort / Pending Only / Columns */}
-              <TableTop
-                filters={{
-                  orderBy: filters.orderBy,
-                  orderDir: filters.orderDir,
-                  email: filters.email,
-                }}
-                onOrderChange={(orderBy, orderDir) =>
-                  setFilters({ orderBy, orderDir })
-                }
-                leftActions={<SyncNotice dataText="Clicks" />}
-                rightActions={
-                  <div className="flex h-9 items-center gap-2 rounded-md border bg-background px-3 whitespace-nowrap">
-                    <Checkbox
-                      id="pending-only"
-                      checked={filters.pendingOnly}
-                      onCheckedChange={(checked) =>
-                        setFilters({ pendingOnly: checked === true })
-                      }
-                    />
-                    <Label
-                      htmlFor="pending-only"
-                      className="text-sm font-medium leading-none cursor-pointer"
-                    >
-                      Pending Only
-                    </Label>
-                  </div>
-                }
-                onEmailChange={(email) =>
-                  setFilters({ email: email || undefined })
-                }
-                affiliate={false}
-                table={table}
-              />
-
-              {/* Aligned Action Bar (every control is h-9, clean spacing above table) */}
-              <div className="flex flex-col gap-3 pb-4 mb-2 border-b border-slate-100 xl:flex-row xl:items-center xl:justify-between">
-                <div className="flex flex-wrap items-center gap-2">
-                  <UnpaidSelect
-                    months={unpaidMonths}
-                    selection={selectedMonths}
-                    setSelection={setSelectedMonths}
-                    loading={pendingMonth}
-                    error={pendingMonthError}
-                    onApply={applyUnpaidMonths}
-                    disabled={isUnpaidMode}
-                    open={unpaidOpen}
-                    setOpen={setUnpaidOpen}
+        {viewMode === "history" ? (
+          <PayoutHistoryPanel orgId={orgId} isTeam={isTeam} />
+        ) : (
+          <div className={payoutStyles.payoutTableControls}>
+            <TableTop
+              filters={{
+                orderBy: filters.orderBy,
+                orderDir: filters.orderDir,
+                email: filters.email,
+              }}
+              onOrderChange={(orderBy, orderDir) =>
+                setFilters({ orderBy, orderDir })
+              }
+              leftActions={<SyncNotice dataText="Clicks" />}
+              rightActions={
+                <div className={payoutStyles.pendingCheckBox}>
+                  <Checkbox
+                    id="pending-only"
+                    label="Pending only"
+                    checked={filters.pendingOnly}
+                    onCheckedChange={(checked) =>
+                      setFilters({ pendingOnly: checked === true })
+                    }
                   />
                 </div>
+              }
+              onEmailChange={(email) =>
+                setFilters({ email: email || undefined })
+              }
+              affiliate={false}
+              table={table}
+            />
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <FeatureDemo
-                    videoId="91532e767a2a4111baf074db8a948f8c"
-                    title="Payouts Walkthrough"
-                    description="Learn how to manage and export your payments."
-                    affiliate={affiliate}
-                  />
+            <div className={payoutStyles.payoutActionBar}>
+              <div className={payoutStyles.actionGroup}>
+                <UnpaidSelect
+                  months={unpaidMonths}
+                  selection={selectedMonths}
+                  setSelection={setSelectedMonths}
+                  loading={pendingMonth}
+                  error={pendingMonthError}
+                  onApply={applyUnpaidMonths}
+                  disabled={isUnpaidMode}
+                  open={unpaidOpen}
+                  setOpen={setUnpaidOpen}
+                />
+              </div>
 
-                  {(showTremendous || showPaypal) && (
-                    <CsvUploadPopover orgId={orgId} isTeam={isTeam} />
-                  )}
+              <div className={payoutStyles.actionGroup}>
+                <FeatureDemo
+                  videoId="91532e767a2a4111baf074db8a948f8c"
+                  title="Payouts walkthrough"
+                  description="Learn how to manage and export your payments."
+                  affiliate={affiliate}
+                />
 
-                  {/* Grouped Manual / CSV Dropdown */}
-                  {(showTremendous || showPaypal) && (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant={
-                            !anyPayoutStatusLoading &&
-                            connectedPayNowCount === 0
-                              ? "default"
-                              : "outline"
-                          }
-                          disabled={isExportPending}
-                          className="h-9 whitespace-nowrap shrink-0"
-                        >
-                          {isExportPending ? (
-                            <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
-                          ) : (
-                            <Download className="w-4 h-4 mr-1.5" />
-                          )}
-                          Manual / CSV
-                          <ChevronDown className="w-4 h-4 ml-1.5" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-56">
-                        {showTremendous && (
-                          <>
-                            <DropdownMenuLabel className="text-xs text-muted-foreground">
-                              Tremendous
-                            </DropdownMenuLabel>
-                            <DropdownMenuItem
-                              disabled={isExportPending}
-                              onSelect={() => handleExport("tremendous")}
-                            >
-                              <Download className="w-4 h-4 mr-2" />
-                              Download Tremendous CSV
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onSelect={handleOpenTremendous}>
-                              <ExternalLink className="w-4 h-4 mr-2" />
-                              Open Tremendous
-                            </DropdownMenuItem>
-                          </>
-                        )}
+                {(showTremendous || showPaypal) && (
+                  <CsvUploadPopover orgId={orgId} isTeam={isTeam} />
+                )}
 
-                        {showTremendous && showPaypal && (
-                          <DropdownMenuSeparator />
-                        )}
-
-                        {showPaypal && (
-                          <>
-                            <DropdownMenuLabel className="text-xs text-muted-foreground">
-                              PayPal
-                            </DropdownMenuLabel>
-                            <DropdownMenuItem
-                              disabled={isExportPending}
-                              onSelect={() => handleExport("paypal")}
-                            >
-                              <Download className="w-4 h-4 mr-2" />
-                              Download PayPal CSV
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              disabled={
-                                createExportPayoutMutation.isPending ||
-                                createExportPayoutsBulkMutation.isPending
-                              }
-                              onSelect={handleMassPayout}
-                            >
-                              <ExternalLink className="w-4 h-4 mr-2" />
-                              Open PayPal Mass Payout
-                            </DropdownMenuItem>
-                          </>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  )}
-
-                  {/* Pay Now: skeleton while loading, single button if 1 connected, dropdown if both */}
-                  {anyPayoutStatusLoading && (
-                    <Skeleton className="h-9 w-32 rounded-md shrink-0" />
-                  )}
-
-                  {!anyPayoutStatusLoading &&
-                    connectedPayNowCount === 1 &&
-                    showTremendousPayNow && (
+                {(showTremendous || showPaypal) && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
                       <Button
                         type="button"
-                        onClick={() => setConfirmProvider("tremendous")}
+                        variant={
+                          !anyPayoutStatusLoading && connectedPayNowCount === 0
+                            ? "primary"
+                            : "secondary"
+                        }
+                        loading={isExportPending}
+                      >
+                        <Download
+                          size={15}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                        Manual CSV
+                        <ChevronDown
+                          size={14}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-56">
+                      {showTremendous && (
+                        <>
+                          <DropdownMenuLabel>Tremendous</DropdownMenuLabel>
+                          <DropdownMenuItem
+                            disabled={isExportPending}
+                            onSelect={() => handleExport("tremendous")}
+                          >
+                            <Download size={14} strokeWidth={1.75} aria-hidden="true" />
+                            Download Tremendous CSV
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={handleOpenTremendous}>
+                            <ExternalLink
+                              size={14}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
+                            Open Tremendous
+                          </DropdownMenuItem>
+                        </>
+                      )}
+
+                      {showTremendous && showPaypal && <DropdownMenuSeparator />}
+
+                      {showPaypal && (
+                        <>
+                          <DropdownMenuLabel>PayPal</DropdownMenuLabel>
+                          <DropdownMenuItem
+                            disabled={isExportPending}
+                            onSelect={() => handleExport("paypal")}
+                          >
+                            <Download size={14} strokeWidth={1.75} aria-hidden="true" />
+                            Download PayPal CSV
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            disabled={
+                              createExportPayoutMutation.isPending ||
+                              createExportPayoutsBulkMutation.isPending
+                            }
+                            onSelect={handleMassPayout}
+                          >
+                            <ExternalLink
+                              size={14}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
+                            Open PayPal Mass Payout
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+
+                {!anyPayoutStatusLoading &&
+                  connectedPayNowCount === 1 &&
+                  showTremendousPayNow && (
+                    <Button
+                      type="button"
+                      loading={tremendousPayNowMutation.isPending}
+                      disabled={!tremendousCampaignId}
+                      onClick={() => setConfirmProvider("tremendous")}
+                    >
+                      <Send size={14} strokeWidth={1.75} aria-hidden="true" />
+                      Pay via Tremendous
+                    </Button>
+                  )}
+
+                {!anyPayoutStatusLoading &&
+                  connectedPayNowCount === 1 &&
+                  showPaypalPayNow && (
+                    <Button
+                      type="button"
+                      loading={paypalPayNowMutation.isPending}
+                      onClick={() => setConfirmProvider("paypal")}
+                    >
+                      <Send size={14} strokeWidth={1.75} aria-hidden="true" />
+                      Pay via PayPal
+                    </Button>
+                  )}
+
+                {!anyPayoutStatusLoading && connectedPayNowCount === 2 && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button type="button" loading={anyPayNowPending}>
+                        <Send size={14} strokeWidth={1.75} aria-hidden="true" />
+                        Pay now
+                        <ChevronDown
+                          size={14}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-56">
+                      <DropdownMenuLabel>
+                        Automated API payouts
+                      </DropdownMenuLabel>
+                      <DropdownMenuItem
                         disabled={
                           !tremendousCampaignId ||
                           tremendousPayNowMutation.isPending
                         }
-                        className="h-9 whitespace-nowrap shrink-0"
+                        onSelect={() => setConfirmProvider("tremendous")}
                       >
-                        {tremendousPayNowMutation.isPending ? (
-                          <>
-                            <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
-                            Paying...
-                          </>
-                        ) : (
-                          <>
-                            <Send className="w-4 h-4 mr-1.5" />
-                            Pay Now via Tremendous
-                          </>
-                        )}
-                      </Button>
-                    )}
-
-                  {!anyPayoutStatusLoading &&
-                    connectedPayNowCount === 1 &&
-                    showPaypalPayNow && (
-                      <Button
-                        type="button"
-                        onClick={() => setConfirmProvider("paypal")}
+                        <Send size={14} strokeWidth={1.75} aria-hidden="true" />
+                        Pay via Tremendous
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
                         disabled={paypalPayNowMutation.isPending}
-                        className="h-9 whitespace-nowrap shrink-0"
+                        onSelect={() => setConfirmProvider("paypal")}
                       >
-                        {paypalPayNowMutation.isPending ? (
-                          <>
-                            <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
-                            Paying...
-                          </>
-                        ) : (
-                          <>
-                            <Send className="w-4 h-4 mr-1.5" />
-                            Pay Now via PayPal
-                          </>
-                        )}
-                      </Button>
-                    )}
-
-                  {!anyPayoutStatusLoading && connectedPayNowCount === 2 && (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          type="button"
-                          disabled={anyPayNowPending}
-                          className="h-9 whitespace-nowrap shrink-0"
-                        >
-                          {anyPayNowPending ? (
-                            <>
-                              <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
-                              Paying...
-                            </>
-                          ) : (
-                            <>
-                              <Send className="w-4 h-4 mr-1.5" />
-                              Pay Now
-                              <ChevronDown className="w-4 h-4 ml-1.5" />
-                            </>
-                          )}
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-56">
-                        <DropdownMenuLabel className="text-xs text-muted-foreground">
-                          Automated API Payouts
-                        </DropdownMenuLabel>
-                        <DropdownMenuItem
-                          disabled={
-                            !tremendousCampaignId ||
-                            tremendousPayNowMutation.isPending
-                          }
-                          onSelect={() => setConfirmProvider("tremendous")}
-                        >
-                          {tremendousPayNowMutation.isPending ? (
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          ) : (
-                            <Send className="w-4 h-4 mr-2" />
-                          )}
-                          Pay via Tremendous
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          disabled={paypalPayNowMutation.isPending}
-                          onSelect={() => setConfirmProvider("paypal")}
-                        >
-                          {paypalPayNowMutation.isPending ? (
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          ) : (
-                            <Send className="w-4 h-4 mr-2" />
-                          )}
-                          Pay via PayPal
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  )}
-                </div>
-              </div>
-
-              {/* Table */}
-              <div className="pt-2">
-                {isUnpaidMode ? (
-                  <TableView
-                    table={table}
-                    error={pendingMonthError || isError}
-                    affiliate={affiliate}
-                    columns={columns}
-                    isPending={pendingMonth || isPending}
-                    tableEmptyText="No Affiliates found."
-                  />
-                ) : (
-                  <TableView
-                    isPending={isPending}
-                    error={isError}
-                    table={table}
-                    columns={columns}
-                    affiliate={affiliate}
-                    tableEmptyText="No Affiliates found."
-                  />
+                        <Send size={14} strokeWidth={1.75} aria-hidden="true" />
+                        Pay via PayPal
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 )}
               </div>
+            </div>
 
-              <PaginationControls
-                offset={filters.offset}
-                hasNext={hasNext}
-                tableDataLength={tableData.length}
-                setFilters={setFilters}
+            <div className={styles.tableScroll}>
+              <TableView
+                isPending={isUnpaidMode ? pendingMonth || isPending : isPending}
+                error={isUnpaidMode ? pendingMonthError || isError : isError}
+                table={table}
+                columns={columns}
+                affiliate={affiliate}
+                tableEmptyText="No affiliates found."
               />
-            </>
-          )}
-        </CardContent>
-      </Card>
+            </div>
+
+            <PaginationControls
+              offset={filters.offset}
+              hasNext={hasNext}
+              tableDataLength={tableData.length}
+              setFilters={setFilters}
+            />
+          </div>
+        )}
+      </section>
 
       <AffiliateAnalysisDialog
         orgId={orgId}
@@ -1031,6 +948,7 @@ export default function PayoutTable({
         currency={tableData[0]?.currency ?? "USD"}
         onOpenChange={(open) => !open && setAnalysisAffiliateId(null)}
       />
+
       <PayoutConfirmDialog
         orgId={orgId}
         provider={confirmProvider}

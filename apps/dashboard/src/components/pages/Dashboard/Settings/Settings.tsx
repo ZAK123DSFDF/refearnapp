@@ -1,52 +1,35 @@
 "use client"
 
-import { Card, CardHeader, CardContent, CardTitle } from "@/components/ui/card"
+import React, { useEffect, useMemo } from "react"
 import deepEqual from "fast-deep-equal"
 import { useForm } from "react-hook-form"
-import { Form } from "@/components/ui/form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { MutationData } from "@/lib/types/organization/response"
-import {
-  BadgeDollarSign,
-  Building2,
-  Calendar,
-  Clock,
-  Coins,
-  DollarSign,
-  Globe,
-  Link2,
-  Percent,
-  History,
-  Target,
-  Loader2,
-  Lock,
-  Users,
-  FileText,
-  Sparkles,
-  Wallet,
-} from "lucide-react"
 import { z } from "zod"
-
-import { updateOrgSettings } from "@/app/(organization)/organization/[orgId]/dashboard/settings/action"
-import { orgSettingsSchema } from "@/lib/schema/orgSettingSchema"
-import React, { useEffect, useMemo } from "react"
+import { Lock } from "lucide-react"
+import { Badge } from "@/components/arc/badge/badge"
+import { Button } from "@/components/arc/button/button"
+import { Checkbox } from "@/components/arc/checkbox/checkbox"
+import { Form } from "@/components/ui/form"
 import { InputField, TextareaField } from "@/components/Auth/FormFields"
 import { SelectField } from "@/components/ui-custom/SelectFields"
 import { LogoUpload } from "@/components/ui-custom/LogoUpload"
+import { FormSection } from "@/components/ui-custom/FormSection"
+import { SwitchField } from "@/components/ui-custom/SwitchField"
+import { PayoutAutomationSettings } from "@/components/pages/Dashboard/Settings/PayoutAutomationSettings"
+import { updateOrgSettings } from "@/app/(organization)/organization/[orgId]/dashboard/settings/action"
+import { updateTeamOrgSettings } from "@/app/(organization)/organization/[orgId]/teams/dashboard/settings/action"
+import { orgSettingsSchema } from "@/lib/schema/orgSettingSchema"
+import { MutationData } from "@/lib/types/organization/response"
 import { OrgData } from "@/lib/types/organization/organization"
 import { useAppMutation } from "@/hooks/useAppMutation"
-import { updateTeamOrgSettings } from "@/app/(organization)/organization/[orgId]/teams/dashboard/settings/action"
 import { useVerifyTeamSession } from "@/hooks/useVerifyTeamSession"
-import { FormSection } from "@/components/ui-custom/FormSection"
-import { Button } from "@/components/ui/button"
-import { SwitchField } from "@/components/ui-custom/SwitchField"
-import { Checkbox } from "@/components/ui/checkbox"
 import type { PayoutProvider } from "@/db/schema"
-import { PayoutAutomationSettings } from "@/components/pages/Dashboard/Settings/PayoutAutomationSettings"
 import {
   DEFAULT_BRANDED_LINK_PREFIX,
   normalizeBrandedLinkPrefix,
 } from "@/lib/constants/brandedLinks"
+import orgStyles from "@/components/pages/Dashboard/org-dashboard.module.css"
+import styles from "@/components/ui-custom/ui-chunk3.module.css"
 
 type OrgFormData = z.infer<typeof orgSettingsSchema>
 type Props = {
@@ -65,6 +48,7 @@ export default function Settings({
   primaryDomain = null,
 }: Props) {
   useVerifyTeamSession(orgData.id, isTeam)
+
   const safeDefaults: OrgFormData = useMemo(
     () => ({
       id: orgData?.id ?? "",
@@ -88,7 +72,10 @@ export default function Settings({
       commissionDurationValue: String(orgData?.commissionDurationValue ?? "30"),
       commissionDurationUnit:
         (orgData?.commissionDurationUnit as
-          "day" | "week" | "month" | "year") ?? "day",
+          | "day"
+          | "week"
+          | "month"
+          | "year") ?? "day",
       currency:
         (orgData?.currency as "USD" | "EUR" | "GBP" | "CAD" | "AUD") ?? "USD",
       supportEmail: orgData?.supportEmail ?? "",
@@ -118,6 +105,7 @@ export default function Settings({
     resolver: zodResolver(orgSettingsSchema),
     defaultValues: safeDefaults,
   })
+
   useEffect(() => {
     const subscription = form.watch((value, { name }) => {
       if (name === "programType") {
@@ -126,8 +114,10 @@ export default function Settings({
     })
     return () => subscription.unsubscribe()
   }, [form])
+
   const currentValues = form.watch()
   const updateFn = isTeam ? updateTeamOrgSettings : updateOrgSettings
+
   const mut = useAppMutation<MutationData, Partial<OrgData> & { id: string }>(
     async (data) => updateFn(data),
     {
@@ -139,9 +129,12 @@ export default function Settings({
       },
     }
   )
-  const isFormUnchanged = useMemo(() => {
-    return deepEqual(currentValues, safeDefaults)
-  }, [currentValues, safeDefaults])
+
+  const isFormUnchanged = useMemo(
+    () => deepEqual(currentValues, safeDefaults),
+    [currentValues, safeDefaults]
+  )
+
   const onSubmit = (data: OrgFormData) => {
     const changed = (Object.keys(data) as (keyof OrgFormData)[]).reduce(
       (acc, key) => {
@@ -153,589 +146,491 @@ export default function Settings({
       {} as Partial<OrgData>
     )
     if (Object.keys(changed).length === 0) return
-
     mut.mutate({ id: data.id, ...changed })
   }
-  return (
-    <div className="flex flex-col gap-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <div className="flex items-center gap-2">
-          <div>
-            <h1 className="text-3xl font-bold">Organization Settings</h1>
-            <p className="text-muted-foreground">
-              Manage your affiliate setup and configuration
-            </p>
-          </div>
-        </div>
-      </div>
 
-      {/* Settings Form */}
+  return (
+    <div className={orgStyles.pageStack}>
+      <header className={orgStyles.headerRow}>
+        <div className={orgStyles.headerCopy}>
+          <h1 className={orgStyles.pageTitle}>Organization settings</h1>
+          <p className={orgStyles.pageSubtitle}>
+            Manage your affiliate program rules, commissions, and branding.
+          </p>
+        </div>
+      </header>
+
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          <div className="fixed top-4 left-0 right-0 z-50 flex justify-end mb-6">
-            <div className="bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border rounded-xl p-3 shadow-lg flex items-center gap-4 px-6 min-w-[320px]">
-              <div className="flex-1">
-                <p className="text-xs font-medium text-muted-foreground">
-                  {form.formState.isDirty
-                    ? "You have unsaved changes"
-                    : "Settings are up to date"}
-                </p>
-              </div>
-              <div className="flex gap-2">
-                {form.formState.isDirty && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      form.reset(safeDefaults)
-                    }}
-                  >
-                    Reset
-                  </Button>
-                )}
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className={orgStyles.pageStack}
+        >
+          <div className={styles.stickySaveBar} role="status" aria-live="polite">
+            <p className={styles.stickySaveStatus}>
+              {isFormUnchanged
+                ? "All changes saved"
+                : "You have unsaved changes"}
+            </p>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              {!isFormUnchanged && (
                 <Button
-                  type="submit"
+                  type="button"
+                  variant="ghost"
                   size="sm"
-                  disabled={mut.isPending || isFormUnchanged}
-                  className="min-w-[120px]"
+                  onClick={() => form.reset(safeDefaults)}
                 >
-                  {mut.isPending ? (
-                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                  ) : (
-                    <FileText className="w-4 h-4 mr-2" />
-                  )}
-                  Save Changes
+                  Reset
                 </Button>
-              </div>
+              )}
+              <Button
+                type="submit"
+                size="sm"
+                loading={mut.isPending}
+                disabled={isFormUnchanged}
+              >
+                {mut.isPending ? "Saving" : "Save changes"}
+              </Button>
             </div>
           </div>
-          <Card>
-            <CardHeader>
-              <CardTitle>Basic Information</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <InputField
-                  control={form.control}
-                  name="name"
-                  label="Company Name"
-                  placeholder="Enter your name"
-                  type="text"
-                  icon={Building2}
-                  affiliate={false}
-                />{" "}
-                <InputField
-                  control={form.control}
-                  name="websiteUrl"
-                  label="Website URL"
-                  placeholder="Enter your Domain"
-                  type="text"
-                  icon={Globe}
-                  affiliate={false}
-                />
-                <InputField
-                  control={form.control}
-                  name="supportEmail"
-                  label="Support Email"
-                  placeholder="support@company.com"
-                  type="email"
-                  icon={Globe}
-                  affiliate={false}
-                />
-                <SelectField
-                  control={form.control}
-                  name="attributionModel"
-                  label="attribution model"
-                  placeholder="attribution model"
-                  options={[
-                    { value: "FIRST_CLICK", label: "first_click" },
-                    { value: "LAST_CLICK", label: "last_click" },
-                  ]}
-                  icon={
-                    form.watch("attributionModel") === "FIRST_CLICK"
-                      ? Target
-                      : History
-                  }
-                  affiliate={false}
-                />
-                <SelectField
-                  control={form.control}
-                  name="referralParam"
-                  label="Referral Parameter"
-                  placeholder="Referral Parameter"
-                  options={[
-                    { value: "ref", label: "ref" },
-                    { value: "via", label: "via" },
-                    { value: "aff", label: "aff" },
-                  ]}
-                  icon={Link2}
-                  affiliate={false}
-                />
-              </div>
-              <div className="w-full">
-                <TextareaField
-                  control={form.control}
-                  name="description"
-                  label="Description"
-                  placeholder="Enter your company description"
-                  rows={5}
-                  affiliate={false}
-                />
-              </div>
-              <div className="flex justify-start">
-                <LogoUpload
-                  value={form.watch("openGraphUrl") || null}
-                  onChange={(url) => form.setValue("openGraphUrl", url || "")}
-                  affiliate={false}
-                  orgId={orgData.id}
-                  orgName={orgData.name}
-                  field="openGraphUrl"
-                  uploadId="Org-OpenGraph-Image"
-                  className="w-[200px] h-[105px] rounded-md"
-                  sharp={true}
-                  uploadButtonLabel="OpenGraph Image"
-                  dialogTitle="Uploading OG Image"
-                  dialogDescription="Converting & optimizing your image… Please wait."
-                />
-              </div>
-              <div className="flex justify-start">
-                <LogoUpload
-                  value={form.watch("logoUrl") || null}
-                  onChange={(url) => form.setValue("logoUrl", url || "")}
-                  affiliate={false}
-                  orgId={orgData.id}
-                  orgName={orgData.name}
-                />
-              </div>
-            </CardContent>
-          </Card>
 
-          {/* Branded Referral Links */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Link2 className="h-5 w-5 text-primary" />
-                Branded Referral Links
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <SwitchField
-                control={form.control}
-                name="brandedLinksEnabled"
-                label="Enable Branded Short Links"
-                description="Share clean links on your affiliate portal domain instead of raw ?ref= query strings. Direct query links keep working automatically."
-              />
-
-              {form.watch("brandedLinksEnabled") && (
-                <div className="space-y-3 max-w-md">
-                  <InputField
-                    control={form.control}
-                    name="brandedLinkPrefix"
-                    label="Link Prefix"
-                    placeholder="go"
-                    type="text"
-                    icon={Link2}
-                    affiliate={false}
-                  />
-                  <div className="rounded-md border bg-muted/40 p-3 text-xs space-y-1">
-                    <p className="font-medium text-foreground">Live preview</p>
-                    <p className="font-mono break-all text-muted-foreground">
-                      https://{primaryDomain || "your-portal-domain.com"}/
-                      {normalizeBrandedLinkPrefix(
-                        form.watch("brandedLinkPrefix") || ""
-                      ) || DEFAULT_BRANDED_LINK_PREFIX}
-                      /john
-                    </p>
-                    <p className="text-[11px] text-muted-foreground">
-                      Redirects (302) to{" "}
-                      <span className="font-mono">
-                        https://
-                        {(form.watch("websiteUrl") || "example.com").replace(
-                          /^https?:\/\//i,
-                          ""
-                        )}
-                        ?{form.watch("referralParam") || "ref"}=john
-                      </span>
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {orgData.brandedLinkPreviousPrefixes?.length > 0 && (
-                <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-1.5 pt-1">
-                  <span>Previous prefixes still redirecting:</span>
-                  {orgData.brandedLinkPreviousPrefixes.map((p) => (
-                    <span
-                      key={p}
-                      className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[11px]"
-                    >
-                      /{p}/
-                    </span>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Tracking and Commission Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Tracking and Commission</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <FormSection title="Cookie Lifetime Settings" borderTop>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <InputField
-                    control={form.control}
-                    name="cookieLifetimeValue"
-                    label="Cookie Lifetime"
-                    placeholder="Cookie Lifetime"
-                    type="number"
-                    icon={Clock}
-                    affiliate={false}
-                  />
-                  <SelectField
-                    control={form.control}
-                    name="cookieLifetimeUnit"
-                    label="Cookie Lifetime Unit"
-                    placeholder="Cookie Lifetime Unit"
-                    options={[
-                      { value: "day", label: "Day" },
-                      { value: "week", label: "Week" },
-                      { value: "month", label: "Month" },
-                      { value: "year", label: "Year" },
-                    ]}
-                    icon={Calendar}
-                    affiliate={false}
-                  />
-                </div>
-              </FormSection>
-              <FormSection title="Commission Settings" borderTop>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <SelectField
-                    control={form.control}
-                    name="commissionType"
-                    label="Commission Type"
-                    placeholder="Commission Type"
-                    options={[
-                      { value: "PERCENTAGE", label: "Percentage" },
-                      { value: "FLAT_FEE", label: "Flat Fee" },
-                    ]}
-                    icon={Coins}
-                    affiliate={false}
-                  />
-                  <InputField
-                    control={form.control}
-                    name="commissionValue"
-                    label="Commission Value"
-                    placeholder="Commission Value"
-                    type="number"
-                    icon={
-                      form.watch("commissionType") === "PERCENTAGE"
-                        ? Percent
-                        : BadgeDollarSign
-                    }
-                    affiliate={false}
-                  />
-                  <div className="space-y-1">
-                    <InputField
-                      control={form.control}
-                      name="holdPeriodDays"
-                      label="Hold Period (Days)"
-                      placeholder="45"
-                      type="number"
-                      icon={Clock}
-                      affiliate={false}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Cooldown before new commissions become eligible for payout
-                      (applies to future invoices).
-                    </p>
-                  </div>
-                  <div className="space-y-1">
-                    <InputField
-                      control={form.control}
-                      name="minimumPayoutThreshold"
-                      label={`Min Payout Threshold (${form.watch("currency")})`}
-                      placeholder="0"
-                      type="number"
-                      icon={DollarSign}
-                      affiliate={false}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Affiliates below this eligible unpaid amount are excluded
-                      from payout CSV exports.
-                    </p>
-                  </div>
-                </div>
-              </FormSection>
-              <FormSection title="Commission Duration" borderTop borderBottom>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <InputField
-                    control={form.control}
-                    name="commissionDurationValue"
-                    label="Commission Duration"
-                    placeholder="Commission Duration"
-                    type="number"
-                    icon={Calendar}
-                    affiliate={false}
-                  />
-                  <SelectField
-                    control={form.control}
-                    name="commissionDurationUnit"
-                    label="Duration Unit"
-                    placeholder="Duration Unit"
-                    options={[
-                      { value: "day", label: "Day" },
-                      { value: "week", label: "Week" },
-                      { value: "month", label: "Month" },
-                      { value: "year", label: "Year" },
-                    ]}
-                    icon={Calendar}
-                    affiliate={false}
-                  />
-                </div>
-              </FormSection>
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <SelectField
-                    control={form.control}
-                    name="currency"
-                    label="Currency"
-                    placeholder="Currency"
-                    options={[
-                      { value: "USD", label: "USD" },
-                      { value: "EUR", label: "EUR" },
-                      { value: "GBP", label: "GBP" },
-                      { value: "CAD", label: "CAD" },
-                      { value: "AUD", label: "AUD" },
-                    ]}
-                    icon={BadgeDollarSign}
-                    disabled={currencyLocked}
-                    affiliate={false}
-                  />
-                  {currencyLocked ? (
-                    <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-                      <Lock className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                      <span>
-                        Currency is locked because an affiliate has already
-                        earned a commission or payout. This keeps historical
-                        totals and invoices consistent.
-                      </span>
-                    </p>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">
-                      Choose your final currency carefully. Once an affiliate
-                      earns a commission or payout, it can no longer be changed.
-                    </p>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Wallet className="h-5 w-5 text-primary" />
-                Payout Providers
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                Choose which payout methods affiliates can connect in their
-                profile. You can enable more than one.
+          <section className={orgStyles.card}>
+            <div className={orgStyles.cardHeaderCopy}>
+              <h2 className={orgStyles.cardTitle}>Basic information</h2>
+              <p className={orgStyles.cardMeta}>
+                Displayed on your affiliate signup and portal pages.
               </p>
+            </div>
 
-              <div className="space-y-3">
-                {(
-                  [
-                    {
-                      id: "tremendous" as const,
-                      title: "Tremendous",
-                      badge: "Recommended",
-                      description:
-                        "Global rewards across 200+ countries (prepaid Visa, gift cards, PayPal, Venmo, bank transfers, local wallets & stablecoins). Email-only setup—no bank details stored.",
-                    },
-                    {
-                      id: "paypal" as const,
-                      title: "PayPal Mass Payout",
-                      description:
-                        "Send automated payouts via the PayPal Payouts API, or export a PayPal Mass Pay CSV and upload it back to reconcile.",
-                    },
-                  ] as const
-                ).map((provider) => {
-                  const selected: PayoutProvider[] = form.watch(
-                    "enabledPayoutProviders"
-                  ) ?? ["tremendous"]
-                  const isChecked = selected.includes(provider.id)
-                  return (
-                    <label
-                      key={provider.id}
-                      className="flex items-start gap-3 rounded-lg border p-4 cursor-pointer hover:bg-muted/30 transition-colors"
-                    >
-                      <Checkbox
-                        checked={isChecked}
-                        onCheckedChange={(checked) => {
-                          const current: PayoutProvider[] = form.getValues(
-                            "enabledPayoutProviders"
-                          ) ?? ["tremendous"]
-                          if (checked) {
-                            form.setValue(
-                              "enabledPayoutProviders",
-                              Array.from(new Set([...current, provider.id])),
-                              { shouldDirty: true, shouldValidate: true }
-                            )
-                          } else {
-                            // Enforce at least one provider enabled
-                            if (current.length <= 1) return
-                            form.setValue(
-                              "enabledPayoutProviders",
-                              current.filter((p) => p !== provider.id),
-                              { shouldDirty: true, shouldValidate: true }
-                            )
-                          }
-                        }}
-                        className="mt-0.5"
-                      />
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-sm">
-                            {provider.title}
-                          </span>
-                          {"badge" in provider && provider.badge && (
-                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
-                              {provider.badge}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          {provider.description}
-                        </p>
-                      </div>
-                    </label>
-                  )
-                })}
+            <div className={styles.twoCol}>
+              <InputField
+                control={form.control}
+                name="name"
+                label="Company name"
+                placeholder="Enter your company name"
+                type="text"
+                affiliate={false}
+              />
+              <InputField
+                control={form.control}
+                name="websiteUrl"
+                label="Website URL"
+                placeholder="https://example.com"
+                type="text"
+                affiliate={false}
+              />
+              <InputField
+                control={form.control}
+                name="supportEmail"
+                label="Support email"
+                placeholder="support@company.com"
+                type="email"
+                affiliate={false}
+              />
+              <SelectField
+                control={form.control}
+                name="attributionModel"
+                label="Attribution model"
+                placeholder="Select attribution model"
+                options={[
+                  { value: "FIRST_CLICK", label: "First click" },
+                  { value: "LAST_CLICK", label: "Last click" },
+                ]}
+                affiliate={false}
+              />
+              <SelectField
+                control={form.control}
+                name="referralParam"
+                label="Referral parameter"
+                placeholder="Select parameter"
+                options={[
+                  { value: "ref", label: "ref" },
+                  { value: "via", label: "via" },
+                  { value: "aff", label: "aff" },
+                ]}
+                affiliate={false}
+              />
+            </div>
+
+            <TextareaField
+              control={form.control}
+              name="description"
+              label="Description"
+              placeholder="Describe your affiliate program"
+              rows={4}
+              affiliate={false}
+            />
+
+            <div className={styles.twoCol}>
+              <LogoUpload
+                value={form.watch("openGraphUrl") || null}
+                onChange={(url) => form.setValue("openGraphUrl", url || "")}
+                affiliate={false}
+                orgId={orgData.id}
+                orgName={orgData.name}
+                field="openGraphUrl"
+                uploadId="Org-OpenGraph-Image"
+                className="w-[200px] h-[105px] rounded-md"
+                sharp={true}
+                uploadButtonLabel="OpenGraph image"
+                dialogTitle="Uploading OG image"
+                dialogDescription="Converting and optimizing your image."
+              />
+              <LogoUpload
+                value={form.watch("logoUrl") || null}
+                onChange={(url) => form.setValue("logoUrl", url || "")}
+                affiliate={false}
+                orgId={orgData.id}
+                orgName={orgData.name}
+              />
+            </div>
+          </section>
+
+          <section className={orgStyles.card}>
+            <h2 className={orgStyles.cardTitle}>Branded referral links</h2>
+
+            <SwitchField
+              control={form.control}
+              name="brandedLinksEnabled"
+              label="Enable branded short links"
+              description="Share clean links on your portal domain instead of raw ?ref= query strings. Direct query links continue working."
+            />
+
+            {form.watch("brandedLinksEnabled") && (
+              <div style={{ display: "grid", gap: 12, maxWidth: 460 }}>
+                <InputField
+                  control={form.control}
+                  name="brandedLinkPrefix"
+                  label="Link prefix"
+                  placeholder="go"
+                  type="text"
+                  affiliate={false}
+                />
+                <div className={styles.previewBox}>
+                  <span className={styles.formSectionTitle}>Live preview</span>
+                  <span className={styles.monoText}>
+                    https://{primaryDomain || "your-portal-domain.com"}/
+                    {normalizeBrandedLinkPrefix(
+                      form.watch("brandedLinkPrefix") || ""
+                    ) || DEFAULT_BRANDED_LINK_PREFIX}
+                    /john
+                  </span>
+                  <span className={styles.formSectionDesc}>
+                    Redirects (302) to https://
+                    {(form.watch("websiteUrl") || "example.com").replace(
+                      /^https?:\/\//i,
+                      ""
+                    )}
+                    ?{form.watch("referralParam") || "ref"}=john
+                  </span>
+                </div>
               </div>
+            )}
 
-              {(form.watch("enabledPayoutProviders") ?? []).includes(
-                "tremendous"
-              ) && (
-                <FormSection title="Tremendous Fee Handling" borderTop>
-                  <div className="max-w-md space-y-2">
-                    <SelectField
-                      control={form.control}
-                      name="tremendousFeeMode"
-                      label="Who covers cash payout fees?"
-                      options={[
-                        {
-                          value: "sender_pays",
-                          label:
-                            "Organization pays (4%–5% added in Tremendous)",
-                        },
-                        {
-                          value: "recipient_pays",
-                          label:
-                            "Affiliate pays (6%, capped at $25 USD / €20 / £20)",
-                        },
-                        {
-                          value: "split_50_50",
-                          label: "Split 50/50 (gross up half the capped fee)",
-                        },
-                      ]}
-                      icon={BadgeDollarSign}
-                      affiliate={false}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Gift cards and prepaid Visa cards are fee-free. For{" "}
-                      <strong>Split 50/50</strong>, set your Tremendous campaign
-                      to <strong>Pass fees to recipients</strong> (6% capped at
-                      $25 USD / €20 EUR / £20 GBP / $35 CAD & AUD)—RefearnApp
-                      adds half the expected fee to each exported CSV amount.
-                    </p>
-                  </div>
-                </FormSection>
-              )}
-              {!isTeam && (
-                <p className="text-xs text-muted-foreground pt-1">
-                  These checkboxes only affect which payout methods affiliates
-                  can select. Connect API keys in Integrations and manage
-                  auto-payout toggles in{" "}
-                  <a
-                    href="#payout-automation"
-                    className="text-primary underline underline-offset-4"
-                  >
-                    Payout Automation
-                  </a>{" "}
-                  below.
-                </p>
-              )}
-            </CardContent>
-          </Card>
+            {orgData.brandedLinkPreviousPrefixes?.length > 0 && (
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+                <span className={styles.formSectionDesc}>
+                  Previous prefixes still redirecting:
+                </span>
+                {orgData.brandedLinkPreviousPrefixes.map((p) => (
+                  <Badge key={p} variant="outline" tone="neutral" size="sm">
+                    /{p}/
+                  </Badge>
+                ))}
+              </div>
+            )}
+          </section>
 
-          {/* Program Access */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Program Access</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <FormSection title="Join Policy" borderTop>
-                {/* Changed to a vertical flex container with spacing */}
-                <div className="flex flex-col gap-2 max-w-md">
-                  <SelectField
+          <section className={orgStyles.card}>
+            <h2 className={orgStyles.cardTitle}>Tracking and commission</h2>
+
+            <FormSection title="Cookie lifetime" borderTop>
+              <div className={styles.twoCol}>
+                <InputField
+                  control={form.control}
+                  name="cookieLifetimeValue"
+                  label="Cookie lifetime"
+                  placeholder="30"
+                  type="number"
+                  affiliate={false}
+                />
+                <SelectField
+                  control={form.control}
+                  name="cookieLifetimeUnit"
+                  label="Lifetime unit"
+                  options={[
+                    { value: "day", label: "Day" },
+                    { value: "week", label: "Week" },
+                    { value: "month", label: "Month" },
+                    { value: "year", label: "Year" },
+                  ]}
+                  affiliate={false}
+                />
+              </div>
+            </FormSection>
+
+            <FormSection title="Commission rules" borderTop>
+              <div className={styles.twoCol}>
+                <SelectField
+                  control={form.control}
+                  name="commissionType"
+                  label="Commission type"
+                  options={[
+                    { value: "PERCENTAGE", label: "Percentage" },
+                    { value: "FLAT_FEE", label: "Flat fee" },
+                  ]}
+                  affiliate={false}
+                />
+                <InputField
+                  control={form.control}
+                  name="commissionValue"
+                  label="Commission value"
+                  placeholder="20"
+                  type="number"
+                  affiliate={false}
+                />
+                <div style={{ display: "grid", gap: 4 }}>
+                  <InputField
                     control={form.control}
-                    name="programType"
-                    label="Registration Method"
-                    options={[
-                      { value: "open", label: "Open — Anyone can join" },
-                      {
-                        value: "invite_only",
-                        label: "Invite Only — Manual link only",
-                      },
-                      {
-                        value: "application",
-                        label: "Application — Approval required",
-                      },
-                    ]}
-                    icon={form.watch("programType") === "open" ? Users : Lock}
+                    name="holdPeriodDays"
+                    label="Hold period (days)"
+                    placeholder="45"
+                    type="number"
                     affiliate={false}
                   />
-                  {/* The text now naturally sits below the input */}
-                  <p className="text-xs text-muted-foreground italic px-1">
-                    {form.watch("programType") === "open"
-                      ? "Program is visible to all potential affiliates."
-                      : "Program is private. Affiliates need a specific invite or approval."}
+                  <p className={styles.formSectionDesc}>
+                    Cooldown before new commissions become eligible for payout.
+                  </p>
+                </div>
+                <div style={{ display: "grid", gap: 4 }}>
+                  <InputField
+                    control={form.control}
+                    name="minimumPayoutThreshold"
+                    label={`Minimum payout threshold (${form.watch("currency")})`}
+                    placeholder="0"
+                    type="number"
+                    affiliate={false}
+                  />
+                  <p className={styles.formSectionDesc}>
+                    Affiliates below this unpaid amount are excluded from payout
+                    exports.
+                  </p>
+                </div>
+              </div>
+            </FormSection>
+
+            <FormSection title="Commission duration" borderTop borderBottom>
+              <div className={styles.twoCol}>
+                <InputField
+                  control={form.control}
+                  name="commissionDurationValue"
+                  label="Commission duration"
+                  placeholder="12"
+                  type="number"
+                  affiliate={false}
+                />
+                <SelectField
+                  control={form.control}
+                  name="commissionDurationUnit"
+                  label="Duration unit"
+                  options={[
+                    { value: "day", label: "Day" },
+                    { value: "week", label: "Week" },
+                    { value: "month", label: "Month" },
+                    { value: "year", label: "Year" },
+                  ]}
+                  affiliate={false}
+                />
+              </div>
+            </FormSection>
+
+            <div style={{ maxWidth: 360, display: "grid", gap: 6 }}>
+              <SelectField
+                control={form.control}
+                name="currency"
+                label="Currency"
+                options={[
+                  { value: "USD", label: "USD" },
+                  { value: "EUR", label: "EUR" },
+                  { value: "GBP", label: "GBP" },
+                  { value: "CAD", label: "CAD" },
+                  { value: "AUD", label: "AUD" },
+                ]}
+                disabled={currencyLocked}
+                affiliate={false}
+              />
+              <p className={styles.formSectionDesc} style={{ display: "inline-flex", gap: 6 }}>
+                {currencyLocked && (
+                  <Lock size={14} strokeWidth={1.75} style={{ flex: "none" }} aria-hidden="true" />
+                )}
+                <span>
+                  {currencyLocked
+                    ? "Currency is locked because an affiliate has already earned a commission or payout."
+                    : "Choose carefully. Currency locks once the first commission or payout is recorded."}
+                </span>
+              </p>
+            </div>
+          </section>
+
+          <section className={orgStyles.card}>
+            <div className={orgStyles.cardHeaderCopy}>
+              <h2 className={orgStyles.cardTitle}>Payout providers</h2>
+              <p className={orgStyles.cardMeta}>
+                Choose which payout methods affiliates can connect in their
+                profile.
+              </p>
+            </div>
+
+            <div style={{ display: "grid", gap: 12 }}>
+              {(
+                [
+                  {
+                    id: "tremendous" as const,
+                    title: "Tremendous",
+                    badge: "Recommended",
+                    description:
+                      "Global rewards across 200+ countries (prepaid Visa, gift cards, PayPal, Venmo, bank transfers, local wallets, and stablecoins). Email-only setup.",
+                  },
+                  {
+                    id: "paypal" as const,
+                    title: "PayPal Mass Payout",
+                    description:
+                      "Send automated payouts via the PayPal Payouts API, or export a PayPal Mass Pay CSV and upload it back to reconcile.",
+                  },
+                ] as const
+              ).map((provider) => {
+                const selected: PayoutProvider[] = form.watch(
+                  "enabledPayoutProviders"
+                ) ?? ["tremendous"]
+                const isChecked = selected.includes(provider.id)
+
+                return (
+                  <div
+                    key={provider.id}
+                    className={`${styles.providerCard} ${isChecked ? styles.providerCardActive : ""}`}
+                  >
+                    <Checkbox
+                      checked={isChecked}
+                      label={provider.title}
+                      description={provider.description}
+                      onCheckedChange={(checked) => {
+                        const current: PayoutProvider[] = form.getValues(
+                          "enabledPayoutProviders"
+                        ) ?? ["tremendous"]
+                        if (checked) {
+                          form.setValue(
+                            "enabledPayoutProviders",
+                            Array.from(new Set([...current, provider.id])),
+                            { shouldDirty: true, shouldValidate: true }
+                          )
+                        } else {
+                          if (current.length <= 1) return
+                          form.setValue(
+                            "enabledPayoutProviders",
+                            current.filter((p) => p !== provider.id),
+                            { shouldDirty: true, shouldValidate: true }
+                          )
+                        }
+                      }}
+                    />
+                    {"badge" in provider && provider.badge && (
+                      <Badge tone="info" size="sm">
+                        {provider.badge}
+                      </Badge>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+
+            {(form.watch("enabledPayoutProviders") ?? []).includes(
+              "tremendous"
+            ) && (
+              <FormSection title="Tremendous fee handling" borderTop>
+                <div style={{ maxWidth: 460, display: "grid", gap: 8 }}>
+                  <SelectField
+                    control={form.control}
+                    name="tremendousFeeMode"
+                    label="Who covers cash payout fees?"
+                    options={[
+                      {
+                        value: "sender_pays",
+                        label: "Organization pays (4% to 5% added in Tremendous)",
+                      },
+                      {
+                        value: "recipient_pays",
+                        label:
+                          "Affiliate pays (6%, capped at $25 USD, €20, or £20)",
+                      },
+                      {
+                        value: "split_50_50",
+                        label: "Split 50/50 (gross up half the capped fee)",
+                      },
+                    ]}
+                    affiliate={false}
+                  />
+                  <p className={styles.formSectionDesc}>
+                    Gift cards and prepaid Visa cards are fee-free. For split
+                    50/50, set your Tremendous campaign to pass fees to
+                    recipients. RefearnApp adds half the expected fee to each
+                    payout amount.
                   </p>
                 </div>
               </FormSection>
-            </CardContent>
-          </Card>
+            )}
 
-          {/*White-labeling*/}
-          <Card className="overflow-hidden border-primary/20">
-            <CardHeader className="bg-primary/5 py-4">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-primary" />
-                <CardTitle className="text-lg">
-                  Branding & White-labeling
-                </CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent className="pt-6">
-              <SwitchField
+            {!isTeam && (
+              <p className={styles.formSectionDesc}>
+                Manage API keys in Integrations and auto-payout toggles in{" "}
+                <a href="#payout-automation" className={styles.inlineLink}>
+                  Payout automation
+                </a>{" "}
+                below.
+              </p>
+            )}
+          </section>
+
+          <section className={orgStyles.card}>
+            <h2 className={orgStyles.cardTitle}>Program access</h2>
+            <div style={{ maxWidth: 420, display: "grid", gap: 6 }}>
+              <SelectField
                 control={form.control}
-                name="showBranding"
-                label="Show 'Powered by RefearnApp'"
-                description="Display a small, professional link on your affiliate authentication pages. Keeping this enabled helps support the platform!"
-                disabled={plan !== "ULTIMATE"}
-                premiumBadge="Ultimate Feature"
+                name="programType"
+                label="Join policy"
+                options={[
+                  { value: "open", label: "Open: anyone can join" },
+                  {
+                    value: "invite_only",
+                    label: "Invite only: manual link required",
+                  },
+                  {
+                    value: "application",
+                    label: "Application: approval required",
+                  },
+                ]}
+                affiliate={false}
               />
-            </CardContent>
-          </Card>
+              <p className={styles.formSectionDesc}>
+                {form.watch("programType") === "open"
+                  ? "Program is visible to all potential affiliates."
+                  : "Program is private. Affiliates need an invite or approval."}
+              </p>
+            </div>
+          </section>
+
+          <section className={orgStyles.card}>
+            <h2 className={orgStyles.cardTitle}>Branding and white-labeling</h2>
+            <SwitchField
+              control={form.control}
+              name="showBranding"
+              label="Show Powered by RefearnApp"
+              description="Display a subtle attribution link on your affiliate auth pages."
+              disabled={plan !== "ULTIMATE"}
+              premiumBadge="Ultimate feature"
+            />
+          </section>
         </form>
       </Form>
+
       {!isTeam && <PayoutAutomationSettings orgId={orgData.id} />}
     </div>
   )

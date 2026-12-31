@@ -1,9 +1,8 @@
 "use client"
 
 import React, { useMemo, useState } from "react"
-import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
 import { useForm } from "react-hook-form"
-
+import { useAtomValue } from "jotai"
 import {
   updateAffiliatePassword,
   updateAffiliateProfile,
@@ -24,7 +23,9 @@ import {
   currentPasswordSchema,
   newPasswordSchema,
 } from "@/lib/schema/passwordSchema"
+import { Button } from "@/components/arc/button/button"
 import { DashboardCardCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/DashboardCardCustomizationOptions"
+import { DashboardThemeCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/DashboardThemeCustomizationOptions"
 import { useCustomToast } from "@/components/ui-custom/ShowCustomToast"
 import ProfileHeader from "@/components/pages/Dashboard/Profile/ProfileHeader"
 import ProfileCardHeader from "@/components/pages/Dashboard/Profile/ProfileCardHeader"
@@ -55,7 +56,12 @@ import { useVerifyTeamSession } from "@/hooks/useVerifyTeamSession"
 import { openEmailApp } from "@/util/OpenEmailApp"
 import { AppDialog } from "@/components/ui-custom/AppDialog"
 import { logoutAction } from "@/lib/server/auth/logout"
+import {
+  dashboardButtonCustomizationAtom,
+  dashboardThemeCustomizationAtom,
+} from "@/store/DashboardCustomizationAtom"
 import type { PayoutProvider } from "@/db/schema"
+import styles from "@/components/pages/AffiliateDashboard/affiliate-dashboard.module.css"
 
 export default function Profile({
   AffiliateData,
@@ -81,6 +87,7 @@ export default function Profile({
   const initialTremendousEmail = AffiliateData?.tremendousEmail ?? ""
   const enabledPayoutProviders: PayoutProvider[] =
     AffiliateData?.enabledPayoutProviders ?? ["tremendous"]
+
   const profileForm = useForm({
     resolver: zodResolver(
       affiliate
@@ -101,19 +108,17 @@ export default function Profile({
           email: initialEmail,
         },
   })
+
   const currentPasswordForm = useForm({
     resolver: zodResolver(currentPasswordSchema),
-    defaultValues: {
-      currentPassword: "",
-    },
+    defaultValues: { currentPassword: "" },
   })
+
   const newPasswordForm = useForm({
     resolver: zodResolver(newPasswordSchema),
-    defaultValues: {
-      newPassword: "",
-      confirmPassword: "",
-    },
+    defaultValues: { newPassword: "", confirmPassword: "" },
   })
+
   const safeDefaults = useMemo(() => {
     if (affiliate) {
       return {
@@ -127,20 +132,35 @@ export default function Profile({
       name: initialName,
       email: initialEmail,
     }
-  }, [initialName, initialEmail, initialPaypalEmail, initialTremendousEmail])
+  }, [
+    affiliate,
+    initialName,
+    initialEmail,
+    initialPaypalEmail,
+    initialTremendousEmail,
+  ])
 
   const currentValues = profileForm.watch()
   useVerifyTeamSession(orgId, isTeam)
-  const isFormUnchanged = useMemo(() => {
-    return deepEqual(currentValues, safeDefaults)
-  }, [currentValues, safeDefaults])
+  const isFormUnchanged = useMemo(
+    () => deepEqual(currentValues, safeDefaults),
+    [currentValues, safeDefaults]
+  )
+
   const dashboardCardStyle = useDashboardCard(affiliate)
+  const { cardHeaderSecondaryTextColor } = useAtomValue(
+    dashboardThemeCustomizationAtom
+  )
+  const { dashboardButtonBackgroundColor, dashboardButtonTextColor } =
+    useAtomValue(dashboardButtonCustomizationAtom)
+
   const [showPasswordModal, setShowPasswordModal] = useState(false)
   const [pendingEmail, setPendingEmail] = useState<string | null>(null)
   const [showEmailSentModal, setShowEmailSentModal] = useState(false)
   const [showEmailDialog, setShowEmailDialog] = useState(false)
   const [step, setStep] = useState<"current" | "new">("current")
   const { showCustomToast } = useCustomToast()
+
   const emailCache = useCachedValidation({
     id: "profile-email-change",
     orgId,
@@ -156,6 +176,7 @@ export default function Profile({
       ? "Email already in use in this organization"
       : "Email already in use",
   })
+
   const passwordCache = useCachedValidation({
     id: "profile-password-change",
     orgId,
@@ -169,6 +190,7 @@ export default function Profile({
       }),
     errorMessage: "Incorrect password.",
   })
+
   const updateProfile = useAppMutation<
     AppResponse,
     {
@@ -180,30 +202,26 @@ export default function Profile({
   >(
     async (data) => {
       if (isPreview) {
-        // ✅ Explicitly return a valid AppResponse object
         return new Promise<AppResponse>((resolve) =>
           setTimeout(
             () =>
               resolve({
                 ok: true,
                 message: "Preview mode: profile update simulated.",
-                toast: "Profile update simulated successfully.",
+                toast: "Profile update simulated.",
               }),
             1000
           )
         )
       }
 
-      // ✅ Both functions should return AppResponse as well
       return AffiliateData
         ? updateAffiliateProfile(orgId, data)
         : isTeam
           ? updateTeamProfile(orgId, data)
           : updateUserProfile(orgId, data)
     },
-    {
-      affiliate,
-    }
+    { affiliate }
   )
 
   const validatePassword = useAppMutation<AppResponse, string>(
@@ -255,8 +273,8 @@ export default function Profile({
             () =>
               resolve({
                 ok: true,
-                message: "Password updated successfully",
-                toast: "Password updated successfully",
+                message: "Password updated.",
+                toast: "Password updated.",
               }),
             1000
           )
@@ -340,6 +358,7 @@ export default function Profile({
       },
     }
   )
+
   const onSubmit = (data: ProfileFormValues) => {
     const changed = (
       Object.keys(data) as (keyof AffiliateProfileFormValues)[]
@@ -353,14 +372,15 @@ export default function Profile({
     }, {} as Partial<AffiliateProfileFormValues>)
 
     if (Object.keys(changed).length === 0) return
-
     updateProfile.mutate(changed)
   }
+
   const onSubmitValidateCurrent = (data: any) => {
     const password = data.currentPassword.trim()
     if (passwordCache.shouldSkip(password)) return
     validatePassword.mutate(data.currentPassword)
   }
+
   const onSubmitUpdatePassword = (data: any) => {
     updatePassword.mutate(data.newPassword)
   }
@@ -371,65 +391,135 @@ export default function Profile({
     currentPasswordForm.reset()
     newPasswordForm.reset()
   }
+
   const handleEmailSubmit = (values: { newEmail: string }) => {
     const newEmail = values.newEmail.trim().toLowerCase()
     if (emailCache.shouldSkip(newEmail)) return
     emailChangeMutation.mutate(values)
   }
+
+  const canChangeEmail = affiliate
+    ? AffiliateData?.canChangeEmail
+    : isTeam
+      ? TeamData?.canChangeEmail
+      : UserData?.canChangeEmail
+
+  const canChangePassword = affiliate
+    ? AffiliateData?.canChangePassword
+    : isTeam
+      ? TeamData?.canChangePassword
+      : UserData?.canChangePassword
+
+  const customButtonStyle =
+    affiliate && (dashboardButtonBackgroundColor || dashboardButtonTextColor)
+      ? {
+          backgroundColor: dashboardButtonBackgroundColor || undefined,
+          borderColor: dashboardButtonBackgroundColor || undefined,
+          color: dashboardButtonTextColor || undefined,
+        }
+      : undefined
+
   return (
-    <div className="flex flex-col gap-6 ">
+    <div className={styles.profilePage}>
       <ProfileHeader affiliate={affiliate} isPreview={isPreview} />
 
-      <Card className="relative" style={dashboardCardStyle}>
-        {isPreview && (
-          <div className="absolute bottom-0 left-0 p-2">
-            <DashboardCardCustomizationOptions
-              triggerSize="w-6 h-6"
-              dropdownSize="w-[150px]"
-            />
-          </div>
-        )}{" "}
-        <CardHeader>
+      <section
+        className={`${styles.settingsGroup} ${isPreview ? styles.settingsGroupWithPreview : ""}`}
+        style={dashboardCardStyle}
+        aria-label="Account information"
+      >
+        <div className={styles.settingsGroupHead}>
           <ProfileCardHeader affiliate={affiliate} isPreview={isPreview} />
-        </CardHeader>
-        <CardContent className="space-y-8">
-          <ProfileCardContent
-            profileForm={profileForm}
-            onSubmit={onSubmit}
-            setShowPasswordModal={setShowPasswordModal}
-            setShowEmailDialog={setShowEmailDialog}
-            affiliate={affiliate}
-            isPreview={isPreview}
-            enabledPayoutProviders={enabledPayoutProviders}
-            accountEmail={initialEmail}
-            data={{
-              canChangeEmail: affiliate
-                ? AffiliateData?.canChangeEmail
-                : isTeam
-                  ? TeamData?.canChangeEmail
-                  : UserData?.canChangeEmail,
-              canChangePassword: affiliate
-                ? AffiliateData?.canChangePassword
-                : isTeam
-                  ? TeamData?.canChangePassword
-                  : UserData?.canChangePassword,
-            }}
-          />
-        </CardContent>
-        <CardFooter className="flex justify-end pt-6 space-x-3">
+        </div>
+
+        <ProfileCardContent
+          profileForm={profileForm}
+          onSubmit={onSubmit}
+          setShowPasswordModal={setShowPasswordModal}
+          setShowEmailDialog={setShowEmailDialog}
+          affiliate={affiliate}
+          isPreview={isPreview}
+          enabledPayoutProviders={enabledPayoutProviders}
+          accountEmail={initialEmail}
+          showPasswordSection={false}
+          data={{ canChangeEmail, canChangePassword }}
+        />
+
+        <div className={styles.settingsFooter}>
           <ProfileCardFooter
             updateProfile={updateProfile}
             isFormUnchanged={isFormUnchanged}
             affiliate={affiliate}
             isPreview={isPreview}
           />
+        </div>
+
+        {isPreview && (
+          <div className={styles.previewBottomLeft}>
+            <DashboardCardCustomizationOptions
+              triggerSize="w-6 h-6"
+              dropdownSize="w-[150px]"
+            />
+          </div>
+        )}
+      </section>
+
+      <section
+        className={styles.settingsGroup}
+        style={dashboardCardStyle}
+        aria-label="Security and session"
+      >
+        {(isPreview || canChangePassword) && (
+          <div className={styles.settingsRow}>
+            <div className={styles.settingsRowText}>
+              <div className={styles.inlineControl}>
+                <h2
+                  className={styles.settingsRowTitle}
+                  style={{
+                    color:
+                      (affiliate && cardHeaderSecondaryTextColor) || undefined,
+                  }}
+                >
+                  Password
+                </h2>
+                {isPreview && (
+                  <DashboardThemeCustomizationOptions
+                    name="cardHeaderSecondaryTextColor"
+                    buttonSize="w-4 h-4"
+                  />
+                )}
+              </div>
+              <p className={styles.settingsRowHint}>
+                Update your password to keep your account secure.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowPasswordModal(true)}
+              style={customButtonStyle}
+            >
+              Change password
+            </Button>
+          </div>
+        )}
+
+        <div className={styles.settingsRow}>
+          <div className={styles.settingsRowText}>
+            <h2 className={styles.settingsRowTitle}>Sign out</h2>
+            <p className={styles.settingsRowHint}>
+              End your current session on this device.
+            </p>
+          </div>
           <LogoutButton
             affiliate={affiliate}
             isPreview={isPreview}
             logoutMutation={logoutMutation}
           />
-        </CardFooter>
-      </Card>
+        </div>
+      </section>
+
       <ProfileDialog
         showPasswordModal={showPasswordModal}
         resetPasswordModal={resetPasswordModal}
@@ -443,6 +533,7 @@ export default function Profile({
         affiliate={affiliate}
         isPreview={isPreview}
       />
+
       <ProfileEmailDialog
         open={showEmailDialog}
         onClose={() => setShowEmailDialog(false)}
@@ -450,13 +541,14 @@ export default function Profile({
         onSubmit={handleEmailSubmit}
         loading={emailChangeMutation.isPending}
       />
+
       <AppDialog
         open={showEmailSentModal}
         onOpenChange={setShowEmailSentModal}
         title="Check your email"
         affiliate={affiliate}
-        description="We sent a verification link to your new email address. Please open your email app to continue."
-        confirmText="Open Email App"
+        description="We sent a verification link to your new email address. Open your email app to continue."
+        confirmText="Open email app"
         onConfirm={() => openEmailApp(pendingEmail ?? "", isPreview)}
       />
     </div>

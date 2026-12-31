@@ -1,11 +1,94 @@
 "use client"
 
+import React, { useEffect, useRef, useState } from "react"
 import { ColumnDef } from "@tanstack/react-table"
-import { Copy, Info } from "lucide-react"
+import { useAtomValue } from "jotai"
+import { Check, Copy, Info } from "lucide-react"
 import { Badge } from "@/components/arc/badge/badge"
 import { Button } from "@/components/arc/button/button"
 import { formatCurrency } from "@/util/Formatter"
 import { AffiliateCouponData } from "@/lib/types/affiliate/affiliateCouponData"
+import { tableCustomizationAtom } from "@/store/DashboardCustomizationAtom"
+
+function CouponCodeCell({
+  code,
+  showCustomToast,
+}: {
+  code: string
+  showCustomToast: any
+}) {
+  const dashboardTable = useAtomValue(tableCustomizationAtom)
+  const [isHovered, setIsHovered] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current)
+    }
+  }, [])
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopied(true)
+      showCustomToast?.({
+        type: "success",
+        title: "Copied",
+        description: `Code ${code} copied to clipboard.`,
+        affiliate: true,
+      })
+      if (timerRef.current) clearTimeout(timerRef.current)
+      timerRef.current = setTimeout(() => setCopied(false), 1400)
+    } catch {
+      setCopied(false)
+      showCustomToast?.({
+        type: "error",
+        title: "Copy failed",
+        description: "Select the code and copy it manually.",
+        affiliate: true,
+      })
+    }
+  }
+
+  const iconColor =
+    copied || isHovered
+      ? dashboardTable.tableIconHoverColor || undefined
+      : dashboardTable.tableIconColor || undefined
+  const iconBg =
+    !copied && isHovered
+      ? dashboardTable.tableIconHoverBackgroundColor || undefined
+      : undefined
+
+  return (
+    <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+      <Badge tone="info" size="md">
+        {code}
+      </Badge>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        iconOnly
+        aria-label={copied ? `Copied ${code}` : `Copy code ${code}`}
+        onClick={handleCopy}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        style={
+          iconColor || iconBg
+            ? { color: iconColor, backgroundColor: iconBg }
+            : undefined
+        }
+      >
+        {copied ? (
+          <Check size={14} strokeWidth={1.75} aria-hidden="true" />
+        ) : (
+          <Copy size={14} strokeWidth={1.75} aria-hidden="true" />
+        )}
+      </Button>
+    </div>
+  )
+}
 
 export const affiliateCouponColumns = (
   onDetails: (coupon: AffiliateCouponData) => void,
@@ -15,34 +98,12 @@ export const affiliateCouponColumns = (
   {
     accessorKey: "code",
     header: "Coupon code",
-    cell: ({ row }) => {
-      const code = row.original.code
-      const handleCopy = () => {
-        navigator.clipboard.writeText(code)
-        showCustomToast({
-          type: "success",
-          title: "Copied",
-          description: `Code ${code} copied to clipboard.`,
-          affiliate: true,
-        })
-      }
-      return (
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-          <Badge tone="info" size="md">
-            {code}
-          </Badge>
-          <Button
-            variant="ghost"
-            size="sm"
-            iconOnly
-            aria-label={`Copy code ${code}`}
-            onClick={handleCopy}
-          >
-            <Copy size={14} strokeWidth={1.75} aria-hidden="true" />
-          </Button>
-        </div>
-      )
-    },
+    cell: ({ row }) => (
+      <CouponCodeCell
+        code={row.original.code}
+        showCustomToast={showCustomToast}
+      />
+    ),
   },
   {
     accessorKey: "discountValue",
@@ -82,6 +143,7 @@ export const affiliateCouponColumns = (
       return (
         <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
           <Button
+            type="button"
             variant="secondary"
             size="sm"
             onClick={() => onDetails(row.original)}
@@ -90,7 +152,7 @@ export const affiliateCouponColumns = (
             Details
           </Button>
           {isNew && (
-            <Badge tone="danger" size="sm">
+            <Badge tone="info" size="sm">
               New
             </Badge>
           )}

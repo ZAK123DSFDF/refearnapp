@@ -107,7 +107,7 @@ export default function PromotionCodesTable({
     <div className={styles.pageStack}>
       <header className={styles.headerRow}>
         <div className={styles.headerCopy}>
-          <h1 className={styles.pageTitle}>Promotion Codes</h1>
+          <h1 className={styles.pageTitle}>Promotion codes</h1>
           <p className={styles.pageSubtitle}>
             Manage and assign synced coupons to your affiliates
           </p>
@@ -117,7 +117,7 @@ export default function PromotionCodesTable({
       <section className={styles.card}>
         <div className={styles.cardHeader}>
           <div className={styles.cardHeaderCopy}>
-            <h2 className={styles.cardTitle}>Synced Coupons</h2>
+            <h2 className={styles.cardTitle}>Synced coupons</h2>
             <p className={styles.cardMeta}>
               Coupons synced from your payment provider, ready to assign.
             </p>
@@ -139,7 +139,7 @@ export default function PromotionCodesTable({
           affiliate={false}
           table={table}
           orderOptions={COUPON_SORT_OPTIONS}
-          placeholder="Search coupon codes..."
+          placeholder="Search coupon codes"
         />
 
         <div className={styles.tableScroll}>
@@ -164,9 +164,9 @@ export default function PromotionCodesTable({
       <AppDialog
         open={isModalOpen}
         onOpenChange={handleClose}
-        title={`Assign Coupon: ${selectedCodeRow?.code}`}
+        title={`Assign coupon: ${selectedCodeRow?.code ?? ""}`}
         description="Connect this synced coupon to an affiliate and define the commission rules."
-        confirmText="Save Assignment"
+        confirmText="Save assignment"
         onConfirm={() => setIsModalOpen(false)}
         affiliate={false}
         showFooter={false}

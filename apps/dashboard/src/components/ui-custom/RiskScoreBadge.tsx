@@ -1,12 +1,13 @@
 "use client"
 
-import { cn } from "@/lib/utils"
+import { Badge } from "@/components/arc/badge/badge"
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import styles from "./ui-chunk1.module.css"
 
 interface RiskScoreBadgeProps {
   score: number
@@ -21,8 +22,8 @@ export function getRiskTier(score: number, flaggedCount: number = 0) {
     return {
       key: "high" as const,
       label: "High",
-      dotClass: "bg-red-500 ring-red-100",
-      badgeClass: "bg-red-50 text-red-700 border-red-200",
+      tone: "danger" as const,
+      dotClass: styles.riskDotHigh,
       safeScore,
     }
   }
@@ -30,16 +31,16 @@ export function getRiskTier(score: number, flaggedCount: number = 0) {
     return {
       key: "medium" as const,
       label: "Medium",
-      dotClass: "bg-amber-500 ring-amber-100",
-      badgeClass: "bg-amber-50 text-amber-700 border-amber-200",
+      tone: "warning" as const,
+      dotClass: styles.riskDotMedium,
       safeScore,
     }
   }
   return {
     key: "low" as const,
     label: "Safe",
-    dotClass: "bg-emerald-500 ring-emerald-100",
-    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    tone: "success" as const,
+    dotClass: styles.riskDotLow,
     safeScore,
   }
 }
@@ -53,24 +54,12 @@ export function RiskScoreBadge({
   const tier = getRiskTier(score, flaggedCount)
 
   return (
-    <div className={cn("inline-flex flex-col items-start gap-1", className)}>
-      <span
-        className={cn(
-          "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold leading-none whitespace-nowrap shrink-0",
-          tier.badgeClass
-        )}
-      >
-        <span
-          className={cn("h-1.5 w-1.5 rounded-full shrink-0", tier.dotClass)}
-        />
-        <span>
-          {tier.safeScore}/100{showLabel ? ` · ${tier.label}` : ""}
-        </span>
-      </span>
+    <div className={[styles.riskStack, className].filter(Boolean).join(" ")}>
+      <Badge tone={tier.tone} size="sm" dot>
+        {tier.safeScore}/100{showLabel ? ` · ${tier.label}` : ""}
+      </Badge>
       {flaggedCount > 0 && (
-        <span className="text-[11px] font-medium text-red-600 leading-none whitespace-nowrap pl-1">
-          {flaggedCount} flagged
-        </span>
+        <span className={styles.riskFlaggedNote}>{flaggedCount} flagged</span>
       )}
     </div>
   )
@@ -106,13 +95,10 @@ export function RiskStatusDot({
         <TooltipTrigger asChild>
           <span
             aria-label={tooltipText}
-            className={cn(
-              "inline-block h-2 w-2 rounded-full ring-2 shrink-0 cursor-help",
-              tier.dotClass
-            )}
+            className={`${styles.riskDot} ${tier.dotClass}`}
           />
         </TooltipTrigger>
-        <TooltipContent side="top" className="text-xs px-2.5 py-1">
+        <TooltipContent side="top" className={styles.arcTooltip}>
           {tooltipText}
         </TooltipContent>
       </Tooltip>

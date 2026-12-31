@@ -1,9 +1,9 @@
 "use client"
+
 import React from "react"
-import { Card, CardHeader, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { AlertCircle, CheckCircle, Info } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { AlertCircle, CheckCircle2 } from "lucide-react"
+import { Badge } from "@/components/arc/badge/badge"
+import styles from "./ui-chunk3.module.css"
 
 export function SimulationInfoCard({
   errorMessage,
@@ -15,28 +15,35 @@ export function SimulationInfoCard({
   className?: string
 }) {
   return (
-    <Card className={cn("border-dashed shadow-md bg-muted/40", className)}>
-      <CardHeader className="pb-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Badge className="px-2 py-0.5">Preview Mode</Badge>
-            <h3 className="font-medium text-sm">Simulation Info</h3>
-          </div>
-          <Info className="w-4 h-4 text-muted-foreground" />
+    <div className={[styles.simCard, className].filter(Boolean).join(" ")}>
+      <div className={styles.simHead}>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <Badge tone="info" size="sm">
+            Preview mode
+          </Badge>
+          <span className={styles.formSectionTitle}>Simulation guide</span>
         </div>
-      </CardHeader>
+      </div>
 
-      <CardContent className="text-sm text-muted-foreground space-y-2">
-        <p className="flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 text-destructive" />
-          <span>{errorMessage}</span>
-        </p>
+      <p className={styles.simRow}>
+        <AlertCircle
+          size={15}
+          strokeWidth={1.75}
+          style={{ color: "var(--danger)", flex: "none" }}
+          aria-hidden="true"
+        />
+        <span>{errorMessage}</span>
+      </p>
 
-        <p className="flex items-center gap-2">
-          <CheckCircle className="w-4 h-4 text-green-600" />
-          <span>{successMessage}</span>
-        </p>
-      </CardContent>
-    </Card>
+      <p className={styles.simRow}>
+        <CheckCircle2
+          size={15}
+          strokeWidth={1.75}
+          style={{ color: "var(--success)", flex: "none" }}
+          aria-hidden="true"
+        />
+        <span>{successMessage}</span>
+      </p>
+    </div>
   )
 }

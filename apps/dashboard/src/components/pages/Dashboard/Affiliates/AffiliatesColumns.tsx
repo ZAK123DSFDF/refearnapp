@@ -1,12 +1,13 @@
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
+import { CheckCircle, Clock, ShieldAlert, UserX } from "lucide-react"
+import { Button } from "@/components/arc/button/button"
 import { AffiliateStats } from "@/lib/types/affiliate/affiliateStats"
 import { getCommonAffiliateColumns } from "@/components/ui-custom/CommonColumns"
 import { AffiliateStatus } from "@/db/schema"
-import { Button } from "@/components/ui/button"
-import { UserX, ShieldAlert, Clock, CheckCircle } from "lucide-react"
 import { TableActionPopover } from "@/components/ui-custom/TableActionPopover"
+import styles from "@/components/ui-custom/ui-chunk1.module.css"
 
 export type AffiliateTableView = "performance" | "fraud"
 
@@ -26,44 +27,53 @@ export const AffiliatesColumns = (
     id: "actions",
     header: "Actions",
     cell: ({ row }) => (
-      <TableActionPopover>
-        <p className="text-[10px] font-bold text-slate-400 px-2 py-1 uppercase tracking-wider">
-          Review
-        </p>
+      <TableActionPopover label={`Actions for ${row.original.email}`}>
+        <p className={styles.menuSectionLabel}>Review</p>
         <Button
+          type="button"
           variant="ghost"
-          className="justify-start text-xs h-8 text-slate-700 hover:bg-slate-50"
+          size="sm"
+          className={styles.menuItem}
           onClick={() => onAnalyzeClick?.(row.original.id)}
         >
-          <ShieldAlert className="h-3.5 w-3.5 mr-2" /> Fraud Analysis
+          <ShieldAlert size={14} strokeWidth={1.75} aria-hidden="true" />
+          Fraud analysis
         </Button>
 
-        <p className="text-[10px] font-bold text-slate-400 px-2 py-1 mt-1 border-t uppercase tracking-wider">
-          Move to...
-        </p>
+        <div className={styles.menuDivider} />
+        <p className={styles.menuSectionLabel}>Move to</p>
 
         {currentStatus === "active" && (
           <>
             <Button
+              type="button"
               variant="ghost"
-              className="justify-start text-xs h-8 text-orange-600 hover:text-orange-700 hover:bg-orange-50"
+              size="sm"
+              className={`${styles.menuItem} ${styles.menuItemWarn}`}
               onClick={() => onStatusChange?.(row.original.id, "suspended")}
             >
-              <ShieldAlert className="h-3.5 w-3.5 mr-2" /> Suspend
+              <ShieldAlert size={14} strokeWidth={1.75} aria-hidden="true" />
+              Suspend
             </Button>
             <Button
+              type="button"
               variant="ghost"
-              className="justify-start text-xs h-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+              size="sm"
+              className={`${styles.menuItem} ${styles.menuItemDanger}`}
               onClick={() => onStatusChange?.(row.original.id, "rejected")}
             >
-              <UserX className="h-3.5 w-3.5 mr-2" /> Reject
+              <UserX size={14} strokeWidth={1.75} aria-hidden="true" />
+              Reject
             </Button>
             <Button
+              type="button"
               variant="ghost"
-              className="justify-start text-xs h-8 text-slate-600 hover:bg-slate-50"
+              size="sm"
+              className={styles.menuItem}
               onClick={() => onStatusChange?.(row.original.id, "pending")}
             >
-              <Clock className="h-3.5 w-3.5 mr-2" /> Move to Pending
+              <Clock size={14} strokeWidth={1.75} aria-hidden="true" />
+              Move to pending
             </Button>
           </>
         )}
@@ -71,39 +81,51 @@ export const AffiliatesColumns = (
         {currentStatus === "pending" && (
           <>
             <Button
+              type="button"
               variant="ghost"
-              className="justify-start text-xs h-8 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
+              size="sm"
+              className={`${styles.menuItem} ${styles.menuItemSuccess}`}
               onClick={() => onStatusChange?.(row.original.id, "active")}
             >
-              <CheckCircle className="h-3.5 w-3.5 mr-2" /> Approve & Activate
+              <CheckCircle size={14} strokeWidth={1.75} aria-hidden="true" />
+              Approve and activate
             </Button>
             <Button
+              type="button"
               variant="ghost"
-              className="justify-start text-xs h-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+              size="sm"
+              className={`${styles.menuItem} ${styles.menuItemDanger}`}
               onClick={() => onStatusChange?.(row.original.id, "rejected")}
             >
-              <UserX className="h-3.5 w-3.5 mr-2" /> Reject Application
+              <UserX size={14} strokeWidth={1.75} aria-hidden="true" />
+              Reject application
             </Button>
           </>
         )}
 
         {currentStatus === "suspended" && (
           <Button
+            type="button"
             variant="ghost"
-            className="justify-start text-xs h-8 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
+            size="sm"
+            className={`${styles.menuItem} ${styles.menuItemSuccess}`}
             onClick={() => onStatusChange?.(row.original.id, "active")}
           >
-            <CheckCircle className="h-3.5 w-3.5 mr-2" /> Re-Activate
+            <CheckCircle size={14} strokeWidth={1.75} aria-hidden="true" />
+            Reactivate
           </Button>
         )}
 
         {currentStatus === "rejected" && (
           <Button
+            type="button"
             variant="ghost"
-            className="justify-start text-xs h-8 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
+            size="sm"
+            className={`${styles.menuItem} ${styles.menuItemSuccess}`}
             onClick={() => onStatusChange?.(row.original.id, "active")}
           >
-            <CheckCircle className="h-3.5 w-3.5 mr-2" /> Restore & Activate
+            <CheckCircle size={14} strokeWidth={1.75} aria-hidden="true" />
+            Restore and activate
           </Button>
         )}
       </TableActionPopover>
@@ -119,9 +141,16 @@ export const AffiliatesColumns = (
       commonAffiliate.riskScore,
       {
         id: "avgSuspicionScore",
-        header: "Avg Score",
+        header: "Avg score",
         cell: ({ row }) => (
-          <span className="text-sm text-slate-600 whitespace-nowrap">
+          <span
+            style={{
+              fontSize: "var(--text-sm)",
+              color: "var(--text-secondary)",
+              fontVariantNumeric: "tabular-nums",
+              whiteSpace: "nowrap",
+            }}
+          >
             {row.original.avgSuspicionScore ?? 0}/100
           </span>
         ),
@@ -139,22 +168,34 @@ export const AffiliatesColumns = (
     {
       accessorKey: "signups",
       header: "Signups",
-      cell: ({ row }) => <div>{row.original.signups ?? 0}</div>,
+      cell: ({ row }) => (
+        <span style={{ fontVariantNumeric: "tabular-nums" }}>
+          {row.original.signups ?? 0}
+        </span>
+      ),
     },
     {
       accessorKey: "clickToSignupRate",
-      header: "C2S Rate",
+      header: "Click to signup",
       cell: ({ row }) => {
         const rate = parseFloat(row.getValue("clickToSignupRate"))
-        return <div>{isNaN(rate) ? "0.00%" : `${rate.toFixed(2)}%`}</div>
+        return (
+          <span style={{ fontVariantNumeric: "tabular-nums" }}>
+            {isNaN(rate) ? "0.00%" : `${rate.toFixed(2)}%`}
+          </span>
+        )
       },
     },
     {
       accessorKey: "signupToPaidRate",
-      header: "S2P Rate",
+      header: "Signup to paid",
       cell: ({ row }) => {
         const rate = parseFloat(row.getValue("signupToPaidRate"))
-        return <div>{isNaN(rate) ? "0.00%" : `${rate.toFixed(2)}%`}</div>
+        return (
+          <span style={{ fontVariantNumeric: "tabular-nums" }}>
+            {isNaN(rate) ? "0.00%" : `${rate.toFixed(2)}%`}
+          </span>
+        )
       },
     },
     commonAffiliate.commission,

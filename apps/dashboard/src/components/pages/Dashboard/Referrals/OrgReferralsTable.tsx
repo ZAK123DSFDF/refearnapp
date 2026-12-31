@@ -47,7 +47,7 @@ export default function OrgReferralsTable({
     <div className={styles.pageStack}>
       <header className={styles.headerRow}>
         <div className={styles.headerCopy}>
-          <h1 className={styles.pageTitle}>Referrals &amp; Conversions</h1>
+          <h1 className={styles.pageTitle}>Referrals and conversions</h1>
           <p className={styles.pageSubtitle}>
             A complete list of users who signed up and their conversion status.
           </p>

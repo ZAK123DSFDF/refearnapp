@@ -1,16 +1,19 @@
+"use client"
+
+import { ReactNode, useEffect, useRef, useState } from "react"
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/arc/button/button"
+import { SearchField } from "@/components/arc/search-field/search-field"
 import { ChevronDown, Settings2 } from "lucide-react"
 import { Table as ReactTable } from "@tanstack/react-table"
 import { OrderBy, OrderDir } from "@/lib/types/analytics/orderTypes"
 import OrderSelect from "@/components/ui-custom/OrderSelect"
-import { SearchInput } from "@/components/ui-custom/SearchInput"
-import { ReactNode } from "react"
+import styles from "./table-top.module.css"
 
 type TableProps<TData, TOrder extends string> = {
   table: ReactTable<TData>
@@ -21,9 +24,20 @@ type TableProps<TData, TOrder extends string> = {
   mode?: "default" | "top"
   hideOrder?: boolean
   placeholder?: string
+  searchLabel?: string
   rightActions?: ReactNode
   leftActions?: ReactNode
   orderOptions?: TOrder[]
+}
+
+function formatColumnLabel(id: string) {
+  const spaced = id
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .trim()
+  return spaced
+    ? spaced.charAt(0).toUpperCase() + spaced.slice(1).toLowerCase()
+    : id
 }
 
 export const TableTop = <TData, TOrder extends string>({
@@ -33,38 +47,68 @@ export const TableTop = <TData, TOrder extends string>({
   onEmailChange,
   affiliate,
   hideOrder = false,
-  placeholder = "Filter emails...",
+  placeholder = "Search by email",
+  searchLabel = "Search",
   rightActions,
   leftActions,
   orderOptions,
 }: TableProps<TData, TOrder>) => {
-  const iconHiddenAt = hideOrder ? "lg:hidden" : "xl:hidden"
-  const textVisibleAt = hideOrder ? "hidden lg:flex" : "hidden xl:flex"
+  const [query, setQuery] = useState(filters.email ?? "")
+  const lastSynced = useRef(filters.email ?? "")
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    const incoming = filters.email ?? ""
+    if (incoming !== lastSynced.current) {
+      lastSynced.current = incoming
+      setQuery(incoming)
+    }
+  }, [filters.email])
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current)
+    }
+  }, [])
+
+  const handleSearchChange = (value: string) => {
+    setQuery(value)
+    if (timerRef.current) clearTimeout(timerRef.current)
+    if (value === "") {
+      lastSynced.current = ""
+      onEmailChange("")
+      return
+    }
+    timerRef.current = setTimeout(() => {
+      lastSynced.current = value
+      onEmailChange(value)
+    }, 250)
+  }
 
   return (
-    <div className="py-4 grid grid-cols-1 gap-3 xl:flex xl:items-center xl:justify-between">
-      {/* Search Input: Full width until xl */}
-      <div className="w-full xl:w-auto xl:flex xl:items-center xl:gap-3">
-        <div className="w-full xl:w-[280px] flex-shrink-0">
-          <SearchInput
-            value={filters.email ?? ""}
-            onChange={onEmailChange}
+    <div className={styles.toolbar}>
+      <div className={styles.left}>
+        <div className={styles.searchSlot}>
+          <SearchField
+            label={searchLabel}
+            value={query}
+            onValueChange={handleSearchChange}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && query) {
+                e.preventDefault()
+                handleSearchChange("")
+              }
+            }}
             placeholder={placeholder}
-            className="w-full"
           />
         </div>
-        {leftActions && (
-          <div className="w-full xl:w-auto mt-2 xl:mt-0 flex-shrink-0">
-            {leftActions}
-          </div>
-        )}
+
+        {leftActions && <div className={styles.actionSlot}>{leftActions}</div>}
       </div>
-      {/* 🟢 Actions Group: grid on mobile/tablet, flex on xl */}
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center xl:gap-3">
+
+      <div className={styles.right}>
         {!hideOrder && (
-          <div
-            className={rightActions ? "col-span-1" : "col-span-2 sm:col-span-1"}
-          >
+          <div className={styles.actionSlot}>
             <OrderSelect
               value={filters}
               onChange={onOrderChange}
@@ -74,46 +118,47 @@ export const TableTop = <TData, TOrder extends string>({
           </div>
         )}
 
-        {rightActions && (
-          // 🟢 Spans full width on mobile, auto on sm+
-          <div className="col-span-2 sm:col-span-1 sm:w-auto">
-            {rightActions}
-          </div>
-        )}
+        {rightActions && <div className={styles.actionSlot}>{rightActions}</div>}
 
         {!affiliate && (
-          <div className="col-span-2 sm:col-span-1">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  className="w-full sm:w-auto px-2 xl:px-4"
-                >
-                  <Settings2 className={`h-4 w-4 ${iconHiddenAt}`} />
-                  <div className={`${textVisibleAt} items-center gap-2`}>
-                    Columns <ChevronDown className="h-4 w-4" />
-                  </div>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {table
-                  .getAllColumns()
-                  .filter((column) => column.getCanHide())
-                  .map((column) => (
-                    <DropdownMenuCheckboxItem
-                      key={column.id}
-                      checked={column.getIsVisible()}
-                      onCheckedChange={(value) =>
-                        column.toggleVisibility(value)
-                      }
-                      className="capitalize"
-                    >
-                      {column.id}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="secondary"
+                type="button"
+                aria-label="Toggle columns"
+              >
+                <Settings2
+                  size={16}
+                  strokeWidth={1.75}
+                  className={styles.columnsIconOnly}
+                  aria-hidden="true"
+                />
+                <span className={styles.columnsLabel}>
+                  Columns
+                  <ChevronDown
+                    size={14}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                </span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {table
+                .getAllColumns()
+                .filter((column) => column.getCanHide())
+                .map((column) => (
+                  <DropdownMenuCheckboxItem
+                    key={column.id}
+                    checked={column.getIsVisible()}
+                    onCheckedChange={(value) => column.toggleVisibility(value)}
+                  >
+                    {formatColumnLabel(column.id)}
+                  </DropdownMenuCheckboxItem>
+                ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       </div>
     </div>

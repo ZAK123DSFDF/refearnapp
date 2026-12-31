@@ -5,10 +5,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { KeyRound, Loader2, Trash2 } from "lucide-react"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Card } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
+import { KeyRound } from "lucide-react"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/arc/tabs/tabs"
+import { Button } from "@/components/arc/button/button"
+import { Alert } from "@/components/arc/alert/alert"
+import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import { Form } from "@/components/ui/form"
 import { InputField } from "@/components/Auth/FormFields"
 import { InfoCard } from "@/components/ui-custom/InfoCard"
@@ -19,6 +20,7 @@ import SignupTrackingInstructions from "@/components/pages/Dashboard/Integration
 import EmbedPolarCheckout from "@/components/pages/Dashboard/Integration/Polar/EmbedPolarCheckout"
 import { OwnerOnlyIntegrationNotice } from "@/components/pages/Dashboard/Integration/OwnerOnlyIntegrationNotice"
 import { POLAR_REQUIRED_SCOPES } from "@/util/integration/polar/constants"
+import orgStyles from "@/components/pages/Dashboard/org-dashboard.module.css"
 
 const tokenSchema = z.object({
   accessToken: z.string().min(1, "Access token cannot be empty"),
@@ -40,7 +42,6 @@ export default function PolarIntegration({
     defaultValues: { accessToken: "" },
   })
 
-  // Connection status (verified live against Polar by the backend)
   const { data, isPending } = useQuery({
     queryKey: ["polarStatus", orgId],
     enabled: !isTeam,
@@ -54,7 +55,7 @@ export default function PolarIntegration({
       if (!res.ok) {
         showCustomToast({
           type: "error",
-          title: "Failed to Load Polar Status",
+          title: "Failed to load Polar status",
           description:
             data.toast || "Something went wrong while checking Polar status.",
           affiliate: false,
@@ -64,7 +65,6 @@ export default function PolarIntegration({
     },
   })
 
-  // Connect: backend validates the token, creates the webhook, imports discounts
   const connectMutation = useAppMutation<AppResponse, string>(
     async (accessToken) => {
       const res = await fetch("/api/polar/connect", {
@@ -95,7 +95,6 @@ export default function PolarIntegration({
     }
   )
 
-  // Disconnect: backend deletes the webhook endpoint and the stored token
   const disconnectMutation = useAppMutation<AppResponse, void>(
     async () => {
       const res = await fetch("/api/polar/disconnect", {
@@ -132,189 +131,212 @@ export default function PolarIntegration({
     connectMutation.mutate(values.accessToken.trim())
 
   if (!isTeam && isPending) {
-    return (
-      <div className="flex items-center justify-center py-10">
-        <Loader2 className="animate-spin h-6 w-6 text-muted-foreground" />
-      </div>
-    )
+    return <Skeleton lines={4} label="Loading status" />
   }
 
   return (
-    <div className="space-y-6">
-      <h3 className="text-xl font-semibold">Polar Integration</h3>
+    <div style={{ display: "grid", gap: "var(--space-5)" }}>
+      <h2 className={orgStyles.cardTitle}>Polar integration</h2>
       <Tabs defaultValue="connect" className="w-full">
-        <TabsList className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 w-full h-auto gap-3 p-2">
+        <TabsList>
           <TabsTrigger value="connect">Connect</TabsTrigger>
           <TabsTrigger value="disconnect">Disconnect</TabsTrigger>
-          <TabsTrigger value="embed-script">Embed Script</TabsTrigger>
-          <TabsTrigger value="track-signup">Track Signup</TabsTrigger>
-          <TabsTrigger value="embed-checkout">Embed Checkout</TabsTrigger>
+          <TabsTrigger value="embed-script">Embed script</TabsTrigger>
+          <TabsTrigger value="track-signup">Track signup</TabsTrigger>
+          <TabsTrigger value="embed-checkout">Embed checkout</TabsTrigger>
         </TabsList>
 
-        {/* CONNECT */}
         <TabsContent value="connect">
           {isTeam ? (
             <OwnerOnlyIntegrationNotice provider="Polar" action="connect" />
           ) : (
-          <Card className="p-6 space-y-5">
-            <h4 className="text-lg font-semibold">
-              Connect Your Polar Account
-            </h4>
+            <section className={orgStyles.card}>
+              <h3 className={orgStyles.cardTitle}>
+                Connect your Polar account
+              </h3>
 
-            {data?.connected ? (
-              <div className="space-y-3">
-                <p className="text-green-600 font-medium">✅ Connected</p>
+              {data?.connected ? (
+                <div style={{ display: "grid", gap: "var(--space-3)" }}>
+                  <Alert tone="success" title="Connected">
+                    Your Polar account is connected.
+                  </Alert>
 
-                {data.webhookEnabled === false && (
-                  <InfoCard title="Webhook disabled by Polar" variant="warning">
-                    Polar turned off our webhook after repeated failed
-                    deliveries, so new sales are not being tracked. Re-enable
-                    the endpoint in Polar under{" "}
-                    <strong>Settings → Webhooks</strong>.
-                  </InfoCard>
-                )}
-
-                {data.tokenValid === false && (
-                  <InfoCard
-                    title="Access token no longer works"
-                    variant="warning"
-                  >
-                    The saved token was revoked or has expired. Disconnect and
-                    connect again with a new token.
-                  </InfoCard>
-                )}
-              </div>
-            ) : (
-              <>
-                <ol className="list-decimal pl-6 space-y-2 text-sm">
-                  <li>
-                    Log in to Polar and open your organization&apos;s{" "}
-                    <strong>Settings → Access Tokens</strong>.
-                  </li>
-                  <li>
-                    Click <strong>New Token</strong> and give it a name such as{" "}
-                    <code>RefearnApp</code>.
-                  </li>
-                  <li>
-                    Select these scopes:
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {POLAR_REQUIRED_SCOPES.map((s) => (
-                        <code
-                          key={s}
-                          className="bg-muted px-2 py-0.5 rounded text-xs"
-                        >
-                          {s}
-                        </code>
-                      ))}
-                    </div>
-                  </li>
-                  <li>
-                    Create the token, copy it, and paste it below. It is only
-                    shown once.
-                  </li>
-                </ol>
-                <p className="text-sm text-muted-foreground">
-                  We use the token to read your orders, subscriptions and
-                  discounts, and to create a webhook endpoint automatically. The
-                  token is stored encrypted. You don&apos;t need to set up
-                  anything else in Polar.
-                </p>
-              </>
-            )}
-
-            <Form {...form}>
-              <form
-                onSubmit={form.handleSubmit(onSubmit)}
-                className="space-y-4"
-              >
-                <InputField
-                  control={form.control}
-                  name="accessToken"
-                  label="Polar Access Token"
-                  placeholder="polar_oat_..."
-                  type="password"
-                  icon={KeyRound}
-                  disabled={!!data?.connected}
-                  affiliate={false}
-                />
-                <Button
-                  type="submit"
-                  className="w-full"
-                  disabled={!!data?.connected || connectMutation.isPending}
-                >
-                  {connectMutation.isPending ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Connecting...
-                    </>
-                  ) : data?.connected ? (
-                    "Already Connected"
-                  ) : (
-                    "Connect Polar"
+                  {data.webhookEnabled === false && (
+                    <InfoCard title="Webhook disabled by Polar" variant="warning">
+                      Polar turned off our webhook after repeated failed
+                      deliveries, so new sales are not being tracked. Re-enable
+                      the endpoint in Polar under{" "}
+                      <strong>Settings → Webhooks</strong>.
+                    </InfoCard>
                   )}
-                </Button>
-              </form>
-            </Form>
-          </Card>
+
+                  {data.tokenValid === false && (
+                    <InfoCard
+                      title="Access token no longer works"
+                      variant="warning"
+                    >
+                      The saved token was revoked or has expired. Disconnect and
+                      connect again with a new token.
+                    </InfoCard>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <ol
+                    style={{
+                      margin: 0,
+                      paddingLeft: 20,
+                      display: "grid",
+                      gap: "var(--space-2)",
+                      fontSize: "var(--text-sm)",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
+                    <li>
+                      Log in to Polar and open your organization&apos;s{" "}
+                      <strong>Settings → Access Tokens</strong>.
+                    </li>
+                    <li>
+                      Click <strong>New Token</strong> and give it a name such as{" "}
+                      <code>RefearnApp</code>.
+                    </li>
+                    <li>
+                      Select these scopes:
+                      <div
+                        style={{
+                          marginTop: 8,
+                          display: "flex",
+                          flexWrap: "wrap",
+                          gap: 6,
+                        }}
+                      >
+                        {POLAR_REQUIRED_SCOPES.map((s) => (
+                          <code
+                            key={s}
+                            style={{
+                              background: "var(--surface-muted)",
+                              padding: "2px 6px",
+                              borderRadius: 6,
+                              fontSize: "var(--text-xs)",
+                            }}
+                          >
+                            {s}
+                          </code>
+                        ))}
+                      </div>
+                    </li>
+                    <li>
+                      Create the token, copy it, and paste it below. It is only
+                      shown once.
+                    </li>
+                  </ol>
+                  <p
+                    style={{
+                      margin: 0,
+                      fontSize: "var(--text-sm)",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
+                    We use the token to read your orders, subscriptions and
+                    discounts, and to create a webhook endpoint automatically.
+                    The token is stored encrypted. You don&apos;t need to set up
+                    anything else in Polar.
+                  </p>
+                </>
+              )}
+
+              <Form {...form}>
+                <form
+                  onSubmit={form.handleSubmit(onSubmit)}
+                  style={{ display: "grid", gap: "var(--space-4)" }}
+                >
+                  <InputField
+                    control={form.control}
+                    name="accessToken"
+                    label="Polar access token"
+                    placeholder="polar_oat_..."
+                    type="password"
+                    icon={KeyRound}
+                    disabled={!!data?.connected}
+                    affiliate={false}
+                  />
+                  <div>
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      loading={connectMutation.isPending}
+                      disabled={!!data?.connected || connectMutation.isPending}
+                    >
+                      {connectMutation.isPending
+                        ? "Connecting"
+                        : data?.connected
+                          ? "Already connected"
+                          : "Connect Polar"}
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </section>
           )}
         </TabsContent>
 
-        {/* DISCONNECT */}
         <TabsContent value="disconnect">
           {isTeam ? (
             <OwnerOnlyIntegrationNotice provider="Polar" action="disconnect" />
           ) : (
-          <Card className="p-6 space-y-4">
-            <h4 className="text-lg font-semibold">Disconnect Polar Account</h4>
-            <p className="text-muted-foreground">
-              This removes the webhook endpoint we created in your Polar
-              organization and deletes your stored access token.
-            </p>
-            <p className="text-sm text-muted-foreground">
-              For extra safety you can also revoke the token in{" "}
-              <strong>Settings → Access Tokens</strong> inside Polar.
-            </p>
-            <Button
-              variant="destructive"
-              className="w-full"
-              onClick={() => disconnectMutation.mutate()}
-              disabled={!data?.connected || disconnectMutation.isPending}
-            >
-              {disconnectMutation.isPending ? (
-                <>
-                  <Loader2 className="animate-spin h-4 w-4 mr-2" />
-                  Disconnecting...
-                </>
-              ) : (
-                <>
-                  <Trash2 className="h-4 w-4 mr-2" />
-                  Disconnect Polar
-                </>
-              )}
-            </Button>
-          </Card>
+            <section className={orgStyles.card}>
+              <h3 className={orgStyles.cardTitle}>
+                Disconnect Polar account
+              </h3>
+              <p style={{ margin: 0, color: "var(--text-secondary)" }}>
+                This removes the webhook endpoint we created in your Polar
+                organization and deletes your stored access token.
+              </p>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: "var(--text-sm)",
+                  color: "var(--text-secondary)",
+                }}
+              >
+                For extra safety you can also revoke the token in{" "}
+                <strong>Settings → Access Tokens</strong> inside Polar.
+              </p>
+              <div>
+                <Button
+                  type="button"
+                  variant="danger"
+                  loading={disconnectMutation.isPending}
+                  onClick={() => disconnectMutation.mutate()}
+                  disabled={!data?.connected || disconnectMutation.isPending}
+                >
+                  {disconnectMutation.isPending
+                    ? "Disconnecting"
+                    : "Disconnect Polar"}
+                </Button>
+              </div>
+            </section>
           )}
         </TabsContent>
 
-        {/* EMBED SCRIPT */}
         <TabsContent value="embed-script">
-          <Card className="p-6 space-y-4">
-            <h4 className="text-lg font-semibold">Embed the Tracking Script</h4>
-            <p className="text-muted-foreground">
+          <section className={orgStyles.card}>
+            <h3 className={orgStyles.cardTitle}>
+              Embed the tracking script
+            </h3>
+            <p style={{ margin: 0, color: "var(--text-secondary)" }}>
               After connecting, embed the following script for tracking.
             </p>
             <FrameworkInstructions />
-          </Card>
+          </section>
         </TabsContent>
 
-        {/* TRACK SIGNUP */}
         <TabsContent value="track-signup">
-          <Card className="p-6">
+          <section className={orgStyles.card}>
             <SignupTrackingInstructions />
-          </Card>
+          </section>
         </TabsContent>
 
-        {/* EMBED CHECKOUT */}
         <TabsContent value="embed-checkout">
           <EmbedPolarCheckout />
         </TabsContent>

@@ -1,14 +1,16 @@
 "use client"
+
 import React, { useState } from "react"
+import { useForm } from "react-hook-form"
+import { Form } from "@/components/ui/form"
 import { AppDialog } from "@/components/ui-custom/AppDialog"
 import { TextareaField } from "@/components/Auth/FormFields"
 import { MultiAssetUpload } from "@/components/ui-custom/MultiAssetUpload"
-import { useForm } from "react-hook-form"
-import { Form } from "@/components/ui/form"
+import { MultiAffiliateSelector } from "@/components/ui-custom/MultiAffiliateSelector"
 import { useAppMutation } from "@/hooks/useAppMutation"
 import { broadcastTeamAffiliateUpdate } from "@/app/(organization)/organization/[orgId]/teams/dashboard/affiliates/action"
 import { broadcastAffiliateUpdate } from "@/app/(organization)/organization/[orgId]/dashboard/affiliates/action"
-import { MultiAffiliateSelector } from "@/components/ui-custom/MultiAffiliateSelector"
+import styles from "./ui-chunk1.module.css"
 
 type Props = {
   open: boolean
@@ -56,62 +58,49 @@ export function AffiliateUpdateDialog({
     <AppDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Affiliate Update"
-      description="Send a message and marketing resources to your affiliates."
-      confirmText="Send Update"
+      title="Send affiliate update"
+      description="Share announcements and marketing assets with your partners."
+      confirmText="Send update"
       confirmLoading={mutation.isPending}
       onConfirm={form.handleSubmit(onSubmit)}
       affiliate={false}
+      maxWidth={560}
     >
       <Form {...form}>
-        {/* 🟢 Internal Scroll Container
-            max-h-[calc(100vh-300px)]: Subtracts space for Header + Footer
-            overflow-y-auto: Enables scroll only when content exceeds height
-            px-1: Prevents focus rings from being cut off on the sides
-        */}
-        <div className="max-h-[60vh] overflow-y-auto px-1 pr-3 custom-scrollbar">
-          <div className="space-y-6 pb-4">
-            {" "}
-            {/* Added pb-4 so the last image isn't flush against the scroll edge */}
-            {/* Section 1: Recipients */}
-            <div className="space-y-2">
-              <label className="text-sm font-semibold">
-                1. Select Recipients
-              </label>
-              <p className="text-[10px] text-muted-foreground">
-                Defaults to all active affiliates if none are selected.
-              </p>
-              <MultiAffiliateSelector
-                orgId={orgId}
-                isTeam={isTeam}
-                selectedIds={selectedIds}
-                onSelectionChange={setSelectedIds}
-              />
-            </div>
-            {/* Section 2: Message */}
-            <div className="space-y-2">
-              <TextareaField
-                control={form.control}
-                name="message"
-                label="2. Message Content"
-                placeholder="Write your update here..."
-                rows={4}
-                affiliate={false}
-              />
-            </div>
-            {/* Section 3: Assets */}
-            <div className="space-y-2">
-              <label className="text-sm font-semibold">
-                3. Marketing Assets
-              </label>
-              <p className="text-[10px] text-muted-foreground mb-2">
-                Attached images will be displayed in the email.
-              </p>
-              <MultiAssetUpload
-                uploadId="affiliate-broadcast"
-                onImagesChange={setImageUrls}
-              />
-            </div>
+        <div className={styles.scrollStack}>
+          <div className={styles.dialogSection}>
+            <label className={styles.sectionLabel}>Recipients</label>
+            <p className={styles.sectionHint}>
+              Leave empty to send to all active affiliates.
+            </p>
+            <MultiAffiliateSelector
+              orgId={orgId}
+              isTeam={isTeam}
+              selectedIds={selectedIds}
+              onSelectionChange={setSelectedIds}
+            />
+          </div>
+
+          <div className={styles.dialogSection}>
+            <TextareaField
+              control={form.control}
+              name="message"
+              label="Message"
+              placeholder="Write your update here"
+              rows={4}
+              affiliate={false}
+            />
+          </div>
+
+          <div className={styles.dialogSection}>
+            <label className={styles.sectionLabel}>Marketing assets</label>
+            <p className={styles.sectionHint}>
+              Attached images are included in the email.
+            </p>
+            <MultiAssetUpload
+              uploadId="affiliate-broadcast"
+              onImagesChange={setImageUrls}
+            />
           </div>
         </div>
       </Form>

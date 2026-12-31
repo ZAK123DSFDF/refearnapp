@@ -6,10 +6,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { KeyRound, Loader2, Trash2 } from "lucide-react"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Card } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
+import { KeyRound } from "lucide-react"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/arc/tabs/tabs"
+import { Button } from "@/components/arc/button/button"
+import { Alert } from "@/components/arc/alert/alert"
+import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import { Form } from "@/components/ui/form"
 import { InputField } from "@/components/Auth/FormFields"
 import { InfoCard } from "@/components/ui-custom/InfoCard"
@@ -20,6 +21,8 @@ import {
   disconnectPaypalApiKey,
   getPaypalAccountStatus,
 } from "@/app/(organization)/organization/[orgId]/dashboard/payout/paypalActions"
+import orgStyles from "@/components/pages/Dashboard/org-dashboard.module.css"
+import styles from "@/components/ui-custom/ui-chunk3.module.css"
 
 const paypalSchema = z.object({
   clientId: z.string().min(1, "Client ID is required"),
@@ -97,26 +100,21 @@ export default function PaypalIntegration({
     })
 
   if (!isTeam && isPending) {
-    return (
-      <div className="flex items-center justify-center py-10">
-        <Loader2 className="animate-spin h-6 w-6 text-muted-foreground" />
-      </div>
-    )
+    return <Skeleton lines={4} label="Loading status" />
   }
 
   const connected = data?.connected === true
 
   return (
-    <div className="space-y-6">
-      <h3 className="text-xl font-semibold">PayPal Payouts Integration</h3>
+    <div style={{ display: "grid", gap: "var(--space-5)" }}>
+      <h2 className={orgStyles.cardTitle}>PayPal payouts integration</h2>
 
       <Tabs defaultValue="connect" className="w-full">
-        <TabsList className="grid grid-cols-1 sm:grid-cols-2 w-full sm:w-fit h-auto gap-2 p-2">
+        <TabsList>
           <TabsTrigger value="connect">Connect</TabsTrigger>
           <TabsTrigger value="disconnect">Disconnect</TabsTrigger>
         </TabsList>
 
-        {/* CONNECT */}
         <TabsContent value="connect">
           {isTeam ? (
             <OwnerOnlyIntegrationNotice
@@ -125,20 +123,22 @@ export default function PaypalIntegration({
               note="Contact the organization owner to manage payout API credentials."
             />
           ) : (
-            <Card className="p-6 space-y-5">
-              <h4 className="text-lg font-semibold">
-                Connect Your PayPal Payouts API
-              </h4>
+            <section className={orgStyles.card}>
+              <h3 className={orgStyles.cardTitle}>
+                Connect your PayPal Payouts API
+              </h3>
 
               {error && (
-                <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                <Alert tone="danger" title="Could not load PayPal status">
                   {(error as Error).message}
-                </div>
+                </Alert>
               )}
 
               {connected ? (
-                <div className="space-y-3">
-                  <p className="text-green-600 font-medium">✅ Connected</p>
+                <div style={{ display: "grid", gap: "var(--space-3)" }}>
+                  <Alert tone="success" title="Connected">
+                    Your PayPal account is connected.
+                  </Alert>
 
                   {data.webhookConnected ? (
                     <InfoCard title="Webhook connected" variant="success">
@@ -152,23 +152,29 @@ export default function PaypalIntegration({
                   )}
 
                   {data.lastPayoutError && (
-                    <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-                      <strong>Last payout error:</strong> {data.lastPayoutError}
-                    </div>
+                    <Alert tone="danger" title="Last payout error">
+                      {data.lastPayoutError}
+                    </Alert>
                   )}
 
-                  <p className="text-sm text-muted-foreground">
+                  <p
+                    style={{
+                      margin: 0,
+                      fontSize: "var(--text-sm)",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
                     Enable monthly automatic payouts in{" "}
                     <Link
                       href={`/organization/${orgId}/dashboard/settings#payout-automation`}
-                      className="text-primary underline underline-offset-4"
+                      className={styles.inlineLink}
                     >
                       Settings
                     </Link>
                     , or send manual payouts from{" "}
                     <Link
                       href={`/organization/${orgId}/dashboard/payout`}
-                      className="text-primary underline underline-offset-4"
+                      className={styles.inlineLink}
                     >
                       Payouts
                     </Link>
@@ -176,7 +182,13 @@ export default function PaypalIntegration({
                   </p>
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: "var(--text-sm)",
+                    color: "var(--text-secondary)",
+                  }}
+                >
                   Create a REST app at <em>developer.paypal.com</em> with{" "}
                   <strong>Payouts</strong> enabled, then paste your Client ID
                   and Secret below. Payouts pull from your PayPal balance.
@@ -186,9 +198,9 @@ export default function PaypalIntegration({
               <Form {...form}>
                 <form
                   onSubmit={form.handleSubmit(onSubmit)}
-                  className="space-y-4"
+                  style={{ display: "grid", gap: "var(--space-4)" }}
                 >
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className={styles.twoCol}>
                     <InputField
                       control={form.control}
                       name="clientId"
@@ -210,29 +222,26 @@ export default function PaypalIntegration({
                       affiliate={false}
                     />
                   </div>
-                  <Button
-                    type="submit"
-                    className="w-full"
-                    disabled={connected || connectMutation.isPending}
-                  >
-                    {connectMutation.isPending ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Connecting...
-                      </>
-                    ) : connected ? (
-                      "Already Connected"
-                    ) : (
-                      "Connect PayPal"
-                    )}
-                  </Button>
+                  <div>
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      loading={connectMutation.isPending}
+                      disabled={connected || connectMutation.isPending}
+                    >
+                      {connectMutation.isPending
+                        ? "Connecting"
+                        : connected
+                          ? "Already connected"
+                          : "Connect PayPal"}
+                    </Button>
+                  </div>
                 </form>
               </Form>
-            </Card>
+            </section>
           )}
         </TabsContent>
 
-        {/* DISCONNECT */}
         <TabsContent value="disconnect">
           {isTeam ? (
             <OwnerOnlyIntegrationNotice
@@ -241,33 +250,28 @@ export default function PaypalIntegration({
               note="Contact the organization owner to manage payout API credentials."
             />
           ) : (
-            <Card className="p-6 space-y-4">
-              <h4 className="text-lg font-semibold">
-                Disconnect PayPal Account
-              </h4>
-              <p className="text-muted-foreground">
+            <section className={orgStyles.card}>
+              <h3 className={orgStyles.cardTitle}>
+                Disconnect PayPal account
+              </h3>
+              <p style={{ margin: 0, color: "var(--text-secondary)" }}>
                 This removes the webhook registered in your PayPal account and
                 deletes your stored credentials. Automatic payouts will stop.
               </p>
-              <Button
-                variant="destructive"
-                className="w-full"
-                onClick={() => disconnectMutation.mutate()}
-                disabled={!connected || disconnectMutation.isPending}
-              >
-                {disconnectMutation.isPending ? (
-                  <>
-                    <Loader2 className="animate-spin h-4 w-4 mr-2" />
-                    Disconnecting...
-                  </>
-                ) : (
-                  <>
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Disconnect PayPal
-                  </>
-                )}
-              </Button>
-            </Card>
+              <div>
+                <Button
+                  type="button"
+                  variant="danger"
+                  loading={disconnectMutation.isPending}
+                  onClick={() => disconnectMutation.mutate()}
+                  disabled={!connected || disconnectMutation.isPending}
+                >
+                  {disconnectMutation.isPending
+                    ? "Disconnecting"
+                    : "Disconnect PayPal"}
+                </Button>
+              </div>
+            </section>
           )}
         </TabsContent>
       </Tabs>

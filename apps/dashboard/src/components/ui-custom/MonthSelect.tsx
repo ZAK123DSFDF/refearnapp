@@ -1,15 +1,8 @@
 "use client"
 
-import React from "react"
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select"
-import { getResponsiveSelectWidth } from "@/util/GetResponsiveSelectWidth"
-import { cn } from "@/lib/utils"
+import React, { useMemo } from "react"
+import { Select } from "@/components/arc/select/select"
+import styles from "./ui-chunk2.module.css"
 
 interface Props {
   value: { year?: number; month?: number }
@@ -19,85 +12,78 @@ interface Props {
   affiliate: boolean
 }
 
+const MONTH_OPTIONS = [
+  { value: "all", label: "All months" },
+  { value: "1", label: "Jan" },
+  { value: "2", label: "Feb" },
+  { value: "3", label: "Mar" },
+  { value: "4", label: "Apr" },
+  { value: "5", label: "May" },
+  { value: "6", label: "Jun" },
+  { value: "7", label: "Jul" },
+  { value: "8", label: "Aug" },
+  { value: "9", label: "Sep" },
+  { value: "10", label: "Oct" },
+  { value: "11", label: "Nov" },
+  { value: "12", label: "Dec" },
+]
+
 export default function MonthSelect({
   value,
   onChange,
   disabled,
   isPreview = false,
-  affiliate,
 }: Props) {
-  const now = new Date()
-  const START_YEAR = 1990
-  const years = Array.from(
-    { length: now.getUTCFullYear() - START_YEAR + 1 },
-    (_, i) => now.getUTCFullYear() - i
-  )
+  const yearOptions = useMemo(() => {
+    const startYear = 2020
+    const currentYear = 2026
+    const years = Array.from(
+      { length: currentYear - startYear + 1 },
+      (_, i) => currentYear - i
+    )
+    return [
+      { value: "all", label: "All years" },
+      ...years.map((y) => ({ value: String(y), label: String(y) })),
+    ]
+  }, [])
 
   return (
-    <div className={`flex gap-2 ${isPreview ? "text-xs" : ""}`}>
-      {/* Year Select */}
-      <Select
-        value={value.year ? value.year.toString() : "all"}
-        onValueChange={(yearVal) =>
-          onChange(
-            yearVal === "all" ? undefined : parseInt(yearVal),
-            value.month // keep month
-          )
-        }
-        disabled={disabled}
+    <div className={styles.monthSelectGroup}>
+      <div
+        className={`${styles.monthSelectSlot} ${isPreview ? styles.monthSelectCompact : ""}`}
       >
-        <SelectTrigger
-          affiliate={affiliate}
-          className={cn(getResponsiveSelectWidth(isPreview))}
-          aria-disabled={disabled}
-        >
-          <SelectValue placeholder="Year" />
-        </SelectTrigger>
-        <SelectContent affiliate={affiliate}>
-          <SelectItem affiliate={affiliate} value="all">
-            All
-          </SelectItem>
-          {years.map((y) => (
-            <SelectItem affiliate={affiliate} key={y} value={y.toString()}>
-              {y}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        <Select
+          label="Year"
+          placeholder="All years"
+          options={yearOptions}
+          value={value.year ? String(value.year) : "all"}
+          disabled={disabled}
+          onValueChange={(yearVal) =>
+            onChange(
+              yearVal === "all" ? undefined : parseInt(yearVal, 10),
+              value.month
+            )
+          }
+        />
+      </div>
 
-      {/* Month Select */}
-      <Select
-        value={value.month ? value.month.toString() : "all"}
-        onValueChange={(monthVal) =>
-          onChange(
-            value.year, // ✅ year first
-            monthVal === "all" ? undefined : parseInt(monthVal)
-          )
-        }
-        disabled={!value.year || disabled}
+      <div
+        className={`${styles.monthSelectSlot} ${isPreview ? styles.monthSelectCompact : ""}`}
       >
-        <SelectTrigger
-          affiliate={affiliate}
-          className={cn(getResponsiveSelectWidth(isPreview))}
-          aria-disabled={!value.year || disabled}
-        >
-          <SelectValue placeholder="Month" />
-        </SelectTrigger>
-        <SelectContent affiliate={affiliate}>
-          <SelectItem affiliate={affiliate} value="all">
-            All
-          </SelectItem>
-          {Array.from({ length: 12 }, (_, i) => (
-            <SelectItem
-              affiliate={affiliate}
-              key={i + 1}
-              value={(i + 1).toString()}
-            >
-              {new Date(0, i).toLocaleString("default", { month: "short" })}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        <Select
+          label="Month"
+          placeholder="All months"
+          options={MONTH_OPTIONS}
+          value={value.month ? String(value.month) : "all"}
+          disabled={!value.year || disabled}
+          onValueChange={(monthVal) =>
+            onChange(
+              value.year,
+              monthVal === "all" ? undefined : parseInt(monthVal, 10)
+            )
+          }
+        />
+      </div>
     </div>
   )
 }

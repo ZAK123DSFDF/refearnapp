@@ -1,6 +1,9 @@
+"use client"
+
 import { useState, useEffect, useRef } from "react"
-import { InputField } from "@/components/Auth/FormFields"
 import { parse } from "tldts"
+import { Alert } from "@/components/arc/alert/alert"
+import { InputField } from "@/components/Auth/FormFields"
 import { generateUniqueSubdomain } from "@/util/GenerateUniqueDomain"
 
 export function DomainInputField({
@@ -26,35 +29,29 @@ export function DomainInputField({
 
   useEffect(() => {
     if (!createMode) return
-
-    const nameLength = companyName.length
-    if (nameLength === 0) {
+    if (companyName.length === 0) {
       form.setValue("defaultDomain", "")
       lastGeneratedName.current = ""
       return
     }
-
-    if (nameLength > 2 && companyName !== lastGeneratedName.current) {
+    if (companyName.length > 2 && companyName !== lastGeneratedName.current) {
       lastGeneratedName.current = companyName
       const generated = generateUniqueSubdomain(companyName)
       form.setValue("defaultDomain", generated)
     }
   }, [companyName, createMode, form])
+
   const normalized = domainValue.replace(/^https?:\/\//, "").toLowerCase()
 
   useEffect(() => {
-    const normalized = domainValue.replace(/^https?:\/\//, "").toLowerCase()
-    let newType: any = null
+    const clean = domainValue.replace(/^https?:\/\//, "").toLowerCase()
+    let newType: "platform" | "custom-main" | "custom-subdomain" | null = null
 
-    if (!normalized) newType = null
-    // Check if it's a platform subdomain (either just 'apple' or 'apple.base.com')
-    else if (
-      normalized.endsWith(`.${baseDomain}`) ||
-      !normalized.includes(".")
-    ) {
+    if (!clean) newType = null
+    else if (clean.endsWith(`.${baseDomain}`) || !clean.includes(".")) {
       newType = "platform"
     } else {
-      const parsed = parse(normalized)
+      const parsed = parse(clean)
       if (parsed.domain) {
         newType = parsed.subdomain ? "custom-subdomain" : "custom-main"
       }
@@ -63,6 +60,7 @@ export function DomainInputField({
     setDomainType(newType)
     onDomainTypeChange?.(newType)
   }, [domainValue, baseDomain, onDomainTypeChange])
+
   const displayDomain =
     !domainValue || !normalized
       ? ""
@@ -71,48 +69,47 @@ export function DomainInputField({
           ? normalized
           : `${normalized}.${baseDomain}`
         : normalized
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-end gap-2">
-        <div className="flex-1">
-          <InputField
-            control={control}
-            name="defaultDomain"
-            label="Default Domain"
-            placeholder="your-subdomain or customdomain.com"
-            type="text"
-            affiliate={false}
-            leading="https://"
-          />
-        </div>
-      </div>
 
-      <p className="text-sm mt-1 text-muted-foreground">
+  return (
+    <div style={{ display: "grid", gap: 8 }}>
+      <InputField
+        control={control}
+        name="defaultDomain"
+        label="Default domain"
+        placeholder="your-subdomain or customdomain.com"
+        type="text"
+        affiliate={false}
+        leading="https://"
+      />
+
+      <p
+        style={{
+          margin: 0,
+          fontSize: "var(--text-xs)",
+          color: "var(--text-secondary)",
+        }}
+      >
         {!domainValue
           ? "Enter a subdomain or custom domain."
           : domainType === "platform"
-            ? `This will be your subdomain: https://${displayDomain}`
+            ? `Subdomain: https://${displayDomain}`
             : domainType === "custom-main"
-              ? `This will be your custom main domain: https://${displayDomain}`
+              ? `Custom main domain: https://${displayDomain}`
               : domainType === "custom-subdomain"
-                ? `This will be your custom subdomain: https://${displayDomain}`
+                ? `Custom subdomain: https://${displayDomain}`
                 : ""}
       </p>
-      {/* ⚠️ Add the warning right here */}
+
       {process.env.NEXT_PUBLIC_SELF_HOSTED === "true" &&
         domainType !== null &&
         domainType !== "platform" &&
         domainValue !== "" && (
-          <div className="mt-2 p-2 bg-blue-50 border border-blue-100 rounded">
-            <p className="text-xs text-blue-700">
-              ℹ️ <strong>Self-hosted mode:</strong> Point this domain&#39;s A or
-              CNAME record to your server (<strong>DNS only</strong> on
-              Cloudflare), then click <strong>Verify DNS</strong>. With{" "}
-              <strong>Docker + Caddy</strong>, SSL is issued automatically. If
-              using <strong>Coolify/Traefik</strong>, also add this domain in
-              your proxy dashboard.
-            </p>
-          </div>
+          <Alert tone="info" title="Self-hosted mode">
+            Point this domain&apos;s A or CNAME record to your server (DNS only
+            on Cloudflare), then click Verify DNS. Docker with Caddy issues SSL
+            automatically; on Coolify or Traefik, add the domain in your proxy
+            dashboard too.
+          </Alert>
         )}
     </div>
   )

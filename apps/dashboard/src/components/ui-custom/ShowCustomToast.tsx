@@ -1,79 +1,38 @@
-// utils/showCustomToast.ts
-import { useToast } from "@/hooks/use-toast"
-import { useAtomValue } from "jotai"
-import { toastCustomizationAtom } from "@/store/DashboardCustomizationAtom"
+"use client"
 
-type ToastType = "success" | "error"
+import { useCallback } from "react"
+import { useSetAtom } from "jotai"
+import { useToastStack } from "@/components/arc/toast-stack/toast-stack"
+import {
+  activeToastThemeAtom,
+  type CustomToastType,
+} from "@/components/ui-custom/ArcToastHost"
 
 export const useCustomToast = () => {
-  const {
-    toastBackgroundColor,
-    toastTitleColor,
-    toastDescriptionColor,
-    toastErrorBackgroundColor,
-    toastErrorTitleColor,
-    toastErrorDescriptionColor,
-  } = useAtomValue(toastCustomizationAtom)
-  const { toast } = useToast()
-  const showCustomToast = ({
-    type,
-    title,
-    description,
-    affiliate,
-  }: {
-    type: ToastType
-    title: string
-    description: string
-    affiliate: boolean
-  }) => {
-    const isError = type === "error"
+  const { toast } = useToastStack()
+  const setActiveToastTheme = useSetAtom(activeToastThemeAtom)
 
-    const titleColor = isError
-      ? affiliate && toastErrorTitleColor
-      : affiliate && toastTitleColor
-    const descriptionColor = isError
-      ? affiliate && toastErrorDescriptionColor
-      : affiliate && toastDescriptionColor
-
-    const backgroundColor = isError
-      ? affiliate && toastErrorBackgroundColor
-      : affiliate && toastBackgroundColor
-
-    toast({
-      title: (
-        <span
-          className="font-semibold"
-          style={{ color: titleColor || undefined }}
-        >
-          {title}
-        </span>
-      ) as unknown as string,
-      description: (
-        <span
-          className="text-sm"
-          style={{ color: descriptionColor || undefined }}
-        >
-          {description}
-        </span>
-      ),
-      ...(isError &&
-        !toastErrorBackgroundColor &&
-        !toastErrorTitleColor &&
-        !toastErrorDescriptionColor && { variant: "destructive" }),
-      ...(!isError &&
-        !toastBackgroundColor &&
-        !toastTitleColor &&
-        !toastDescriptionColor && { variant: "default" }),
-      ...(backgroundColor
-        ? {
-            style: {
-              backgroundColor,
-              border: "none",
-            },
-          }
-        : {}),
-    })
-  }
+  const showCustomToast = useCallback(
+    ({
+      type,
+      title,
+      description,
+      affiliate,
+    }: {
+      type: CustomToastType
+      title: string
+      description: string
+      affiliate: boolean
+    }) => {
+      setActiveToastTheme({ affiliate, type })
+      toast({
+        type,
+        title,
+        description,
+      })
+    },
+    [setActiveToastTheme, toast]
+  )
 
   return { showCustomToast }
 }

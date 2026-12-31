@@ -1,4 +1,5 @@
 import React from "react"
+import styles from "./ui-chunk3.module.css"
 
 export const FormSection = ({
   title,
@@ -14,21 +15,22 @@ export const FormSection = ({
   borderBottom?: boolean
 }) => {
   return (
-    <div className="space-y-3">
-      {/* Optional top border */}
-      {borderTop && <div className="h-px bg-border mb-3" />}
-
+    <div
+      className={[
+        styles.formSection,
+        borderTop ? styles.formSectionTop : "",
+        borderBottom ? styles.formSectionBottom : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <div>
-        <h3 className="text-base font-semibold text-gray-900">{title}</h3>
+        <h3 className={styles.formSectionTitle}>{title}</h3>
         {description && (
-          <p className="text-sm text-gray-600 mt-1">{description}</p>
+          <p className={styles.formSectionDesc}>{description}</p>
         )}
       </div>
-
-      <div className="space-y-4">{children}</div>
-
-      {/* Optional bottom border */}
-      {borderBottom && <div className="h-px bg-border mt-3" />}
+      <div className={styles.formSectionBody}>{children}</div>
     </div>
   )
 }

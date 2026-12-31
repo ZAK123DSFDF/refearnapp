@@ -1,0 +1,506 @@
+/* MonthSelect */
+.monthSelectGroup {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.monthSelectSlot {
+  width: 120px;
+  min-width: 0;
+}
+
+.monthSelectCompact {
+  width: 96px;
+}
+
+/* UnpaidPicker */
+.unpaidPopover {
+  width: 280px;
+  padding: var(--space-3);
+}
+
+.unpaidStack {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.unpaidTitle {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.unpaidList {
+  display: grid;
+  gap: 2px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.unpaidRow {
+  display: flex;
+  align-items: center;
+  border-radius: calc(var(--radius-control) - 4px);
+  padding-inline: 4px;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.unpaidRow:hover {
+  background: var(--surface-muted);
+}
+
+.unpaidFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* CsvUpload */
+.csvPopover {
+  width: min(calc(100vw - 32px), 380px);
+  padding: var(--space-4);
+}
+
+.csvStack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.csvList {
+  display: grid;
+  gap: var(--space-2);
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+/* PayoutTable layout & spacing */
+.payoutControlsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.payoutStatusLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.statusLinkChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.statusLinkChip:hover {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--foreground);
+}
+
+.statusLinkActive {
+  background: color-mix(in oklab, var(--success) 10%, var(--surface));
+  border-color: color-mix(in oklab, var(--success) 24%, var(--surface));
+  color: var(--success);
+}
+
+.payoutTableControls {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.payoutActionBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.actionGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pendingCheckBox {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-3) 0 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.selectedMonthsChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 4px 0 10px;
+  border: 1px solid color-mix(in oklab, var(--accent) 28%, var(--surface));
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--link-accent);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.chipClearBtn {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.chipClearBtn:hover {
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+}
+
+.eligibleCell {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.eligibleAmount {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--success);
+}
+
+.eligibleMetaRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+/* PayoutHistoryPanel */
+.historyStack {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.batchCard {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.batchTrigger {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-4) var(--space-5);
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.batchTrigger:hover {
+  background: var(--surface-muted);
+}
+
+.batchHeadLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.batchTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.batchTitle {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.batchMeta {
+  margin: 2px 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.batchAmountCol {
+  text-align: right;
+  flex: none;
+}
+
+.batchAmount {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.batchTableWrap {
+  border-top: 1px solid var(--border-subtle);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.batchTable {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.batchTable th {
+  height: 36px;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.batchTable td {
+  padding: 10px var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.batchTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.monoText {
+  font-family: var(--font-geist-mono, ui-monospace, monospace);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+/* PayoutConfirmDialog */
+.confirmStack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.confirmSummary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface-muted);
+}
+
+.confirmStat {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+}
+
+.confirmLabel {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.confirmValue {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 500;
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.confirmValueSuccess {
+  color: var(--success);
+}
+
+.confirmHint {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-body);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.confirmFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.confirmTableWrap {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.confirmMobileList {
+  display: none;
+  gap: var(--space-2);
+}
+
+.confirmMobileCard {
+  display: grid;
+  gap: 6px;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius-panel) - 4px);
+  background: var(--surface);
+}
+
+/* AssignAffiliateForm */
+.formStack {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.twoCol {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.subPanel {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface-muted);
+}
+
+.subPanelTitle {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.formFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Domains DNS panel */
+.dnsStack {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.dnsBox {
+  display: grid;
+  gap: 6px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius-panel) - 4px);
+  background: var(--surface-muted);
+  font-family: var(--font-geist-mono, ui-monospace, monospace);
+  font-size: var(--text-xs);
+  color: var(--foreground);
+}
+
+.dnsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dnsKey {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+@media (max-width: 760px) {
+  .confirmSummary,
+  .twoCol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .confirmTableWrap {
+    display: none;
+  }
+
+  .confirmMobileList {
+    display: grid;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unpaidRow,
+  .statusLinkChip,
+  .batchTrigger {
+    transition: none;
+  }
+}

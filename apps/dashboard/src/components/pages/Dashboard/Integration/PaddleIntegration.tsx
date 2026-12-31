@@ -5,10 +5,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { KeyRound, Loader2, Trash2 } from "lucide-react"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Card } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
+import { KeyRound } from "lucide-react"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/arc/tabs/tabs"
+import { Button } from "@/components/arc/button/button"
+import { Alert } from "@/components/arc/alert/alert"
+import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import { Form } from "@/components/ui/form"
 import { InputField } from "@/components/Auth/FormFields"
 import { InfoCard } from "@/components/ui-custom/InfoCard"
@@ -19,6 +20,7 @@ import SignupTrackingInstructions from "@/components/pages/Dashboard/Integration
 import EmbedCheckout from "@/components/pages/Dashboard/Integration/Paddle/EmbedCheckout"
 import { OwnerOnlyIntegrationNotice } from "@/components/pages/Dashboard/Integration/OwnerOnlyIntegrationNotice"
 import { PADDLE_REQUIRED_PERMISSIONS } from "@/util/integration/paddle/constants"
+import orgStyles from "@/components/pages/Dashboard/org-dashboard.module.css"
 
 const apiKeySchema = z.object({
   apiKey: z.string().min(1, "API key cannot be empty"),
@@ -40,7 +42,6 @@ export default function PaddleIntegration({
     defaultValues: { apiKey: "" },
   })
 
-  // Connection status (verified live against Paddle by the backend; owner-only)
   const { data, isPending } = useQuery({
     queryKey: ["paddleStatus", orgId],
     enabled: !isTeam,
@@ -54,7 +55,7 @@ export default function PaddleIntegration({
       if (!res.ok) {
         showCustomToast({
           type: "error",
-          title: "Failed to Load Paddle Status",
+          title: "Failed to load Paddle status",
           description:
             data.toast || "Something went wrong while checking Paddle status.",
           affiliate: false,
@@ -130,38 +131,35 @@ export default function PaddleIntegration({
     connectMutation.mutate(values.apiKey.trim())
 
   if (!isTeam && isPending) {
-    return (
-      <div className="flex items-center justify-center py-10">
-        <Loader2 className="animate-spin h-6 w-6 text-muted-foreground" />
-      </div>
-    )
+    return <Skeleton lines={4} label="Loading status" />
   }
 
   return (
-    <div className="space-y-6">
-      <h3 className="text-xl font-semibold">Paddle Integration</h3>
+    <div style={{ display: "grid", gap: "var(--space-5)" }}>
+      <h2 className={orgStyles.cardTitle}>Paddle integration</h2>
       <Tabs defaultValue="connect" className="w-full">
-        <TabsList className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 w-full h-auto gap-3 p-2">
+        <TabsList>
           <TabsTrigger value="connect">Connect</TabsTrigger>
           <TabsTrigger value="disconnect">Disconnect</TabsTrigger>
-          <TabsTrigger value="embedScript">Embed Script</TabsTrigger>
-          <TabsTrigger value="track-signup">Track Signup</TabsTrigger>
-          <TabsTrigger value="embedCheckout">Embed Checkout</TabsTrigger>
+          <TabsTrigger value="embedScript">Embed script</TabsTrigger>
+          <TabsTrigger value="track-signup">Track signup</TabsTrigger>
+          <TabsTrigger value="embedCheckout">Embed checkout</TabsTrigger>
         </TabsList>
 
-        {/* CONNECT */}
         <TabsContent value="connect">
           {isTeam ? (
             <OwnerOnlyIntegrationNotice provider="Paddle" action="connect" />
           ) : (
-            <Card className="p-6 space-y-5">
-              <h4 className="text-lg font-semibold">
-                Connect Your Paddle Account
-              </h4>
+            <section className={orgStyles.card}>
+              <h3 className={orgStyles.cardTitle}>
+                Connect your Paddle account
+              </h3>
 
               {data?.connected ? (
-                <div className="space-y-3">
-                  <p className="text-green-600 font-medium">✅ Connected</p>
+                <div style={{ display: "grid", gap: "var(--space-3)" }}>
+                  <Alert tone="success" title="Connected">
+                    Your Paddle account is connected.
+                  </Alert>
 
                   {data.legacy && (
                     <InfoCard title="Legacy webhook connection" variant="info">
@@ -192,10 +190,19 @@ export default function PaddleIntegration({
                 </div>
               ) : (
                 <>
-                  <ol className="list-decimal pl-6 space-y-2 text-sm">
+                  <ol
+                    style={{
+                      margin: 0,
+                      paddingLeft: 20,
+                      display: "grid",
+                      gap: "var(--space-2)",
+                      fontSize: "var(--text-sm)",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
                     <li>
-                      Log in to Paddle, click your <strong>profile</strong>,
-                      then go to{" "}
+                      Log in to Paddle, click your <strong>profile</strong>, then
+                      go to{" "}
                       <strong>
                         Settings → Developer Tools → Authentication
                       </strong>
@@ -207,11 +214,23 @@ export default function PaddleIntegration({
                     </li>
                     <li>
                       Grant these permissions:
-                      <div className="mt-2 flex flex-wrap gap-2">
+                      <div
+                        style={{
+                          marginTop: 8,
+                          display: "flex",
+                          flexWrap: "wrap",
+                          gap: 6,
+                        }}
+                      >
                         {PADDLE_REQUIRED_PERMISSIONS.map((p) => (
                           <code
                             key={p}
-                            className="bg-muted px-2 py-0.5 rounded text-xs"
+                            style={{
+                              background: "var(--surface-muted)",
+                              padding: "2px 6px",
+                              borderRadius: 6,
+                              fontSize: "var(--text-xs)",
+                            }}
                           >
                             {p}
                           </code>
@@ -223,7 +242,13 @@ export default function PaddleIntegration({
                       shown once.
                     </li>
                   </ol>
-                  <p className="text-sm text-muted-foreground">
+                  <p
+                    style={{
+                      margin: 0,
+                      fontSize: "var(--text-sm)",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
                     We use the key to import your existing discounts and create
                     a webhook destination automatically. The key is stored
                     encrypted. You don&apos;t need to set up anything else in
@@ -235,99 +260,96 @@ export default function PaddleIntegration({
               <Form {...form}>
                 <form
                   onSubmit={form.handleSubmit(onSubmit)}
-                  className="space-y-4"
+                  style={{ display: "grid", gap: "var(--space-4)" }}
                 >
                   <InputField
                     control={form.control}
                     name="apiKey"
-                    label="Paddle API Key"
+                    label="Paddle API key"
                     placeholder="pdl_live_apikey_..."
                     type="password"
                     icon={KeyRound}
                     disabled={!!data?.connected}
                     affiliate={false}
                   />
-                  <Button
-                    type="submit"
-                    className="w-full"
-                    disabled={!!data?.connected || connectMutation.isPending}
-                  >
-                    {connectMutation.isPending ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Connecting...
-                      </>
-                    ) : data?.connected ? (
-                      "Already Connected"
-                    ) : (
-                      "Connect Paddle"
-                    )}
-                  </Button>
+                  <div>
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      loading={connectMutation.isPending}
+                      disabled={!!data?.connected || connectMutation.isPending}
+                    >
+                      {connectMutation.isPending
+                        ? "Connecting"
+                        : data?.connected
+                          ? "Already connected"
+                          : "Connect Paddle"}
+                    </Button>
+                  </div>
                 </form>
               </Form>
-            </Card>
+            </section>
           )}
         </TabsContent>
 
-        {/* DISCONNECT */}
         <TabsContent value="disconnect">
           {isTeam ? (
             <OwnerOnlyIntegrationNotice provider="Paddle" action="disconnect" />
           ) : (
-            <Card className="p-6 space-y-4">
-              <h4 className="text-lg font-semibold">
-                Disconnect Paddle Account
-              </h4>
-              <p className="text-muted-foreground">
+            <section className={orgStyles.card}>
+              <h3 className={orgStyles.cardTitle}>
+                Disconnect Paddle account
+              </h3>
+              <p style={{ margin: 0, color: "var(--text-secondary)" }}>
                 This removes the webhook destination we created in your Paddle
                 account and deletes your stored API key.
               </p>
-              <p className="text-sm text-muted-foreground">
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: "var(--text-sm)",
+                  color: "var(--text-secondary)",
+                }}
+              >
                 For extra safety you can also revoke the key in click your{" "}
                 <strong>profile</strong>, then go to{" "}
                 <strong>Settings → Developer Tools → Authentication</strong>
               </p>
-              <Button
-                variant="destructive"
-                className="w-full"
-                onClick={() => disconnectMutation.mutate()}
-                disabled={!data?.connected || disconnectMutation.isPending}
-              >
-                {disconnectMutation.isPending ? (
-                  <>
-                    <Loader2 className="animate-spin h-4 w-4 mr-2" />
-                    Disconnecting...
-                  </>
-                ) : (
-                  <>
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Disconnect Paddle
-                  </>
-                )}
-              </Button>
-            </Card>
+              <div>
+                <Button
+                  type="button"
+                  variant="danger"
+                  loading={disconnectMutation.isPending}
+                  onClick={() => disconnectMutation.mutate()}
+                  disabled={!data?.connected || disconnectMutation.isPending}
+                >
+                  {disconnectMutation.isPending
+                    ? "Disconnecting"
+                    : "Disconnect Paddle"}
+                </Button>
+              </div>
+            </section>
           )}
         </TabsContent>
 
-        {/* EMBED SCRIPT */}
         <TabsContent value="embedScript">
-          <Card className="p-6 space-y-4">
-            <h4 className="text-lg font-semibold">Embed the Tracking Script</h4>
-            <p className="text-muted-foreground">
+          <section className={orgStyles.card}>
+            <h3 className={orgStyles.cardTitle}>
+              Embed the tracking script
+            </h3>
+            <p style={{ margin: 0, color: "var(--text-secondary)" }}>
               After connecting, embed the following script for tracking.
             </p>
             <FrameworkInstructions />
-          </Card>
+          </section>
         </TabsContent>
 
-        {/* TRACK SIGNUP */}
         <TabsContent value="track-signup">
-          <Card className="p-6">
+          <section className={orgStyles.card}>
             <SignupTrackingInstructions />
-          </Card>
+          </section>
         </TabsContent>
 
-        {/* EMBED CHECKOUT */}
         <TabsContent value="embedCheckout">
           <EmbedCheckout />
         </TabsContent>

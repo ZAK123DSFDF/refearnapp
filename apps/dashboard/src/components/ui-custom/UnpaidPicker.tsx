@@ -1,16 +1,18 @@
 "use client"
 
 import React from "react"
+import { Calendar, ChevronDown } from "lucide-react"
 import {
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectLabel,
-  SelectGroup,
-} from "@/components/ui/select"
-import { Button } from "@/components/ui/button"
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/arc/popover/popover"
+import { Button } from "@/components/arc/button/button"
+import { Checkbox } from "@/components/arc/checkbox/checkbox"
+import { Skeleton } from "@/components/arc/skeleton/skeleton"
+import { Alert } from "@/components/arc/alert/alert"
 import { UnpaidMonth } from "@/lib/types/organization/unpaidMonth"
-import { Checkbox } from "@/components/ui/checkbox"
+import styles from "./ui-chunk2.module.css"
 
 interface UnpaidSelectProps {
   months: UnpaidMonth[]
@@ -23,6 +25,12 @@ interface UnpaidSelectProps {
   open: boolean
   setOpen: React.Dispatch<React.SetStateAction<boolean>>
 }
+
+const monthLabelFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+})
 
 export default function UnpaidSelect({
   months,
@@ -49,71 +57,75 @@ export default function UnpaidSelect({
   }
 
   return (
-    <Select open={open} onOpenChange={setOpen} disabled={disabled}>
-      <SelectTrigger affiliate={false} className="w-[180px]">
-        {selection.length > 0 ? (
-          <span className="text-black">Unpaid Months ({selection.length})</span>
-        ) : (
-          <span className="text-black">Unpaid Months</span>
-        )}
-      </SelectTrigger>
-      <SelectContent affiliate={false} className="w-[280px] p-2">
-        <SelectGroup>
-          <SelectLabel>Select unpaid months</SelectLabel>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button type="button" variant="secondary" disabled={disabled}>
+          <Calendar size={15} strokeWidth={1.75} aria-hidden="true" />
+          <span>
+            {selection.length > 0
+              ? `Unpaid months (${selection.length})`
+              : "Unpaid months"}
+          </span>
+          <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
+        </Button>
+      </PopoverTrigger>
+
+      <PopoverContent align="start" className={styles.unpaidPopover}>
+        <div className={styles.unpaidStack}>
+          <p className={styles.unpaidTitle}>Select unpaid months</p>
+
           {error ? (
-            <div className="p-3 text-center text-sm text-red-500">{error}</div>
+            <Alert tone="danger" title="Could not load months">
+              {error}
+            </Alert>
           ) : loading ? (
-            <div className="flex items-center justify-center gap-2 p-2">
-              <span className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-gray-600" />
-              <span>Loading...</span>
-            </div>
+            <Skeleton lines={4} label="Loading unpaid months" />
+          ) : months.length === 0 ? (
+            <p className={styles.confirmHint}>No unpaid months found.</p>
           ) : (
-            <>
-              <div className="space-y-2 max-h-[300px] overflow-y-auto">
-                {months.map((m) => {
-                  const id = `${m.year}-${m.month}`
-                  const checked = selection.some(
-                    (x) => x.month === m.month && x.year === m.year
-                  )
-                  return (
-                    <div
-                      key={id}
-                      className="flex items-center gap-2 p-2 hover:bg-gray-50 rounded"
-                    >
-                      <Checkbox
-                        id={id}
-                        checked={checked}
-                        onCheckedChange={() => toggle(m)}
-                      />
-                      <label
-                        htmlFor={id}
-                        className="text-sm cursor-pointer flex-1"
-                      >
-                        {new Date(m.year, m.month - 1).toLocaleString(
-                          "default",
-                          {
-                            month: "long",
-                            year: "numeric",
-                          }
-                        )}
-                      </label>
-                    </div>
-                  )
-                })}
-              </div>
-              <div className="flex justify-end pt-2 border-t">
-                <Button
-                  size="sm"
-                  onClick={handleApply}
-                  disabled={selection.length === 0}
-                >
-                  Apply
-                </Button>
-              </div>
-            </>
+            <div className={styles.unpaidList}>
+              {months.map((m) => {
+                const id = `${m.year}-${m.month}`
+                const checked = selection.some(
+                  (x) => x.month === m.month && x.year === m.year
+                )
+                const label = monthLabelFormatter.format(
+                  new Date(Date.UTC(m.year, m.month - 1, 1))
+                )
+                return (
+                  <div key={id} className={styles.unpaidRow}>
+                    <Checkbox
+                      id={`unpaid-${id}`}
+                      checked={checked}
+                      onCheckedChange={() => toggle(m)}
+                      label={label}
+                    />
+                  </div>
+                )
+              })}
+            </div>
           )}
-        </SelectGroup>
-      </SelectContent>
-    </Select>
+
+          <div className={styles.unpaidFooter}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleApply}
+              disabled={selection.length === 0 || loading}
+            >
+              Apply
+            </Button>
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
   )
 }

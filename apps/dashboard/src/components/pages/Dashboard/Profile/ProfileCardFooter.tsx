@@ -1,9 +1,12 @@
-import { DashboardButtonCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/DashboardButtonCustomizationOptions"
-import { Button } from "@/components/ui/button"
-import { Loader2 } from "lucide-react"
+"use client"
+
 import React from "react"
 import { useAtomValue } from "jotai"
+import { Button } from "@/components/arc/button/button"
+import { DashboardButtonCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/DashboardButtonCustomizationOptions"
 import { dashboardButtonCustomizationAtom } from "@/store/DashboardCustomizationAtom"
+import styles from "@/components/pages/AffiliateDashboard/affiliate-dashboard.module.css"
+
 interface ProfileCardFooterProps {
   updateProfile: {
     isPending: boolean
@@ -12,6 +15,7 @@ interface ProfileCardFooterProps {
   affiliate: boolean
   isPreview?: boolean
 }
+
 export default function ProfileCardFooter({
   updateProfile,
   isFormUnchanged,
@@ -19,36 +23,38 @@ export default function ProfileCardFooter({
   isPreview = false,
 }: ProfileCardFooterProps) {
   const dashboardButton = useAtomValue(dashboardButtonCustomizationAtom)
+  const isDisabled = updateProfile.isPending || isFormUnchanged
+
+  const customBg = isDisabled
+    ? (affiliate && dashboardButton.dashboardButtonDisabledBackgroundColor) ||
+      undefined
+    : (affiliate && dashboardButton.dashboardButtonBackgroundColor) || undefined
+  const customColor = isDisabled
+    ? (affiliate && dashboardButton.dashboardButtonDisabledTextColor) ||
+      undefined
+    : (affiliate && dashboardButton.dashboardButtonTextColor) || undefined
+
   return (
-    <div className="flex flex-row gap-2 items-center">
+    <div className={styles.inlineControl}>
       {isPreview && (
         <DashboardButtonCustomizationOptions triggerSize="w-6 h-6" />
       )}
       <Button
         form="profile-form"
         type="submit"
-        disabled={updateProfile.isPending || isFormUnchanged}
-        style={{
-          backgroundColor:
-            updateProfile.isPending || isFormUnchanged
-              ? (affiliate &&
-                  dashboardButton.dashboardButtonDisabledBackgroundColor) ||
-                undefined
-              : (affiliate && dashboardButton.dashboardButtonBackgroundColor) ||
-                undefined,
-          color:
-            updateProfile.isPending || isFormUnchanged
-              ? (affiliate &&
-                  dashboardButton.dashboardButtonDisabledTextColor) ||
-                undefined
-              : (affiliate && dashboardButton.dashboardButtonTextColor) ||
-                undefined,
-        }}
+        loading={updateProfile.isPending}
+        disabled={isFormUnchanged}
+        style={
+          customBg || customColor
+            ? {
+                backgroundColor: customBg,
+                borderColor: customBg,
+                color: customColor,
+              }
+            : undefined
+        }
       >
-        {updateProfile.isPending && (
-          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-        )}
-        Save Changes
+        Save changes
       </Button>
     </div>
   )

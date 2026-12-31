@@ -4,17 +4,11 @@ import React, { useEffect, useState, useMemo } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
-import deepEqual from "fast-deep-equal" // Import deepEqual
+import deepEqual from "fast-deep-equal"
+import { Calendar, Clock, DollarSign, Percent } from "lucide-react"
 import { Form } from "@/components/ui/form"
-import { Button } from "@/components/ui/button"
-import {
-  Percent,
-  DollarSign,
-  Calendar,
-  Clock,
-  Loader2,
-  Save,
-} from "lucide-react"
+import { Button } from "@/components/arc/button/button"
+import { Skeleton } from "@/components/arc/skeleton/skeleton"
 import { SelectField } from "@/components/ui-custom/SelectFields"
 import { InputField } from "@/components/Auth/FormFields"
 import { api } from "@/lib/apiClient"
@@ -30,12 +24,13 @@ import {
   unlinkTeamAffiliateAction,
   updateTeamPromotionAssignmentAction,
 } from "@/app/(organization)/organization/[orgId]/teams/dashboard/coupons/action"
+import styles from "./ui-chunk2.module.css"
 
 const assignSchema = z.object({
-  affiliateId: z.string().min(1, "Please select an affiliate"),
+  affiliateId: z.string().min(1, "Select an affiliate"),
   commissionType: z.enum(["PERCENTAGE", "FLAT_FEE"]),
-  commissionValue: z.string().min(1, "Required"),
-  durationValue: z.string().min(1, "Required"),
+  commissionValue: z.string().min(1, "Enter a commission value"),
+  durationValue: z.string().min(1, "Enter a duration"),
   durationUnit: z.enum(["day", "week", "month", "year"]),
 })
 
@@ -48,7 +43,7 @@ export function AssignAffiliateForm({
   settings,
   settingsLoading,
   initialAffiliate,
-  onClose, // Pass this from the dialog
+  onClose,
 }: {
   orgId: string
   isTeam: boolean
@@ -62,6 +57,7 @@ export function AssignAffiliateForm({
   const [activeAffiliate, setActiveAffiliate] = useState(initialAffiliate)
   const [options, setOptions] = useState<{ value: string; label: string }[]>([])
   const queryClient = useQueryClient()
+
   const memoizedDefaults = useMemo(() => {
     if (!settings) return null
     const round = (val: any) => Math.round(Number(val) * 100) / 100
@@ -70,20 +66,25 @@ export function AssignAffiliateForm({
       commissionType: settings.commissionType as "PERCENTAGE" | "FLAT_FEE",
       commissionValue: String(round(settings.commissionValue)),
       durationValue: String(settings.commissionDurationValue),
-      durationUnit: settings.commissionDurationUnit as any,
+      durationUnit: settings.commissionDurationUnit as
+        | "day"
+        | "week"
+        | "month"
+        | "year",
     }
   }, [settings])
+
   const form = useForm<AssignFormValues>({
     resolver: zodResolver(assignSchema),
     defaultValues: {
       affiliateId: settings?.affiliateId || "",
       commissionType: settings?.commissionType || "PERCENTAGE",
-      commissionValue: String(settings?.commissionValue) || "20",
-      durationValue: String(settings?.commissionDurationValue) || "12",
+      commissionValue: String(settings?.commissionValue ?? "20"),
+      durationValue: String(settings?.commissionDurationValue ?? "12"),
       durationUnit: settings?.commissionDurationUnit || "month",
     },
   })
-  // Sync settings to form when they arrive
+
   useEffect(() => {
     if (memoizedDefaults) {
       form.reset(memoizedDefaults)
@@ -92,28 +93,21 @@ export function AssignAffiliateForm({
 
   const currentValues = form.watch()
 
-  // 4. Change Detection Logic
-  // 4. Change Detection Logic
   const isFormUnchanged = useMemo(() => {
     if (!memoizedDefaults) return true
-
-    // Create copies for comparison to avoid mutating the actual form state
     const normalizedCurrent = {
       ...currentValues,
       commissionValue: Number(currentValues.commissionValue),
       durationValue: Number(currentValues.durationValue),
     }
-
     const normalizedDefaults = {
       ...memoizedDefaults,
       commissionValue: Number(memoizedDefaults.commissionValue),
       durationValue: Number(memoizedDefaults.durationValue),
     }
-
     return deepEqual(normalizedCurrent, normalizedDefaults)
   }, [currentValues, memoizedDefaults])
 
-  // 5. Unlink Mutation
   const { mutate: handleUnlink, isPending: unlinking } = useAppMutation<
     any,
     void
@@ -125,21 +119,18 @@ export function AssignAffiliateForm({
     {
       onSuccess: (res) => {
         if (res.ok) {
-          queryClient
-            .invalidateQueries({
-              queryKey: [isTeam ? "team-coupons" : "org-coupons"],
-            })
-            .then(() => console.log("invalidated"))
-          queryClient
-            .invalidateQueries({
-              queryKey: ["promo-settings", orgId, codeId],
-            })
-            .then(() => console.log("invalidated"))
+          queryClient.invalidateQueries({
+            queryKey: [isTeam ? "team-coupons" : "org-coupons"],
+          })
+          queryClient.invalidateQueries({
+            queryKey: ["promo-settings", orgId, codeId],
+          })
           form.setValue("affiliateId", "")
         }
       },
     }
   )
+
   const watchedAffiliateId = form.watch("affiliateId")
   useEffect(() => {
     if (!watchedAffiliateId) {
@@ -157,9 +148,9 @@ export function AssignAffiliateForm({
       setActiveAffiliate({ id: watchedAffiliateId, name, email })
     }
   }, [watchedAffiliateId, options, initialAffiliate, settings?.affiliateId])
-  // 6. Update Assignment Mutation
+
   const { mutate: updateAssignment, isPending: isSaving } = useAppMutation(
-    (data) => {
+    (data: AssignFormValues) => {
       const action = isTeam
         ? updateTeamPromotionAssignmentAction
         : updatePromotionAssignmentAction
@@ -168,27 +159,18 @@ export function AssignAffiliateForm({
     {
       onSuccess: (res) => {
         if (res.ok) {
-          queryClient
-            .invalidateQueries({
-              queryKey: [isTeam ? "team-coupons" : "org-coupons"],
-            })
-            .then(() => console.log("invalidated"))
-          queryClient
-            .invalidateQueries({
-              queryKey: ["promo-settings", orgId, codeId],
-            })
-            .then(() => console.log("invalidated"))
-          onClose?.() // Close modal on success
+          queryClient.invalidateQueries({
+            queryKey: [isTeam ? "team-coupons" : "org-coupons"],
+          })
+          queryClient.invalidateQueries({
+            queryKey: ["promo-settings", orgId, codeId],
+          })
+          onClose?.()
         }
       },
     }
   )
 
-  const onSubmit = (values: AssignFormValues) => {
-    updateAssignment(values)
-  }
-
-  // --- Fetching Logic for Search ---
   const { data, isPending } = useAppQuery(
     ["affiliate-lookup", orgId, offset, isTeam],
     (id) =>
@@ -209,46 +191,46 @@ export function AssignAffiliateForm({
       setOptions((prev) => (offset === 1 ? formatted : [...prev, ...formatted]))
     }
   }, [data, offset])
+
   const currencyCode = settings?.currency || "USD"
-  if (settingsLoading)
-    return (
-      <div className="p-10 text-center text-sm italic">
-        Fetching settings...
-      </div>
-    )
+
+  if (settingsLoading) {
+    return <Skeleton lines={5} label="Loading coupon settings" />
+  }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form
+        onSubmit={form.handleSubmit((values) => updateAssignment(values))}
+        className={styles.formStack}
+      >
         <CurrentAffiliateCard
           affiliate={activeAffiliate}
           onUnlink={() => handleUnlink()}
           isPending={unlinking}
         />
 
-        <div className="space-y-1">
-          <SelectField
-            control={form.control}
-            name="affiliateId"
-            label="Transfer Assignment To"
-            options={options}
-            hasNext={data?.hasNext}
-            showDefault={false}
-            onLoadMore={(e) => {
-              e.preventDefault()
-              setOffset((p) => p + 1)
-            }}
-            isLoading={isPending}
-            affiliate={false}
-            placeholder="Search for a different affiliate..."
-          />
-        </div>
+        <SelectField
+          control={form.control}
+          name="affiliateId"
+          label="Assign to affiliate"
+          options={options}
+          hasNext={data?.hasNext}
+          showDefault={false}
+          onLoadMore={(e) => {
+            e.preventDefault()
+            setOffset((p) => p + 1)
+          }}
+          isLoading={isPending}
+          affiliate={false}
+          placeholder="Select an affiliate"
+        />
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className={styles.twoCol}>
           <SelectField
             control={form.control}
             name="commissionType"
-            label="Commission Type"
+            label="Commission type"
             affiliate={false}
             icon={
               currentValues.commissionType === "PERCENTAGE"
@@ -257,30 +239,30 @@ export function AssignAffiliateForm({
             }
             options={[
               { value: "PERCENTAGE", label: "Percentage (%)" },
-              { value: "FLAT_FEE", label: `Flat Fee (${currencyCode})` },
+              { value: "FLAT_FEE", label: `Flat fee (${currencyCode})` },
             ]}
           />
           <InputField
             control={form.control}
             name="commissionValue"
-            label={`Commission Value (${currentValues.commissionType === "PERCENTAGE" ? "%" : currencyCode})`}
-            placeholder="e.g. 20 for 20% or $20"
+            label={`Commission value (${currentValues.commissionType === "PERCENTAGE" ? "%" : currencyCode})`}
+            placeholder="20"
             type="number"
             affiliate={false}
           />
         </div>
 
-        <div className="p-4 border rounded-lg bg-muted/20">
-          <div className="flex items-center gap-2 mb-4 text-sm font-medium text-primary">
-            <Clock className="w-4 h-4" />
-            Commission Expiration Settings
-          </div>
-          <div className="grid grid-cols-2 gap-4">
+        <div className={styles.subPanel}>
+          <h4 className={styles.subPanelTitle}>
+            <Clock size={15} strokeWidth={1.75} aria-hidden="true" />
+            Commission duration
+          </h4>
+          <div className={styles.twoCol}>
             <InputField
               control={form.control}
               name="durationValue"
-              label="Pay Affiliate For..."
-              placeholder="e.g. 12"
+              label="Pay affiliate for"
+              placeholder="12"
               type="number"
               affiliate={false}
               icon={Calendar}
@@ -300,19 +282,18 @@ export function AssignAffiliateForm({
           </div>
         </div>
 
-        {/* --- Footer Buttons --- */}
-        <div className="flex justify-end gap-3 pt-4 border-t">
+        <div className={styles.formFooter}>
+          {onClose && (
+            <Button type="button" variant="secondary" onClick={onClose}>
+              Cancel
+            </Button>
+          )}
           <Button
             type="submit"
-            disabled={isFormUnchanged || isSaving}
-            className="min-w-[120px]"
+            loading={isSaving}
+            disabled={isFormUnchanged}
           >
-            {isSaving ? (
-              <Loader2 className="w-4 h-4 animate-spin mr-2" />
-            ) : (
-              <Save className="w-4 h-4 mr-2" />
-            )}
-            {isSaving ? "Saving..." : "Save Assignment"}
+            {isSaving ? "Saving" : "Save assignment"}
           </Button>
         </div>
       </form>

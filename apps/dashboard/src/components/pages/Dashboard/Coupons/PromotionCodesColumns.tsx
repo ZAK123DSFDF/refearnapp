@@ -1,13 +1,12 @@
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
+import { Clock, Mail, Settings, UserPlus } from "lucide-react"
 import { Badge } from "@/components/arc/badge/badge"
 import { Button } from "@/components/arc/button/button"
-import { UserPlus, Settings, Clock, Mail } from "lucide-react"
 import { PromotionCodeType } from "@/lib/types/organization/promotion"
 import { formatCurrency } from "@/util/Formatter"
 
-// Extended type to include the currency passed from the backend
 type PromotionCodeWithCurrency = PromotionCodeType & { currency?: string }
 
 export const PromotionCodesColumns = (
@@ -17,25 +16,29 @@ export const PromotionCodesColumns = (
 ): ColumnDef<PromotionCodeWithCurrency>[] => [
   {
     accessorKey: "code",
-    header: "Coupon Code",
+    header: "Coupon code",
     cell: ({ row }) => (
-      <span className="font-mono font-semibold text-blue-600">
+      <Badge tone="info" size="md">
         {row.original.code}
-      </span>
+      </Badge>
     ),
   },
   {
     accessorKey: "status",
     header: "Status",
-    cell: ({ row }) => (
-      <Badge
-        tone={row.original.status === "active" ? "success" : "neutral"}
-        size="sm"
-        className="capitalize"
-      >
-        {row.original.status}
-      </Badge>
-    ),
+    cell: ({ row }) => {
+      const label =
+        row.original.status.charAt(0).toUpperCase() +
+        row.original.status.slice(1)
+      return (
+        <Badge
+          tone={row.original.status === "active" ? "success" : "neutral"}
+          size="sm"
+        >
+          {label}
+        </Badge>
+      )
+    },
   },
   {
     accessorKey: "discountValue",
@@ -43,9 +46,8 @@ export const PromotionCodesColumns = (
     cell: ({ row }) => {
       const { discountValue, discountType, currency } = row.original
       const isFlat = discountType === "FLAT_FEE"
-
       return (
-        <span className="font-medium tabular-nums">
+        <span style={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>
           {isFlat
             ? formatCurrency(Number(discountValue), currency)
             : `${discountValue}%`}
@@ -55,19 +57,19 @@ export const PromotionCodesColumns = (
   },
   {
     accessorKey: "commissionValue",
-    header: "Affiliate Commission",
+    header: "Affiliate commission",
     cell: ({ row }) => {
       const { affiliateName, commissionValue, commissionType, currency } =
         row.original
-      if (!affiliateName || !commissionValue)
-        return <span className="text-muted-foreground">-</span>
-
+      if (!affiliateName || !commissionValue) {
+        return <span style={{ color: "var(--text-muted)" }}>-</span>
+      }
       return (
-        <span className="font-medium text-emerald-600 tabular-nums">
+        <Badge tone="success" size="sm">
           {commissionType === "FLAT_FEE"
             ? formatCurrency(Number(commissionValue), currency)
             : `${commissionValue}%`}
-        </span>
+        </Badge>
       )
     },
   },
@@ -77,39 +79,62 @@ export const PromotionCodesColumns = (
     cell: ({ row }) => {
       const { affiliateName, commissionDurationValue, commissionDurationUnit } =
         row.original
-      if (!affiliateName || commissionDurationValue === null)
-        return <span className="text-muted-foreground">-</span>
-
+      if (!affiliateName || commissionDurationValue === null) {
+        return <span style={{ color: "var(--text-muted)" }}>-</span>
+      }
       return (
-        <div className="flex items-center gap-1.5 text-sm">
-          <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="capitalize">
-            {commissionDurationValue} {commissionDurationUnit}
-            {Number(commissionDurationValue) !== 1 ? "s" : ""}
-          </span>
-        </div>
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            fontSize: "var(--text-sm)",
+            fontVariantNumeric: "tabular-nums",
+          }}
+        >
+          <Clock
+            size={14}
+            strokeWidth={1.75}
+            style={{ color: "var(--text-muted)" }}
+            aria-hidden="true"
+          />
+          {commissionDurationValue} {commissionDurationUnit}
+          {Number(commissionDurationValue) !== 1 ? "s" : ""}
+        </span>
       )
     },
   },
   {
     accessorKey: "affiliateName",
-    header: "Assigned To",
+    header: "Assigned to",
     cell: ({ row }) => {
       const { affiliateName, affiliateEmail } = row.original
-
       if (!affiliateName) {
         return (
-          <span className="text-muted-foreground italic text-sm">
+          <span style={{ color: "var(--text-muted)", fontSize: "var(--text-sm)" }}>
             Unassigned
           </span>
         )
       }
-
       return (
-        <div className="flex flex-col">
-          <span className="font-medium text-sm">{affiliateName}</span>
-          <span className="text-xs text-muted-foreground flex items-center gap-1 truncate max-w-[150px]">
-            <Mail className="h-3 w-3 flex-shrink-0" />
+        <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
+          <span style={{ fontSize: "var(--text-sm)", fontWeight: 500 }}>
+            {affiliateName}
+          </span>
+          <span
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 4,
+              fontSize: "var(--text-xs)",
+              color: "var(--text-muted)",
+              maxWidth: 180,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            <Mail size={12} strokeWidth={1.75} aria-hidden="true" />
             {affiliateEmail}
           </span>
         </div>
@@ -118,6 +143,7 @@ export const PromotionCodesColumns = (
   },
   {
     id: "actions",
+    header: () => <div style={{ textAlign: "right" }}>Actions</div>,
     cell: ({ row }) => {
       const isAssigned = !!row.original.affiliateName
       const isThisRowLoading = !!(
@@ -125,9 +151,10 @@ export const PromotionCodesColumns = (
       )
 
       return (
-        <div className="flex justify-end">
+        <div style={{ display: "flex", justifyContent: "flex-end" }}>
           <Button
-            variant={isAssigned ? "secondary" : "primary"}
+            type="button"
+            variant="secondary"
             size="sm"
             onClick={() => onAssign(row.original)}
             disabled={!!isGlobalLoading && !isThisRowLoading}
@@ -135,12 +162,12 @@ export const PromotionCodesColumns = (
           >
             {isAssigned ? (
               <>
-                <Settings className="h-4 w-4" />
+                <Settings size={14} strokeWidth={1.75} aria-hidden="true" />
                 Edit
               </>
             ) : (
               <>
-                <UserPlus className="h-4 w-4" />
+                <UserPlus size={14} strokeWidth={1.75} aria-hidden="true" />
                 Assign
               </>
             )}

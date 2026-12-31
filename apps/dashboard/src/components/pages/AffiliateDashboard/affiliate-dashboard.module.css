@@ -58,7 +58,6 @@
   position: relative;
   min-width: 0;
   border: 1px solid var(--border);
-  box-shadow: var(--shadow-resting);
   border-radius: var(--radius-surface);
   background: var(--surface);
   padding: var(--space-6);
@@ -181,7 +180,6 @@
   position: relative;
   min-width: 0;
   border: 1px solid var(--border);
-  box-shadow: var(--shadow-resting);
   border-radius: var(--radius-surface);
   background: var(--surface);
   padding: var(--space-5);
@@ -442,6 +440,143 @@
   align-items: center;
   gap: var(--space-2);
   margin-top: var(--space-3);
+}
+
+/* Profile / settings reading column (matches pageStack left edge) */
+.profilePage {
+  display: grid;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 720px;
+  min-width: 0;
+}
+
+.profilePage > * {
+  min-width: 0;
+}
+
+.settingsSection {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.settingsGroup {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+}
+
+.settingsGroupWithPreview {
+  padding-bottom: var(--space-8);
+}
+
+.settingsGroupHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-6) 0;
+}
+
+.settingsForm {
+  position: relative;
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6) var(--space-6);
+}
+
+.settingsFields {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.settingsInlineAction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.settingsPayoutSection {
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.settingsPayoutField {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.settingsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 64px;
+  padding: var(--space-4) var(--space-6);
+}
+
+.settingsRow + .settingsRow {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.settingsRowText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settingsRowTitle {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.settingsRowHint {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-body);
+  color: var(--text-secondary);
+}
+
+.settingsFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.previewInputOverlay {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-6);
+  z-index: 20;
+}
+
+@media (max-width: 560px) {
+  .settingsRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .settingsGroupHead,
+  .settingsForm,
+  .settingsRow,
+  .settingsFooter {
+    padding-inline: var(--space-4);
+  }
 }
 
 @media (max-width: 1080px) {

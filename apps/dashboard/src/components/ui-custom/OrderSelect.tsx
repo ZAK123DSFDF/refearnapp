@@ -1,17 +1,11 @@
 "use client"
 
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select"
-import { OrderDir, OrderBy } from "@/lib/types/analytics/orderTypes"
-import { cn } from "@/lib/utils"
-import { ArrowDown, ArrowDownUp, ArrowUp } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import { useMemo } from "react"
+import { ArrowDown, ArrowDownUp, ArrowUp } from "lucide-react"
+import { Select } from "@/components/arc/select/select"
+import { Button } from "@/components/arc/button/button"
+import { OrderDir, OrderBy } from "@/lib/types/analytics/orderTypes"
+import styles from "./ui-chunk1.module.css"
 
 interface Props<T extends string> {
   value: { orderBy?: T; orderDir?: OrderDir }
@@ -20,30 +14,30 @@ interface Props<T extends string> {
   options?: OrderBy[]
 }
 
+const ALL_OPTIONS: Record<OrderBy, string> = {
+  none: "Default order",
+  sales: "Sales",
+  commission: "Commission",
+  clickToSignupRate: "Click to signup rate",
+  signupToPaidRate: "Signup to paid rate",
+  signups: "Signups",
+  visits: "Visits",
+  name: "Name",
+  commissionPaid: "Commission paid",
+  commissionUnpaid: "Commission unpaid",
+  suspicionScore: "Risk score",
+  email: "Email",
+  code: "Coupon code",
+  createdAt: "Date created",
+}
+
 export default function OrderSelect<T extends string>({
   value,
   onChange,
-  affiliate,
   options,
 }: Props<T>) {
   const isNone = !value.orderBy || value.orderBy === "none"
   const activeDir = value.orderDir ?? undefined
-  const ALL_OPTIONS: Record<OrderBy, string> = {
-    none: "None",
-    sales: "Sales",
-    commission: "Commission",
-    clickToSignupRate: "Click to Signup Rate",
-    signupToPaidRate: "Signup to Paid Rate",
-    signups: "Signups",
-    visits: "Visits",
-    name: "Name",
-    commissionPaid: "Commission Paid",
-    commissionUnpaid: "Commission Unpaid",
-    suspicionScore: "Risk Score",
-    email: "Email",
-    code: "Coupon Code",
-    createdAt: "Date Created",
-  }
 
   const filteredOptions = useMemo(() => {
     if (!options) {
@@ -81,45 +75,49 @@ export default function OrderSelect<T extends string>({
     }
   }
 
+  const directionLabel = !activeDir
+    ? "Cycle sort direction"
+    : activeDir === "asc"
+      ? "Sort direction: ascending. Switch to descending"
+      : "Sort direction: descending. Clear direction"
+
   return (
-    <div className="flex gap-2">
-      <Select
-        value={value.orderBy ?? "none"}
-        onValueChange={(val) => {
-          if (val === "none") {
-            onChange(undefined, undefined)
-          } else {
-            onChange(val as T, undefined)
-          }
-        }}
-      >
-        <SelectTrigger affiliate={affiliate} className="w-[140px]">
-          <SelectValue placeholder="Order By" />
-        </SelectTrigger>
-        <SelectContent affiliate={affiliate}>
-          {filteredOptions.map((opt) => (
-            <SelectItem key={opt.value} affiliate={affiliate} value={opt.value}>
-              {opt.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+    <div className={styles.orderGroup}>
+      <div className={styles.orderSelectSlot}>
+        <Select
+          label="Sort by"
+          placeholder="Sort by"
+          options={filteredOptions}
+          value={value.orderBy ?? "none"}
+          onValueChange={(val) => {
+            if (val === "none") {
+              onChange(undefined, undefined)
+            } else {
+              onChange(val as T, value.orderDir)
+            }
+          }}
+        />
+      </div>
 
       <Button
-        variant={activeDir ? "default" : "outline"}
-        size="icon"
+        type="button"
+        variant="secondary"
+        iconOnly
         disabled={isNone}
+        aria-label={directionLabel}
+        aria-pressed={Boolean(activeDir)}
         onClick={cycleDirection}
-        className={cn(
-          "p-0 h-9 w-9 flex items-center justify-center",
-          isNone && "opacity-50 cursor-not-allowed"
-        )}
+        className={activeDir ? styles.orderDirActive : undefined}
       >
         {!activeDir && (
-          <ArrowDownUp className="h-3.5 w-3.5 text-muted-foreground" />
+          <ArrowDownUp size={15} strokeWidth={1.75} aria-hidden="true" />
         )}
-        {activeDir === "asc" && <ArrowUp className="h-3.5 w-3.5" />}
-        {activeDir === "desc" && <ArrowDown className="h-3.5 w-3.5" />}
+        {activeDir === "asc" && (
+          <ArrowUp size={15} strokeWidth={1.75} aria-hidden="true" />
+        )}
+        {activeDir === "desc" && (
+          <ArrowDown size={15} strokeWidth={1.75} aria-hidden="true" />
+        )}
       </Button>
     </div>
   )

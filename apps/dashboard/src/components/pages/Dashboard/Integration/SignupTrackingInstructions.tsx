@@ -1,11 +1,11 @@
 "use client"
 
 import React, { useEffect, useMemo, useState } from "react"
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
-import { CopyButton } from "@/components/ui/copy-button"
-import { Card } from "@/components/ui/card"
-import { Prism as SyntaxHighlighter } from "react-syntax-highlighter"
-import { vscDarkPlus } from "react-syntax-highlighter/dist/cjs/styles/prism"
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/arc/tabs/tabs"
+import { CopyButton } from "@/components/arc/copy-button/copy-button"
+import { Select } from "@/components/arc/select/select"
+import orgStyles from "@/components/pages/Dashboard/org-dashboard.module.css"
+import styles from "@/components/ui-custom/ui-chunk3.module.css"
 
 export default function SignupTrackingInstructions() {
   const [value, setValue] = useState("React / Next.js")
@@ -114,46 +114,59 @@ const handleSignup = async (email) => {
   )
 
   return (
-    <div className="mt-8 space-y-6 text-left">
-      <div className="space-y-2">
-        <h4 className="text-lg font-semibold">Track Leads (Signups)</h4>
-        <p className="text-muted-foreground">
-          {`Use our official JavaScript library to link a user's email address to the affiliate who referred them. This allows us to attribute conversions to the correct partner.`}
+    <div style={{ display: "grid", gap: "var(--space-4)" }}>
+      <div style={{ display: "grid", gap: "var(--space-1)" }}>
+        <h3 className={orgStyles.cardTitle}>Track leads (signups)</h3>
+        <p style={{ margin: 0, color: "var(--text-secondary)" }}>
+          Use our official JavaScript library to link a user&apos;s email
+          address to the affiliate who referred them. This allows us to
+          attribute conversions to the correct partner.
         </p>
       </div>
 
       <Tabs value={value} onValueChange={setValue} className="w-full">
-        <TabsList className="grid grid-cols-2 lg:grid-cols-4 w-full h-auto gap-3 p-2">
-          {guides.map((g) => (
-            <TabsTrigger key={g.name} value={g.name}>
-              {g.name}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        <div className="lg:hidden" style={{ marginBottom: "var(--space-4)" }}>
+          <Select
+            label="Framework"
+            placeholder="Select framework"
+            value={value}
+            onValueChange={setValue}
+            options={guides.map((g) => ({ value: g.name, label: g.name }))}
+          />
+        </div>
+
+        <div className="hidden lg:block">
+          <TabsList>
+            {guides.map((g) => (
+              <TabsTrigger key={g.name} value={g.name}>
+                {g.name}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
 
         {guides.map((g) => (
-          <TabsContent key={g.name} value={g.name} className="pt-4">
-            <p className="mb-2 text-sm text-muted-foreground">
+          <TabsContent
+            key={g.name}
+            value={g.name}
+            style={{ paddingTop: "var(--space-4)" }}
+          >
+            <p
+              style={{
+                margin: "0 0 var(--space-3)",
+                fontSize: "var(--text-sm)",
+                color: "var(--text-secondary)",
+              }}
+            >
               {g.description}
             </p>
-            <Card className="relative w-full p-0 overflow-hidden rounded-xl">
-              <CopyButton
-                className="absolute top-2 right-2 z-10 text-white"
-                value={g.code}
-              />
-              <SyntaxHighlighter
-                language={g.language}
-                style={vscDarkPlus}
-                customStyle={{
-                  margin: 0,
-                  padding: "1rem",
-                  fontSize: "0.875rem",
-                  backgroundColor: "#1e1e1e",
-                }}
-              >
-                {g.code}
-              </SyntaxHighlighter>
-            </Card>
+            <div className={styles.codeShell}>
+              <div className={styles.codeHead}>
+                <span className={styles.formSectionTitle}>{g.language}</span>
+                <CopyButton value={g.code} label="Copy" />
+              </div>
+              <pre className={styles.codePre}>{g.code}</pre>
+            </div>
           </TabsContent>
         ))}
       </Tabs>

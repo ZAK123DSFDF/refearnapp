@@ -7,7 +7,7 @@ import { DashboardThemeCustomizationOptions } from "@/components/ui-custom/Custo
 import { DashboardCardCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/DashboardCardCustomizationOptions"
 import { TableCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/TableCustomizationOptions"
 import { YearSelectCustomizationOptions } from "@/components/ui-custom/Customization/DashboardCustomization/YearSelectCustomizationOptions"
-import { paymentColumns } from "@/components/pages/AffiliateDashboard/Payment/PaymentColumns"
+import { usePaymentColumns } from "@/components/pages/AffiliateDashboard/Payment/PaymentColumns"
 import { useQueryFilter } from "@/hooks/useQueryFilter"
 import { useDashboardCard } from "@/hooks/useDashboardCard"
 import { dummyAffiliatePayments } from "@/lib/types/organization/previewData"
@@ -89,7 +89,7 @@ export default function AffiliateCommissionTable({
     [rows]
   )
 
-  const columns = paymentColumns(affiliate)
+  const columns = usePaymentColumns(affiliate)
   const { table } = useAppTable({
     data: rows,
     columns,

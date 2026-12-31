@@ -1,12 +1,12 @@
-// components/ui-custom/Sidebar/SidebarBilling.tsx
 "use client"
 
 import React from "react"
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/arc/badge/badge"
+import { Button } from "@/components/arc/button/button"
 import { PlanInfo } from "@/lib/types/organization/planInfo"
 import { UserLicense } from "@/lib/server/organization/getLicense"
-import { polarConfig } from "@/lib/polarConfig"
+import styles from "../ui-chunk3.module.css"
 
 interface SidebarBillingProps {
   orgId: string
@@ -23,71 +23,78 @@ export const SidebarBilling = ({
   orgId,
   isSelfHosted,
   plan,
-  license,
-  onOpenLicenseModal,
-  onDeactivateLicense,
-  isDeactivating,
   onOpenPortal,
 }: SidebarBillingProps) => {
   if (isSelfHosted) {
     return (
-      <div className="rounded-lg bg-primary/5 border border-primary/10 p-3">
-        <div className="flex items-center justify-between mb-1">
-          <span className="text-[10px] uppercase font-bold text-muted-foreground">
-            License
-          </span>
-          <span className="text-[10px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded">
-            ULTIMATE
-          </span>
+      <div className={styles.sidebarLicenseBox}>
+        <div className={styles.sidebarLicenseHead}>
+          <span>License</span>
+          <Badge tone="info" size="sm">
+            Ultimate
+          </Badge>
         </div>
-        <p className="text-[11px] text-muted-foreground leading-tight">
-          Self-hosted instance with full premium access enabled.
+        <p className={styles.formSectionDesc}>
+          Self-hosted instance with full access enabled.
         </p>
       </div>
     )
   }
-  // Cloud Billing Logic
+
   return (
-    <div className="space-y-2">
+    <div style={{ display: "grid", gap: 8 }}>
       {plan.plan === "FREE" && (
-        <Button asChild className="w-full h-9">
-          <Link href={`/organization/${orgId}/dashboard/pricing`}>Upgrade</Link>
-        </Button>
+        <Link
+          href={`/organization/${orgId}/dashboard/pricing`}
+          className={`${styles.linkButton} ${styles.linkButtonPrimary}`}
+          style={{ width: "100%", justifyContent: "center" }}
+        >
+          Upgrade plan
+        </Link>
       )}
 
       {plan.type === "PURCHASE" &&
         plan.plan === "PRO" &&
         (plan.isAppSumo ? (
-          <Button asChild className="w-full h-9">
-            <a
-              href="https://appsumo.com/products/refearnapp"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Upgrade on AppSumo
-            </a>
-          </Button>
+          <a
+            href="https://appsumo.com/products/refearnapp"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${styles.linkButton} ${styles.linkButtonPrimary}`}
+            style={{ width: "100%", justifyContent: "center" }}
+          >
+            Upgrade on AppSumo
+          </a>
         ) : (
-          <Button asChild className="w-full h-9">
-            <Link href={`/organization/${orgId}/dashboard/pricing`}>
-              Get Ultimate
-            </Link>
-          </Button>
+          <Link
+            href={`/organization/${orgId}/dashboard/pricing`}
+            className={`${styles.linkButton} ${styles.linkButtonPrimary}`}
+            style={{ width: "100%", justifyContent: "center" }}
+          >
+            Get Ultimate
+          </Link>
         ))}
 
       {(plan.type === "SUBSCRIPTION" || plan.type === "EXPIRED") &&
         (plan.plan === "PRO" || plan.plan === "ULTIMATE") && (
           <>
             {!plan.hasPendingPurchase && (
-              <Button className="w-full h-9" onClick={onOpenPortal}>
-                Manage Subscription
+              <Button
+                type="button"
+                size="sm"
+                style={{ width: "100%" }}
+                onClick={onOpenPortal}
+              >
+                Manage subscription
               </Button>
             )}
-            <Button asChild variant="outline" className="w-full h-9">
-              <Link href={`/organization/${orgId}/dashboard/pricing`}>
-                {plan.hasPendingPurchase ? "Purchase One-Time" : "Change Plan"}
-              </Link>
-            </Button>
+            <Link
+              href={`/organization/${orgId}/dashboard/pricing`}
+              className={styles.linkButton}
+              style={{ width: "100%", justifyContent: "center" }}
+            >
+              {plan.hasPendingPurchase ? "Purchase one-time" : "Change plan"}
+            </Link>
           </>
         )}
     </div>

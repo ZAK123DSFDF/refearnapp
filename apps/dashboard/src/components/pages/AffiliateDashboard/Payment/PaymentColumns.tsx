@@ -1,218 +1,231 @@
+"use client"
+
+import React, { useMemo } from "react"
 import { ColumnDef } from "@tanstack/react-table"
-import { AffiliatePaymentRow } from "@/lib/types/affiliate/affiliatePaymentRow"
-import { Badge } from "@/components/ui/badge"
-import React from "react"
 import { useAtomValue } from "jotai"
+import { Badge } from "@/components/arc/badge/badge"
+import { useToday } from "@/components/arc/lib/use-today"
+import { AffiliatePaymentRow } from "@/lib/types/affiliate/affiliatePaymentRow"
 import { tableCustomizationAtom } from "@/store/DashboardCustomizationAtom"
 
-export const paymentColumns = (
+function formatAmount(raw: unknown, currency: string) {
+  const amount = parseFloat(String(raw ?? 0))
+  const safe = Number.isFinite(amount) ? amount : 0
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+  }).format(safe)
+}
+
+export const usePaymentColumns = (
   affiliate: boolean
 ): ColumnDef<AffiliatePaymentRow>[] => {
   const dashboardTable = useAtomValue(tableCustomizationAtom)
-  return [
-    {
-      accessorKey: "month",
-      header: () => (
-        <span
-          style={{
-            color:
-              (affiliate && dashboardTable.tableHeaderTextColor) || undefined,
-          }}
-        >
-          Month
-        </span>
-      ),
-      cell: ({ row }) => (
-        <div
-          style={{
-            color:
-              (affiliate && dashboardTable.tableRowTertiaryTextColor) ||
-              undefined,
-          }}
-        >
-          {row.getValue("month")}
-        </div>
-      ),
-    },
-    {
-      accessorKey: "totalCommission",
-      header: () => (
-        <span
-          style={{
-            color:
-              (affiliate && dashboardTable.tableHeaderTextColor) || undefined,
-          }}
-        >
-          Total Commission
-        </span>
-      ),
-      cell: ({ row }) => {
-        const amount = parseFloat(row.getValue("totalCommission"))
-        const currency = row.original.currency || "USD"
-        const formatted = new Intl.NumberFormat("en-US", {
-          style: "currency",
-          currency,
-        }).format(amount)
-        return (
-          <div
-            className=" font-medium"
+  const today = useToday()
+
+  return useMemo(
+    () => [
+      {
+        accessorKey: "month",
+        header: () => (
+          <span
             style={{
+              color:
+                (affiliate && dashboardTable.tableHeaderTextColor) || undefined,
+            }}
+          >
+            Month
+          </span>
+        ),
+        cell: ({ row }) => (
+          <span
+            style={{
+              fontVariantNumeric: "tabular-nums",
+              color:
+                (affiliate && dashboardTable.tableRowTertiaryTextColor) ||
+                undefined,
+            }}
+          >
+            {row.getValue("month")}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "totalCommission",
+        header: () => (
+          <span
+            style={{
+              color:
+                (affiliate && dashboardTable.tableHeaderTextColor) || undefined,
+            }}
+          >
+            Total commission
+          </span>
+        ),
+        cell: ({ row }) => (
+          <span
+            style={{
+              fontWeight: 500,
+              fontVariantNumeric: "tabular-nums",
               color:
                 (affiliate && dashboardTable.tableRowPrimaryTextColor) ||
                 undefined,
             }}
           >
-            {formatted}
-          </div>
-        )
+            {formatAmount(
+              row.getValue("totalCommission"),
+              row.original.currency || "USD"
+            )}
+          </span>
+        ),
       },
-    },
-    {
-      accessorKey: "paidCommission",
-      header: () => (
-        <span
-          style={{
-            color:
-              (affiliate && dashboardTable.tableHeaderTextColor) || undefined,
-          }}
-        >
-          Paid Commission
-        </span>
-      ),
-      cell: ({ row }) => {
-        const amount = parseFloat(row.getValue("paidCommission"))
-        const currency = row.original.currency || "USD"
-        const formatted = new Intl.NumberFormat("en-US", {
-          style: "currency",
-          currency,
-        }).format(amount)
-        return (
-          <div
-            className=" font-medium"
+      {
+        accessorKey: "paidCommission",
+        header: () => (
+          <span
             style={{
+              color:
+                (affiliate && dashboardTable.tableHeaderTextColor) || undefined,
+            }}
+          >
+            Paid commission
+          </span>
+        ),
+        cell: ({ row }) => (
+          <span
+            style={{
+              fontWeight: 500,
+              fontVariantNumeric: "tabular-nums",
               color:
                 (affiliate && dashboardTable.tableRowPrimaryTextColor) ||
                 undefined,
             }}
           >
-            {formatted}
-          </div>
-        )
+            {formatAmount(
+              row.getValue("paidCommission"),
+              row.original.currency || "USD"
+            )}
+          </span>
+        ),
       },
-    },
-    {
-      accessorKey: "unpaidCommission",
-      header: () => (
-        <span
-          style={{
-            color:
-              (affiliate && dashboardTable.tableHeaderTextColor) || undefined,
-          }}
-        >
-          Unpaid Commission
-        </span>
-      ),
-      cell: ({ row }) => {
-        const amount = parseFloat(row.getValue("unpaidCommission"))
-        const currency = row.original.currency || "USD"
-        const formatted = new Intl.NumberFormat("en-US", {
-          style: "currency",
-          currency,
-        }).format(amount)
-        return (
-          <div
-            className=" font-medium"
+      {
+        accessorKey: "unpaidCommission",
+        header: () => (
+          <span
             style={{
+              color:
+                (affiliate && dashboardTable.tableHeaderTextColor) || undefined,
+            }}
+          >
+            Unpaid commission
+          </span>
+        ),
+        cell: ({ row }) => (
+          <span
+            style={{
+              fontWeight: 500,
+              fontVariantNumeric: "tabular-nums",
               color:
                 (affiliate && dashboardTable.tableRowPrimaryTextColor) ||
                 undefined,
             }}
           >
-            {formatted}
-          </div>
-        )
+            {formatAmount(
+              row.getValue("unpaidCommission"),
+              row.original.currency || "USD"
+            )}
+          </span>
+        ),
       },
-    },
-    {
-      accessorKey: "status",
-      header: () => (
-        <span
-          style={{
-            color:
-              (affiliate && dashboardTable.tableHeaderTextColor) || undefined,
-          }}
-        >
-          Status
-        </span>
-      ),
-      cell: ({ row }) => {
-        const unpaid = parseFloat(row.getValue("unpaidCommission"))
-        const monthStr = row.getValue("month") as string
+      {
+        accessorKey: "status",
+        header: () => (
+          <span
+            style={{
+              color:
+                (affiliate && dashboardTable.tableHeaderTextColor) || undefined,
+            }}
+          >
+            Status
+          </span>
+        ),
+        cell: ({ row }) => {
+          const unpaid = parseFloat(String(row.getValue("unpaidCommission") ?? 0))
+          const monthStr = String(row.getValue("month") ?? "")
+          const [year, month] = monthStr.split("-").map(Number)
 
-        const today = new Date()
-        const [year, month] = monthStr.split("-").map(Number)
-        const rowDate = new Date(year, month - 1)
+          let status: "Paid" | "Pending" | "Overdue" = "Paid"
+          let tone: "success" | "warning" | "danger" = "success"
+          let textColor =
+            (affiliate && dashboardTable.tableRowBadgePaidTextColor) ||
+            undefined
+          let backgroundColor =
+            (affiliate && dashboardTable.tableRowBadgePaidBackgroundColor) ||
+            undefined
 
-        const currentMonth = today.getMonth()
-        const currentYear = today.getFullYear()
-        const isSameMonth =
-          rowDate.getMonth() === currentMonth &&
-          rowDate.getFullYear() === currentYear
+          if (unpaid > 0) {
+            if (!today) {
+              status = "Pending"
+              tone = "warning"
+              textColor =
+                (affiliate && dashboardTable.tableRowBadgePendingTextColor) ||
+                undefined
+              backgroundColor =
+                (affiliate &&
+                  dashboardTable.tableRowBadgePendingBackgroundColor) ||
+                undefined
+            } else {
+              const currentYear = today.getFullYear()
+              const currentMonth = today.getMonth() + 1
+              const isSameMonth = year === currentYear && month === currentMonth
 
-        let status = "Paid"
-
-        let defaultClass =
-          "bg-green-100 text-green-700 hover:bg-green-200 hover:text-green-800"
-        let textColor =
-          (affiliate && dashboardTable.tableRowBadgePaidTextColor) || undefined
-        let backgroundColor =
-          (affiliate && dashboardTable.tableRowBadgePaidBackgroundColor) ||
-          undefined
-
-        if (unpaid > 0) {
-          if (isSameMonth) {
-            status = "Pending"
-            defaultClass =
-              "bg-yellow-100 text-yellow-700 hover:bg-yellow-200 hover:text-yellow-800"
-            textColor =
-              (affiliate && dashboardTable.tableRowBadgePendingTextColor) ||
-              undefined
-            backgroundColor =
-              (affiliate &&
-                dashboardTable.tableRowBadgePendingBackgroundColor) ||
-              undefined
-          } else if (
-            rowDate.getFullYear() < currentYear ||
-            (rowDate.getFullYear() === currentYear &&
-              rowDate.getMonth() < currentMonth)
-          ) {
-            status = "Overdue"
-            defaultClass =
-              "bg-gray-100 text-gray-700 hover:bg-gray-200 hover:text-gray-800"
-            textColor = affiliate
-              ? dashboardTable.tableRowBadgeOverDueTextColor
-              : undefined
-            backgroundColor = affiliate
-              ? dashboardTable.tableRowBadgeOverDueBackgroundColor
-              : undefined
+              if (isSameMonth) {
+                status = "Pending"
+                tone = "warning"
+                textColor =
+                  (affiliate && dashboardTable.tableRowBadgePendingTextColor) ||
+                  undefined
+                backgroundColor =
+                  (affiliate &&
+                    dashboardTable.tableRowBadgePendingBackgroundColor) ||
+                  undefined
+              } else if (
+                year < currentYear ||
+                (year === currentYear && month < currentMonth)
+              ) {
+                status = "Overdue"
+                tone = "danger"
+                textColor =
+                  (affiliate && dashboardTable.tableRowBadgeOverDueTextColor) ||
+                  undefined
+                backgroundColor =
+                  (affiliate &&
+                    dashboardTable.tableRowBadgeOverDueBackgroundColor) ||
+                  undefined
+              }
+            }
           }
-        }
 
-        const hasCustomStyle = textColor || backgroundColor
-
-        return hasCustomStyle ? (
-          <Badge
-            style={{
-              color: textColor,
-              backgroundColor: backgroundColor,
-            }}
-          >
-            {status}
-          </Badge>
-        ) : (
-          <Badge className={defaultClass}>{status}</Badge>
-        )
+          return (
+            <Badge
+              tone={tone}
+              size="sm"
+              style={
+                textColor || backgroundColor
+                  ? {
+                      color: textColor,
+                      backgroundColor,
+                      borderColor: backgroundColor,
+                    }
+                  : undefined
+              }
+            >
+              {status}
+            </Badge>
+          )
+        },
       },
-    },
-  ]
+    ],
+    [affiliate, dashboardTable, today]
+  )
 }

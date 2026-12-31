@@ -6,9 +6,11 @@ import { Analytics } from "@vercel/analytics/react"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import QueryProvider from "@/provider/Query"
 import { Toaster } from "@/components/ui/toaster"
+import { ToastStackProvider } from "@/components/arc/toast-stack/toast-stack"
 import React from "react"
 import { buildMetadata } from "@/util/BuildMetadata"
 import Script from "next/script"
+import { ArcToastHost } from "@/components/ui-custom/ArcToastHost"
 
 const geist = Geist({
   variable: "--font-geist",
@@ -48,8 +50,11 @@ export default function RootLayout({
             strategy="afterInteractive"
           />
         )}
-        <QueryProvider>{children}</QueryProvider>
-        <Toaster />
+        <ToastStackProvider>
+          <QueryProvider>{children}</QueryProvider>
+          <ArcToastHost />
+          <Toaster />
+        </ToastStackProvider>
         <Analytics />
         <SpeedInsights />
       </body>

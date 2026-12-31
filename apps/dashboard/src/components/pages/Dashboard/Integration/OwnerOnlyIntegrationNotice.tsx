@@ -1,9 +1,8 @@
 "use client"
 
 import React from "react"
-import { Lock } from "lucide-react"
-import { Card } from "@/components/ui/card"
 import { InfoCard } from "@/components/ui-custom/InfoCard"
+import orgStyles from "@/components/pages/Dashboard/org-dashboard.module.css"
 
 interface OwnerOnlyIntegrationNoticeProps {
   provider: "Stripe" | "Paddle" | "Polar" | "Tremendous" | "PayPal"
@@ -19,15 +18,11 @@ export function OwnerOnlyIntegrationNotice({
   const verb = action ?? "connect or disconnect"
 
   return (
-    <Card className="p-6">
-      <InfoCard
-        title="Owner Access Required"
-        variant="info"
-        icon={<Lock size={18} />}
-      >
+    <section className={orgStyles.card}>
+      <InfoCard title="Owner access required" variant="info">
         Only the organization owner can {verb} <strong>{provider}</strong>.
         {note ? ` ${note}` : ""}
       </InfoCard>
-    </Card>
+    </section>
   )
 }

@@ -7,8 +7,9 @@ import {
   FormItem,
   FormLabel,
 } from "@/components/ui/form"
-import { Switch } from "@/components/ui/switch"
-import { cn } from "@/lib/utils"
+import { Badge } from "@/components/arc/badge/badge"
+import { Switch } from "@/components/arc/switch/switch"
+import styles from "./ui-chunk3.module.css"
 
 type SwitchFieldProps = {
   control: any
@@ -35,31 +36,50 @@ export const SwitchField = ({
       name={name}
       render={({ field }) => (
         <FormItem
-          className={cn(
-            "flex flex-row items-center justify-between rounded-lg border p-4 transition-colors",
-            disabled ? "bg-muted/30 opacity-80" : "bg-card",
-            className
-          )}
+          className={[
+            styles.switchRow,
+            disabled ? styles.switchRowDisabled : "",
+            className,
+          ]
+            .filter(Boolean)
+            .join(" ")}
         >
-          <div className="space-y-0.5">
-            <FormLabel className="text-base cursor-pointer">{label}</FormLabel>
+          <div className={styles.switchText}>
+            <FormLabel
+              style={{
+                fontSize: "var(--text-sm)",
+                fontWeight: 500,
+                color: "var(--foreground)",
+                cursor: disabled ? "not-allowed" : "pointer",
+              }}
+            >
+              {label}
+            </FormLabel>
             {description && (
-              <FormDescription className="max-w-[80%]">
+              <FormDescription
+                style={{
+                  fontSize: "var(--text-xs)",
+                  color: "var(--text-secondary)",
+                  lineHeight: "var(--leading-body)",
+                  maxWidth: "60ch",
+                }}
+              >
                 {description}
               </FormDescription>
             )}
           </div>
           <FormControl>
-            <div className="flex flex-col items-end gap-2">
+            <div className={styles.switchControl}>
               <Switch
-                checked={field.value}
+                checked={Boolean(field.value)}
                 onCheckedChange={field.onChange}
                 disabled={disabled}
+                aria-label={label}
               />
               {disabled && premiumBadge && (
-                <span className="text-[10px] font-bold text-primary uppercase tracking-wider animate-pulse">
+                <Badge tone="info" size="sm">
                   {premiumBadge}
-                </span>
+                </Badge>
               )}
             </div>
           </FormControl>

@@ -1,18 +1,19 @@
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
-import { Badge } from "@/components/arc/badge/badge"
-import { Button } from "@/components/arc/button/button"
 import {
+  ArrowRightLeft,
   Power,
   PowerOff,
-  Trash2,
-  Star,
-  ArrowRightLeft,
   ShieldCheck,
+  Star,
+  Trash2,
 } from "lucide-react"
+import { Badge } from "@/components/arc/badge/badge"
+import { Button } from "@/components/arc/button/button"
 import { DomainRow } from "@/lib/types/organization/domainRow"
 import { TableActionPopover } from "@/components/ui-custom/TableActionPopover"
+import styles from "@/components/ui-custom/ui-chunk1.module.css"
 
 export const manageDomainsColumns = ({
   onToggleActive,
@@ -31,22 +32,20 @@ export const manageDomainsColumns = ({
   onDelete: (id: string, domainName: string) => void
   onVerifyDns: (id: string) => void
 }): ColumnDef<DomainRow>[] => [
-  /* ---------------- Domain ---------------- */
   {
     accessorKey: "domainName",
     header: "Domain",
     cell: ({ row }) => (
-      <div className="font-medium text-sm">{row.original.domainName}</div>
+      <span style={{ fontWeight: 500, fontSize: "var(--text-sm)" }}>
+        {row.original.domainName}
+      </span>
     ),
   },
-
-  /* ---------------- DNS ---------------- */
   {
     accessorKey: "dnsStatus",
     header: "DNS",
     cell: ({ row }) => {
       const { dnsStatus, isVerified } = row.original
-
       if (!isVerified && dnsStatus === "Pending") {
         return (
           <Badge tone="neutral" size="sm">
@@ -75,29 +74,20 @@ export const manageDomainsColumns = ({
       )
     },
   },
-
-  /* ---------------- Status ---------------- */
   {
     accessorKey: "isActive",
     header: "Status",
-    cell: ({ row }) => {
-      const { isActive } = row.original
-
-      return (
-        <Badge tone={isActive ? "info" : "neutral"} size="sm">
-          {isActive ? "Active" : "Inactive"}
-        </Badge>
-      )
-    },
+    cell: ({ row }) => (
+      <Badge tone={row.original.isActive ? "info" : "neutral"} size="sm">
+        {row.original.isActive ? "Active" : "Inactive"}
+      </Badge>
+    ),
   },
-
-  /* ---------------- Role ---------------- */
   {
     id: "role",
     header: "Role",
     cell: ({ row }) => {
       const { isPrimary, isRedirect } = row.original
-
       if (isPrimary) {
         return (
           <Badge tone="warning" size="sm">
@@ -105,7 +95,6 @@ export const manageDomainsColumns = ({
           </Badge>
         )
       }
-
       if (isRedirect) {
         return (
           <Badge tone="info" size="sm">
@@ -113,16 +102,13 @@ export const manageDomainsColumns = ({
           </Badge>
         )
       }
-
       return (
         <Badge variant="outline" tone="neutral" size="sm">
-          —
+          Secondary
         </Badge>
       )
     },
   },
-
-  /* ---------------- Actions ---------------- */
   {
     id: "actions",
     header: "Actions",
@@ -139,11 +125,9 @@ export const manageDomainsColumns = ({
       } = row.original
 
       const isCustom = type === "CUSTOM_DOMAIN" || type === "CUSTOM_SUBDOMAIN"
-
-      const needsVerification = isCustom
-
       const canDelete = !isPrimary && (isCustom || type === "DEFAULT")
       const canActivate = isVerified && dnsStatus === "Verified"
+
       if (isPrimary) {
         return (
           <Badge tone="warning" size="sm">
@@ -153,78 +137,80 @@ export const manageDomainsColumns = ({
       }
 
       return (
-        <TableActionPopover>
-          {/* Activate / Deactivate */}
+        <TableActionPopover label={`Actions for ${domainName}`}>
           {canActivate && (
             <Button
+              type="button"
               variant="ghost"
               size="sm"
-              className="justify-start gap-2"
+              className={`${styles.menuItem} ${
+                isActive ? styles.menuItemWarn : styles.menuItemSuccess
+              }`}
               onClick={() => onToggleActive(id, isActive, domainName)}
             >
               {isActive ? (
                 <>
-                  <PowerOff className="h-4 w-4 text-orange-500" />
+                  <PowerOff size={14} strokeWidth={1.75} aria-hidden="true" />
                   Deactivate
                 </>
               ) : (
                 <>
-                  <Power className="h-4 w-4 text-emerald-600" />
+                  <Power size={14} strokeWidth={1.75} aria-hidden="true" />
                   Activate
                 </>
               )}
             </Button>
           )}
 
-          {/* Verify */}
-          {needsVerification && (
+          {isCustom && (
             <Button
+              type="button"
               variant="ghost"
               size="sm"
-              className="justify-start gap-2"
+              className={styles.menuItem}
               onClick={() => onVerifyDns(id)}
             >
-              <ShieldCheck className="h-4 w-4 text-blue-600" />
+              <ShieldCheck size={14} strokeWidth={1.75} aria-hidden="true" />
               Verify DNS
             </Button>
           )}
 
-          {/* Make Primary */}
           {isActive && (
             <Button
+              type="button"
               variant="ghost"
               size="sm"
-              className="justify-start gap-2"
+              className={styles.menuItem}
               onClick={() => onMakePrimary(id, domainName)}
             >
-              <Star className="h-4 w-4 text-yellow-500" />
-              Make Primary
+              <Star size={14} strokeWidth={1.75} aria-hidden="true" />
+              Make primary
             </Button>
           )}
 
-          {/* Redirect */}
           {isActive && (
             <Button
+              type="button"
               variant="ghost"
               size="sm"
-              className="justify-start gap-2"
+              className={styles.menuItem}
               onClick={() => onToggleRedirect(id, isRedirect, domainName)}
             >
-              <ArrowRightLeft className="h-4 w-4 text-purple-500" />
-              {isRedirect ? "Disable Redirect" : "Enable Redirect"}
+              <ArrowRightLeft size={14} strokeWidth={1.75} aria-hidden="true" />
+              {isRedirect ? "Disable redirect" : "Enable redirect"}
             </Button>
           )}
 
-          {/* Delete */}
           {canDelete && (
             <Button
+              type="button"
               variant="ghost"
               size="sm"
-              className="justify-start gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+              className={`${styles.menuItem} ${styles.menuItemDanger}`}
               onClick={() => onDelete(id, domainName)}
             >
-              <Trash2 className="h-4 w-4" />
-              Delete Domain
+              <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
+              Delete domain
             </Button>
           )}
         </TableActionPopover>

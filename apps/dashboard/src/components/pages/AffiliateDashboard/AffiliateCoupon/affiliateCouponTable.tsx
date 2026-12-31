@@ -201,7 +201,7 @@ export default function AffiliateCouponsTable({
           affiliate={true}
           table={table}
           hideOrder={true}
-          placeholder="Search by code..."
+          placeholder="Search by code"
         />
 
         <div className={styles.tableScroll}>
@@ -253,6 +253,7 @@ export default function AffiliateCouponsTable({
         description="Review reward terms and sharing details."
         affiliate={true}
         showFooter={false}
+        maxWidth={480}
       >
         {selectedCoupon && <AffiliateCouponDetails coupon={selectedCoupon} />}
       </AppDialog>

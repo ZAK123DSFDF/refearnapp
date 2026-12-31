@@ -2,16 +2,22 @@
 
 import { ColumnDef } from "@tanstack/react-table"
 import { Badge } from "@/components/arc/badge/badge"
-import { format } from "date-fns"
 import { formatCurrency } from "@/util/Formatter"
 import { ReferralRow } from "@/lib/types/internal/ReferralRow"
+
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+})
 
 export const OrgReferralColumns: ColumnDef<ReferralRow>[] = [
   {
     accessorKey: "signupEmail",
-    header: "User Email",
+    header: "User email",
     cell: ({ row }) => (
-      <span className="font-medium">{row.original.signupEmail}</span>
+      <span style={{ fontWeight: 500 }}>{row.original.signupEmail}</span>
     ),
   },
   {
@@ -19,7 +25,7 @@ export const OrgReferralColumns: ColumnDef<ReferralRow>[] = [
     header: "Referrer",
     cell: ({ row }) =>
       row.original.affiliateName || (
-        <span className="text-muted-foreground italic">Direct</span>
+        <span style={{ color: "var(--text-muted)" }}>Direct</span>
       ),
   },
   {
@@ -39,16 +45,26 @@ export const OrgReferralColumns: ColumnDef<ReferralRow>[] = [
   {
     accessorKey: "signedAt",
     header: "Date",
-    cell: ({ row }) => format(new Date(row.original.signedAt), "MMM dd, yyyy"),
+    cell: ({ row }) => {
+      const date = new Date(row.original.signedAt)
+      return (
+        <span style={{ fontVariantNumeric: "tabular-nums" }}>
+          {Number.isNaN(date.getTime())
+            ? String(row.original.signedAt)
+            : dateFormatter.format(date)}
+        </span>
+      )
+    },
   },
   {
     accessorKey: "commissionEarned",
     header: "Commission",
     cell: ({ row }) => {
-      if (!row.original.convertedAt)
-        return <span className="text-muted-foreground">-</span>
+      if (!row.original.convertedAt) {
+        return <span style={{ color: "var(--text-muted)" }}>-</span>
+      }
       return (
-        <span className="font-semibold tabular-nums">
+        <span style={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>
           {formatCurrency(
             Number(row.original.commissionEarned),
             row.original.currency

@@ -1,20 +1,25 @@
+"use client"
+
+import { Upload } from "lucide-react"
+import { useQueryClient } from "@tanstack/react-query"
+import { useAtomValue, useSetAtom } from "jotai"
 import {
   Popover,
   PopoverTrigger,
   PopoverContent,
-} from "@/components/ui/popover"
-import { Button } from "@/components/ui/button"
-import { Upload } from "lucide-react"
+} from "@/components/arc/popover/popover"
+import { Button } from "@/components/arc/button/button"
 import { FileUpload } from "@/components/ui-custom/FileUpload"
 import { UploadProgressList } from "@/components/ui-custom/UploadProgressList"
-import { useQueryClient } from "@tanstack/react-query"
 import { useCustomToast } from "@/components/ui-custom/ShowCustomToast"
 import { addFileAtom, removeFileAtom, uploadsAtom } from "@/store/UploadAtom"
-import { useAtomValue, useSetAtom } from "jotai"
+import styles from "./ui-chunk2.module.css"
+
 interface CsvUploadPopoverProps {
   orgId?: string
   isTeam?: boolean
 }
+
 export default function CsvUploadPopover({
   orgId,
   isTeam = false,
@@ -28,6 +33,7 @@ export default function CsvUploadPopover({
   const uploadEndpoint = orgId
     ? `/api/upload/csv?orgId=${encodeURIComponent(orgId)}${isTeam ? "&team=true" : ""}`
     : "/api/upload/csv"
+
   const handleUploadSuccess = (
     file: File,
     fileId: string,
@@ -37,34 +43,27 @@ export default function CsvUploadPopover({
 
     showCustomToast({
       type: "success",
-      title: "Upload successful",
-      description: `"${file.name}" was uploaded successfully.`,
+      title: "Upload complete",
+      description: `"${file.name}" was uploaded.`,
       affiliate: false,
     })
 
     setTimeout(() => removeFile(uploadId, fileId), 1500)
 
-    queryClient
-      .invalidateQueries({ queryKey: ["regular-payouts", orgId] })
-      .then(() => console.log("Regular payouts invalidated"))
-
-    queryClient
-      .invalidateQueries({ queryKey: ["unpaid-payouts", orgId] })
-      .then(() => console.log("Unpaid payouts invalidated"))
-
-    queryClient
-      .invalidateQueries({ queryKey: ["payout-history", orgId] })
-      .then(() => console.log("Payout history invalidated"))
+    queryClient.invalidateQueries({ queryKey: ["regular-payouts", orgId] })
+    queryClient.invalidateQueries({ queryKey: ["unpaid-payouts", orgId] })
+    queryClient.invalidateQueries({ queryKey: ["payout-history", orgId] })
   }
 
   const handleUploadError = (file: File) => {
     showCustomToast({
       type: "error",
       title: "Upload failed",
-      description: `"${file.name}" could not be uploaded. Please try again.`,
+      description: `"${file.name}" could not be uploaded. Try again.`,
       affiliate: false,
     })
   }
+
   const handleRetry = async (uploadId: string, fileId: string) => {
     const upload = uploads[uploadId]
     if (!upload) return
@@ -78,7 +77,7 @@ export default function CsvUploadPopover({
       const newId = await addFile(uploadId, failedFile.file)
       showCustomToast({
         type: "success",
-        title: "Retry Successful",
+        title: "Retry complete",
         description: `${failedFile.file.name} uploaded on retry.`,
         affiliate: false,
       })
@@ -86,22 +85,23 @@ export default function CsvUploadPopover({
     } catch {
       showCustomToast({
         type: "error",
-        title: "Retry Failed",
+        title: "Retry failed",
         description: `${failedFile.file.name} could not be uploaded.`,
         affiliate: false,
       })
     }
   }
+
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline">
-          <Upload className="w-4 h-4 mr-2" />
+        <Button type="button" variant="secondary">
+          <Upload size={15} strokeWidth={1.75} aria-hidden="true" />
           Upload CSV
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-96 p-4">
-        <div className="space-y-4">
+      <PopoverContent align="end" className={styles.csvPopover}>
+        <div className={styles.csvStack}>
           <FileUpload
             uploadId="csvUpload"
             type="csv"
@@ -112,7 +112,7 @@ export default function CsvUploadPopover({
             onUploadSuccess={handleUploadSuccess}
             onUploadError={handleUploadError}
           />
-          <div className="space-y-3 max-h-64 overflow-y-auto pr-1 pb-2">
+          <div className={styles.csvList}>
             <UploadProgressList
               uploadId="csvUpload"
               files={uploads["csvUpload"]?.files ?? []}
