@@ -1,10 +1,8 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { Loader2, X } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import { useAtomValue } from "jotai"
-
+import { Button } from "@/components/arc/button/button"
 import {
   deleteOrganizationLogo,
   updateOrganizationLogo,
@@ -14,7 +12,8 @@ import { uploadsAtom } from "@/store/UploadAtom"
 import { AppDialog } from "@/components/ui-custom/AppDialog"
 import { SingleUploadProgress } from "@/components/ui-custom/SingleUploadProgress"
 import { AppResponse, useAppMutation } from "@/hooks/useAppMutation"
-import { cn } from "@/lib/utils"
+import styles from "./ui-chunk3.module.css"
+
 type LogoUploadProps = {
   value: string | null
   onChange: (url: string | null) => void
@@ -49,6 +48,7 @@ export function LogoUpload({
   const fileUploadRef = useRef<FileUploadRef>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const uploads = useAtomValue(uploadsAtom)
+  const isLogo = field === "logoUrl"
 
   const deleteLogoMutation = useAppMutation<AppResponse, void>(
     async () => {
@@ -56,21 +56,10 @@ export function LogoUpload({
       if (orgId) {
         await updateOrganizationLogo({ orgId, field, value: null })
       }
-      return {
-        ok: true,
-        message: "Logo deleted successfully.",
-      }
+      return { ok: true, message: "Image deleted successfully." }
     },
-    {
-      onSuccess: () => {
-        onChange(null)
-      },
-    }
+    { onSuccess: () => onChange(null) }
   )
-
-  const handleButtonClick = () => {
-    fileUploadRef.current?.openFilePicker()
-  }
 
   const handleNewLogo = async (newUrl: string) => {
     const oldUrl = value
@@ -80,7 +69,6 @@ export function LogoUpload({
         console.error("Failed to clean up old logo:", err)
       )
     }
-
     if (orgId) {
       try {
         await updateOrganizationLogo({ orgId, field, value: newUrl })
@@ -95,86 +83,78 @@ export function LogoUpload({
   const latestFile = files.length > 0 ? files[files.length - 1] : null
   const errorMessage = uploads[uploadId]?.errorMessage ?? null
 
+  const avatar = value ? (
+    <img
+      src={value}
+      alt="Company logo"
+      className="h-[35px] w-[35px] rounded-xl object-contain bg-muted"
+    />
+  ) : (
+    <div
+      className="h-[35px] w-[35px] rounded-xl flex items-center justify-center text-[25px] font-bold text-white"
+      style={{
+        backgroundImage:
+          "linear-gradient(to bottom right, #A5C8FF, #7B87FF, #6A4CFF)",
+      }}
+    >
+      {orgName?.charAt(0).toUpperCase() ?? "?"}
+    </div>
+  )
+
   return (
-    <div className="flex flex-col items-center space-y-2">
-      <div className="relative">
-        {value ? (
-          field === "logoUrl" ? (
-            <img
-              src={value}
-              alt="Company Logo"
-              className={`h-[35px] w-[35px] rounded-xl object-contain bg-muted ${
-                mode === "avatar" ? "cursor-default" : "cursor-pointer"
-              }`}
-              onClick={mode === "default" ? handleButtonClick : undefined}
-            />
-          ) : (
-            <img
-              src={value}
-              alt="Company Logo"
-              className={cn(
-                className,
-                "object-contain bg-muted",
-                mode === "avatar" ? "cursor-default" : "cursor-pointer"
-              )}
-              onClick={mode === "default" ? handleButtonClick : undefined}
-            />
-          )
-        ) : field === "logoUrl" ? (
-          <div
-            className="h-[35px] w-[35px] rounded-xl flex items-center text-[25px] justify-center font-bold text-white"
-            style={{
-              backgroundImage:
-                "linear-gradient(to bottom right, #A5C8FF, #7B87FF, #6A4CFF)",
-            }}
-          >
-            {orgName?.charAt(0).toUpperCase() ?? "?"}
-          </div>
-        ) : (
-          <div
-            className={cn(
-              "flex items-center justify-center border-2 border-dashed border-muted-foreground/40 text-muted-foreground text-sm",
-              className
-            )}
-          >
-            No image
-          </div>
-        )}
-
-        {/* ❌ only show delete button in default mode */}
-        {mode === "default" && value && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              deleteLogoMutation.mutate()
-            }}
-            disabled={deleteLogoMutation.isPending}
-            className="absolute -top-2 -right-2 bg-white rounded-full shadow p-1 hover:bg-red-100"
-          >
-            {deleteLogoMutation.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin text-red-500" />
+    <div
+      className={
+        mode === "default"
+          ? [styles.uploadRow, className].filter(Boolean).join(" ")
+          : "relative"
+      }
+    >
+      {mode === "avatar" ? (
+        avatar
+      ) : (
+        <>
+          <div className={styles.uploadPreview}>
+            {value ? (
+              <img src={value} alt={isLogo ? "Company logo" : "OpenGraph"} />
             ) : (
-              <X className="h-4 w-4 text-red-500" />
+              "No image"
             )}
-          </button>
-        )}
-      </div>
-
-      {/* Upload/Change button only in default mode */}
-      {mode === "default" && (
-        <Button type="button" variant="outline" onClick={handleButtonClick}>
-          {uploadButtonLabel
-            ? value
-              ? `Change ${uploadButtonLabel}`
-              : `Upload ${uploadButtonLabel}`
-            : value
-              ? "Change Logo"
-              : "Upload Logo"}
-        </Button>
+          </div>
+          <div className={styles.uploadCopy}>
+            <p className={styles.uploadTitle}>
+              {isLogo ? "Company logo" : "OpenGraph image"}
+            </p>
+            <p className={styles.uploadHint}>
+              {isLogo
+                ? "Shown in your affiliate portal."
+                : "Shown when your link is shared."}
+            </p>
+          </div>
+          <div className={styles.uploadActions}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => fileUploadRef.current?.openFilePicker()}
+            >
+              {value ? "Change" : "Upload"}{" "}
+              {uploadButtonLabel ? "image" : "logo"}
+            </Button>
+            {value && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                loading={deleteLogoMutation.isPending}
+                onClick={() => deleteLogoMutation.mutate()}
+              >
+                Remove
+              </Button>
+            )}
+          </div>
+        </>
       )}
 
-      {/* Hidden uploader */}
       <div className="absolute w-0 h-0 overflow-hidden opacity-0 pointer-events-none">
         <FileUploadRef
           ref={fileUploadRef}
@@ -186,9 +166,7 @@ export function LogoUpload({
           sharp={sharp}
           onFileSelected={() => setDialogOpen(true)}
           onUploadSuccess={(_, __, ___, url) => {
-            handleNewLogo(url).then(() =>
-              console.log("Logo updated successfully")
-            )
+            handleNewLogo(url)
           }}
         />
       </div>

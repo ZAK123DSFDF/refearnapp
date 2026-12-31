@@ -33,6 +33,8 @@ import { Avatar } from "@/components/arc/avatar/avatar"
 import CreateCompany from "@/components/pages/Create-Company"
 import { DropdownInput } from "@/components/ui-custom/DropDownInput"
 import { useSwitchOrg } from "@/hooks/useSwitchOrg"
+import { useOrg } from "@/hooks/useOrg"
+import { useOrgLogo } from "@/hooks/useOrgLogo"
 import { OrganizationData } from "@/lib/types/organization/profileTypes"
 import { AppDialog } from "@/components/ui-custom/AppDialog"
 import { PlanInfo } from "@/lib/types/organization/planInfo"
@@ -60,7 +62,7 @@ import styles from "@/components/pages/Dashboard/org-dashboard.module.css"
 type Props = {
   orgId?: string
   plan: PlanInfo
-  orgs: { id: string; name: string }[]
+  orgs: { id: string; name: string; logoUrl?: string | null }[]
   UserData: OrganizationData | null
   updateInfo?: { isNewer: boolean; latestVersion: string; url: string } | null
   license: UserLicense | null
@@ -101,6 +103,8 @@ const OrganizationDashboardSidebar = ({
     : plan.plan === "ULTIMATE"
 
   const { mutate: switchOrg, isPending } = useSwitchOrg()
+  const { org } = useOrg(orgId, false)
+  const { logoUrl } = useOrgLogo(org?.logoUrl)
 
   const navigationGroups = useMemo(
     () => [
@@ -278,7 +282,11 @@ const OrganizationDashboardSidebar = ({
           <DropdownInput
             label=""
             value={currentOrg?.id ?? ""}
-            options={orgs.map((org) => ({ label: org.name, value: org.id }))}
+            options={orgs.map((o) => ({
+              label: o.name,
+              value: o.id,
+              logoUrl: o.id === orgId ? logoUrl : o.logoUrl,
+            }))}
             placeholder="No org"
             width="w-44"
             onChange={(val) => switchOrg(val)}
@@ -415,7 +423,9 @@ const OrganizationDashboardSidebar = ({
           onOpenChange={setLicenseModalOpen}
           title="Activate license"
           description="Enter your license key to activate or update premium features."
-          confirmText={activateMutation.isPending ? "Activating..." : "Activate"}
+          confirmText={
+            activateMutation.isPending ? "Activating..." : "Activate"
+          }
           confirmLoading={activateMutation.isPending}
           onConfirm={form.handleSubmit((values) =>
             activateMutation.mutate(values)
@@ -443,7 +453,9 @@ const OrganizationDashboardSidebar = ({
         >
           <Avatar name={UserData?.name || "Owner"} size="sm" />
           <span className={styles.profileCopy}>
-            <span className={styles.profileName}>{UserData?.name || "Account"}</span>
+            <span className={styles.profileName}>
+              {UserData?.name || "Account"}
+            </span>
             <span className={styles.profileEmail}>{UserData?.email}</span>
           </span>
         </Link>

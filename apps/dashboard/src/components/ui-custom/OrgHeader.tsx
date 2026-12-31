@@ -37,9 +37,23 @@ export function OrgHeader({
 
   const brandContent = (
     <span className={styles.brand}>
-      <MyCustomIcon width={24} height={24} aria-hidden="true" />
+      <span
+        aria-hidden="true"
+        style={{
+          display: "grid",
+          placeItems: "center",
+          width: 30,
+          height: 30,
+          flex: "none",
+          borderRadius: 10,
+          backgroundImage: "linear-gradient(135deg, #4f8bff, #5b3df5)",
+        }}
+      >
+        <MyCustomIcon width={22} height={22} />
+      </span>
       <span
         className={`${styles.brandName} ${sidebar ? styles.brandNameSidebar : ""}`}
+        style={sidebar ? { fontSize: "1.3rem", fontWeight: 700 } : undefined}
       >
         Refearn<span className={styles.brandAccent}>App</span>
       </span>

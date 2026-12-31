@@ -4,7 +4,12 @@ import React, { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useAtom } from "jotai"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/arc/tabs/tabs"
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/arc/tabs/tabs"
 import { Switch } from "@/components/arc/switch/switch"
 import { Form } from "@/components/ui/form"
 import { InputField } from "@/components/Auth/FormFields"
@@ -165,20 +170,22 @@ export const AuthCustomization = ({
       )}
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList>
-          <TabsTrigger value="login">Login</TabsTrigger>
-          <TabsTrigger value="signup">Signup</TabsTrigger>
-          <TabsTrigger value="onboarding">Onboarding</TabsTrigger>
-          <TabsTrigger value="forgot-password">Forgot password</TabsTrigger>
-          <TabsTrigger value="reset-password">Reset password</TabsTrigger>
-          <TabsTrigger value="invalid-token">Invalid token</TabsTrigger>
-          <TabsTrigger value="email-verified">Email verified</TabsTrigger>
-          <TabsTrigger value="check-email">Check email</TabsTrigger>
-          <TabsTrigger value="splash-loading">Splash loading</TabsTrigger>
-          <TabsTrigger value="splash-error">Splash error</TabsTrigger>
-          <TabsTrigger value="pending-approval">Pending approval</TabsTrigger>
-          <TabsTrigger value="invalid-invite">Invalid invite</TabsTrigger>
-        </TabsList>
+        <div className={styles.authTabs}>
+          <TabsList>
+            <TabsTrigger value="login">Login</TabsTrigger>
+            <TabsTrigger value="signup">Signup</TabsTrigger>
+            <TabsTrigger value="onboarding">Onboarding</TabsTrigger>
+            <TabsTrigger value="forgot-password">Forgot password</TabsTrigger>
+            <TabsTrigger value="reset-password">Reset password</TabsTrigger>
+            <TabsTrigger value="invalid-token">Invalid token</TabsTrigger>
+            <TabsTrigger value="email-verified">Email verified</TabsTrigger>
+            <TabsTrigger value="check-email">Check email</TabsTrigger>
+            <TabsTrigger value="splash-loading">Splash loading</TabsTrigger>
+            <TabsTrigger value="splash-error">Splash error</TabsTrigger>
+            <TabsTrigger value="pending-approval">Pending approval</TabsTrigger>
+            <TabsTrigger value="invalid-invite">Invalid invite</TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="login">
           <Login orgId={orgId} affiliate isPreview setTab={setTab} />

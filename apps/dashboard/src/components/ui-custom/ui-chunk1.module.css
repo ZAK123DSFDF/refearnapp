@@ -309,7 +309,11 @@
   font-size: var(--text-sm);
   font-weight: 500;
   text-decoration: underline;
-  text-decoration-color: color-mix(in oklab, var(--link-accent) 40%, transparent);
+  text-decoration-color: color-mix(
+    in oklab,
+    var(--link-accent) 40%,
+    transparent
+  );
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
 }
@@ -576,4 +580,22 @@
   .cellLink {
     transition: none;
   }
+}
+
+/* Risk dots: distinct brightness so they read from a distance */
+.riskDot {
+  width: 10px;
+  height: 10px;
+}
+.riskDotHigh {
+  background: oklch(55% 0.23 27);
+  box-shadow: 0 0 0 2px oklch(55% 0.23 27 / 0.25);
+}
+.riskDotMedium {
+  background: oklch(80% 0.17 80);
+  box-shadow: 0 0 0 2px oklch(80% 0.17 80 / 0.3);
+}
+.riskDotLow {
+  background: oklch(66% 0.18 150);
+  box-shadow: 0 0 0 2px oklch(66% 0.18 150 / 0.25);
 }

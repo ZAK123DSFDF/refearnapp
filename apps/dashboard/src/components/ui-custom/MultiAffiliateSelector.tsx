@@ -1,12 +1,13 @@
 "use client"
 
-import React, { useEffect, useState } from "react"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
-import { Loader2, Search, UserCheck } from "lucide-react"
+import { useEffect, useState } from "react"
+import { Badge } from "@/components/arc/badge/badge"
+import { Button } from "@/components/arc/button/button"
+import { Checkbox } from "@/components/arc/checkbox/checkbox"
+import { SearchField } from "@/components/arc/search-field/search-field"
 import { api } from "@/lib/apiClient"
 import { useAppQuery } from "@/hooks/useAppQuery"
+import styles from "./AffiliateDialogs.module.css"
 
 export function MultiAffiliateSelector({
   orgId,
@@ -23,7 +24,6 @@ export function MultiAffiliateSelector({
   const [offset, setOffset] = useState(1)
   const [affiliates, setAffiliates] = useState<any[]>([])
 
-  // 🟢 Fix: useAppQuery needs 4 arguments: Key, Function, Args (as const), Options
   const { data, isPending } = useAppQuery(
     ["affiliate-broadcast-lookup", orgId, offset, search],
     (id, query) => api.organization.affiliateLookup([id, query]),
@@ -34,10 +34,8 @@ export function MultiAffiliateSelector({
         search: search || undefined,
         context: isTeam ? "team" : "admin",
       },
-    ] as const, // This 'as const' is crucial for the Tuple type
-    {
-      enabled: !!orgId,
-    }
+    ] as const,
+    { enabled: !!orgId }
   )
 
   useEffect(() => {
@@ -49,121 +47,95 @@ export function MultiAffiliateSelector({
   }, [data, offset])
 
   const toggleAffiliate = (id: string) => {
-    const newSelection = selectedIds.includes(id)
-      ? selectedIds.filter((i) => i !== id)
-      : [...selectedIds, id]
-    onSelectionChange(newSelection)
+    onSelectionChange(
+      selectedIds.includes(id)
+        ? selectedIds.filter((i) => i !== id)
+        : [...selectedIds, id]
+    )
   }
 
   const toggleAllVisible = () => {
-    const allVisibleIds = affiliates.map((a) => a.id)
-    const allSelected = allVisibleIds.every((id) => selectedIds.includes(id))
-
-    if (allSelected) {
-      onSelectionChange(selectedIds.filter((id) => !allVisibleIds.includes(id)))
-    } else {
-      const uniqueNewIds = Array.from(
-        new Set([...selectedIds, ...allVisibleIds])
-      )
-      onSelectionChange(uniqueNewIds)
-    }
+    const visible = affiliates.map((a) => a.id)
+    const allSelected = visible.every((id) => selectedIds.includes(id))
+    onSelectionChange(
+      allSelected
+        ? selectedIds.filter((id) => !visible.includes(id))
+        : Array.from(new Set([...selectedIds, ...visible]))
+    )
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex gap-2 items-center">
-        <div className="relative flex-1">
-          <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search name or email..."
+    <div className={styles.picker}>
+      <div className={styles.toolbar}>
+        <div className={styles.search}>
+          <SearchField
+            label="Search affiliates"
+            placeholder="Search name or email"
             value={search}
-            onChange={(e) => {
-              setSearch(e.target.value)
+            onValueChange={(value) => {
+              setSearch(value)
               setOffset(1)
             }}
-            className="pl-8 h-9"
           />
         </div>
-        <div className="flex gap-1">
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={toggleAllVisible}
+        >
+          Select page
+        </Button>
+        {selectedIds.length > 0 && (
           <Button
-            variant="outline"
-            size="sm"
-            onClick={toggleAllVisible}
             type="button"
-            className="text-[11px] h-9"
+            variant="ghost"
+            size="sm"
+            onClick={() => onSelectionChange([])}
           >
-            Select Page
+            Clear
           </Button>
-          {selectedIds.length > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => onSelectionChange([])}
-              type="button"
-              className="text-[11px] h-9 text-destructive hover:text-destructive"
-            >
-              Clear
-            </Button>
-          )}
-        </div>
+        )}
       </div>
 
-      {/* Fixed height container makes the "Load More" feel more stable */}
-      <div className="border rounded-md h-[180px] overflow-y-auto p-1 bg-background/50 custom-scrollbar">
+      <div className={styles.list}>
         {affiliates.map((a) => (
-          <div
-            key={a.id}
-            className="flex items-center space-x-3 p-2 hover:bg-muted/80 rounded-sm transition-colors mb-0.5"
-          >
+          <div key={a.id} className={styles.item}>
             <Checkbox
               id={`selector-${a.id}`}
               checked={selectedIds.includes(a.id)}
               onCheckedChange={() => toggleAffiliate(a.id)}
+              label={a.name}
+              description={a.email}
             />
-            <label
-              htmlFor={`selector-${a.id}`}
-              className="text-sm cursor-pointer flex-1 flex flex-col"
-            >
-              <span className="font-medium text-[13px] leading-tight">
-                {a.name}
-              </span>
-              <span className="text-[11px] text-muted-foreground">
-                {a.email}
-              </span>
-            </label>
           </div>
         ))}
 
-        {isPending && (
-          <div className="flex justify-center p-3">
-            <Loader2 className="h-4 w-4 animate-spin text-primary" />
-          </div>
+        {!isPending && affiliates.length === 0 && (
+          <p className={styles.empty}>No affiliates found.</p>
         )}
 
-        {data?.hasNext && !isPending && (
-          <button
-            onClick={() => setOffset((p) => p + 1)}
-            type="button"
-            className="w-full py-2 text-[11px] text-primary hover:underline font-medium"
-          >
-            View more affiliates...
-          </button>
+        {(isPending || data?.hasNext) && (
+          <div className={styles.more}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              loading={isPending}
+              onClick={() => setOffset((p) => p + 1)}
+            >
+              View more affiliates
+            </Button>
+          </div>
         )}
       </div>
 
-      <div className="flex items-center justify-between">
-        <div
-          className={`text-[11px] flex items-center gap-1.5 font-medium p-1.5 px-3 rounded-full border transition-colors ${
-            selectedIds.length === 0
-              ? "bg-amber-50 text-amber-700 border-amber-200"
-              : "bg-primary/10 text-primary border-primary/20"
-          }`}
-        >
-          <UserCheck className="h-3.5 w-3.5" />
+      <div>
+        <Badge tone={selectedIds.length === 0 ? "neutral" : "info"} dot>
           {selectedIds.length === 0
-            ? "Targeting: All active affiliates"
-            : `${selectedIds.length} affiliates targeted`}
-        </div>
+            ? "Sending to all active affiliates"
+            : `${selectedIds.length} selected`}
+        </Badge>
       </div>
     </div>
   )

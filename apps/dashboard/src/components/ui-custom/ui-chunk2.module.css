@@ -504,3 +504,21 @@
     transition: none;
   }
 }
+
+/* Year and month filter: visually hidden labels */
+.monthSelectSlot {
+  position: relative;
+}
+.monthSelectSlot.monthSelectSlot label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Match the affiliate table's row height */
+.roomyTable tbody td {
+  height: 50px;
+}

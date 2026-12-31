@@ -5,6 +5,9 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
 import { PricingGrid } from "@/components/ui-custom/Pricing/PricingGrid"
 import { getResponsiveTabSize } from "@/util/GetResponsiveTabSize"
+import { Badge } from "@/components/arc/badge/badge"
+import SegmentedControl from "@/components/arc/segmented-control/segmented-control"
+import dashboardStyles from "./DashboardPricing.module.css"
 
 export function SubscriptionSection({
   dashboard,
@@ -24,6 +27,29 @@ export function SubscriptionSection({
   return (
     <>
       {/* Monthly / Yearly Switch (always visible) */}
+      {dashboard ? (
+        <div className={dashboardStyles.cycle}>
+          <SegmentedControl
+            label="Billing cycle"
+            value={subscriptionCycle}
+            onValueChange={(v) =>
+              setSubscriptionCycle(v as SubscriptionCycle)
+            }
+            options={[
+              { value: "MONTHLY", label: "Monthly" },
+              {
+                value: "YEARLY",
+                label: "Yearly",
+                accessory: (
+                  <Badge tone="success" size="sm">
+                    2 months free
+                  </Badge>
+                ),
+              },
+            ]}
+          />
+        </div>
+      ) : (
       <div className="flex justify-center mb-6 animate-fade-in">
         <Tabs
           value={subscriptionCycle}
@@ -68,6 +94,7 @@ export function SubscriptionSection({
           </TabsList>
         </Tabs>
       </div>
+      )}
 
       <PricingGrid
         billingType="SUBSCRIPTION"

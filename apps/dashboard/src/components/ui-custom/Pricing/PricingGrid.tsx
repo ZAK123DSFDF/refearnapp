@@ -8,6 +8,11 @@ import {
 import { PlanInfo } from "@/lib/types/organization/planInfo"
 import { FeatureList } from "@/lib/types/organization/FeatureList"
 import { PricingCard } from "@/components/ui-custom/Pricing/PricingCard"
+import {
+  DashboardPricingCard,
+  DashboardEnterpriseCard,
+} from "./DashboardPricingCards"
+import dashboardStyles from "./DashboardPricing.module.css"
 import { AppDialog } from "@/components/ui-custom/AppDialog"
 import usePaddleCheckout from "@/hooks/usePaddleCheckout"
 import { useAppMutation } from "@/hooks/useAppMutation"
@@ -366,17 +371,31 @@ Proceed?`
     }
     handleBuyClick(plan)
   }
+  const Card = dashboard ? DashboardPricingCard : PricingCard
+  const Enterprise = dashboard ? DashboardEnterpriseCard : EnterpriseCard
   return (
     <>
       {isSelfHosted && license && !license.isCommunity && !license.isActive && (
-        <div className="w-full max-w-md mx-auto mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-center text-sm font-medium">
+        <div
+          className={
+            dashboard
+              ? dashboardStyles.alert
+              : "w-full max-w-md mx-auto mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-center text-sm font-medium"
+          }
+        >
           Your {license.tier} license has expired. Please renew to continue
           using premium features.
         </div>
       )}
       <div className="flex flex-wrap justify-center w-full gap-6">
-        <div className="flex w-full flex-wrap justify-center gap-6">
-          <PricingCard
+        <div
+          className={
+            dashboard
+              ? dashboardStyles.grid
+              : "flex w-full flex-wrap justify-center gap-6"
+          }
+        >
+          <Card
             title="Pro"
             price={getPrice("PRO")}
             features={featuresList.filter((f) => f.pro).map((f) => f.name)}
@@ -395,7 +414,7 @@ Proceed?`
             onClick={() => handlePlanClick("PRO")}
           />
 
-          <PricingCard
+          <Card
             title="Ultimate"
             price={getPrice("ULTIMATE")}
             yearlySavings={getYearlySavings("ULTIMATE")}
@@ -418,7 +437,7 @@ Proceed?`
         </div>
       </div>
       <section className="mt-12 w-full max-w-5xl mx-auto">
-        <EnterpriseCard features={enterpriseFeatures} />
+        <Enterprise features={enterpriseFeatures} />
       </section>
       {/* ⚙️ AppDialog Integration */}
       <AppDialog

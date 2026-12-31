@@ -36,7 +36,7 @@ export default function MonthSelect({
 }: Props) {
   const yearOptions = useMemo(() => {
     const startYear = 2020
-    const currentYear = 2026
+    const currentYear = new Date().getFullYear()
     const years = Array.from(
       { length: currentYear - startYear + 1 },
       (_, i) => currentYear - i

@@ -1,0 +1,120 @@
+.zone {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  text-align: center;
+  cursor: pointer;
+}
+.zone:hover,
+.zone[data-active="true"] {
+  background: var(--surface-muted);
+  border-color: var(--accent);
+}
+.zoneIcon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--foreground);
+}
+.title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--foreground);
+}
+.hint {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.preview {
+  width: 64px;
+  height: 64px;
+  margin-top: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  object-fit: cover;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-2);
+}
+.error {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--danger);
+}
+.file {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+.fileHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.fileName {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.track {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-muted);
+}
+.fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width var(--duration-fast) var(--ease-standard);
+}
+.status {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.file[data-status="success"] .fill {
+  background: var(--success);
+}
+.file[data-status="success"] .status,
+.file[data-status="success"] .icon {
+  color: var(--success);
+}
+.file[data-status="error"] .fill {
+  background: var(--danger);
+}
+.file[data-status="error"] .status,
+.file[data-status="error"] .icon {
+  color: var(--danger);
+}
+.icon {
+  flex: none;
+  color: var(--text-muted);
+}
+.spin {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

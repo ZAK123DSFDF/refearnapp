@@ -4,14 +4,7 @@ import * as React from "react"
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import {
-  ChevronDown,
-  Download,
-  ExternalLink,
-  Send,
-  X,
-  Zap,
-} from "lucide-react"
+import { ChevronDown, Download, ExternalLink, Send, X, Zap } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -675,7 +668,8 @@ export default function PayoutTable({
                           : `/organization/${orgId}/dashboard/integration`
                       }
                       className={`${payoutStyles.statusLinkChip} ${
-                        tremendousConnected && tremendousStatus.autoPayoutEnabled
+                        tremendousConnected &&
+                        tremendousStatus.autoPayoutEnabled
                           ? payoutStyles.statusLinkActive
                           : ""
                       }`}
@@ -807,7 +801,11 @@ export default function PayoutTable({
                             disabled={isExportPending}
                             onSelect={() => handleExport("tremendous")}
                           >
-                            <Download size={14} strokeWidth={1.75} aria-hidden="true" />
+                            <Download
+                              size={14}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
                             Download Tremendous CSV
                           </DropdownMenuItem>
                           <DropdownMenuItem onSelect={handleOpenTremendous}>
@@ -821,7 +819,9 @@ export default function PayoutTable({
                         </>
                       )}
 
-                      {showTremendous && showPaypal && <DropdownMenuSeparator />}
+                      {showTremendous && showPaypal && (
+                        <DropdownMenuSeparator />
+                      )}
 
                       {showPaypal && (
                         <>
@@ -830,7 +830,11 @@ export default function PayoutTable({
                             disabled={isExportPending}
                             onSelect={() => handleExport("paypal")}
                           >
-                            <Download size={14} strokeWidth={1.75} aria-hidden="true" />
+                            <Download
+                              size={14}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
                             Download PayPal CSV
                           </DropdownMenuItem>
                           <DropdownMenuItem
@@ -920,7 +924,7 @@ export default function PayoutTable({
               </div>
             </div>
 
-            <div className={styles.tableScroll}>
+            <div className={`${styles.tableScroll} ${payoutStyles.roomyTable}`}>
               <TableView
                 isPending={isUnpaidMode ? pendingMonth || isPending : isPending}
                 error={isUnpaidMode ? pendingMonthError || isError : isError}

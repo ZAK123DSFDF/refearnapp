@@ -1,0 +1,161 @@
+/* Color swatch trigger (size comes from the buttonSize prop) */
+.swatch {
+  flex: none;
+  padding: 0;
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px var(--border-strong);
+  cursor: pointer;
+}
+.swatch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Labelled row */
+.row {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+.rowLabel {
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--foreground);
+}
+
+/* Color popup */
+.picker.picker {
+  display: grid;
+  width: 15rem;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+.picker :global(.react-colorful) {
+  width: 100%;
+  height: 170px;
+  gap: 10px;
+}
+.picker :global(.react-colorful__saturation) {
+  border: 0;
+  border-radius: 10px;
+}
+.picker :global(.react-colorful__hue) {
+  height: 12px;
+  border-radius: 999px;
+}
+.picker :global(.react-colorful__pointer) {
+  width: 18px;
+  height: 18px;
+}
+.footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.hex {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+/* Settings icon trigger */
+.gear {
+  display: grid;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: var(--shadow-resting);
+  cursor: pointer;
+}
+.gear:hover,
+.gear[data-state="open"] {
+  background: var(--surface-muted);
+  border-color: var(--border-strong);
+}
+.gear svg {
+  width: 55%;
+  height: 55%;
+}
+
+/* Settings popup */
+.panel.panel {
+  width: 18rem;
+  max-height: min(360px, var(--radix-popover-content-available-height));
+  overflow-y: auto;
+  padding: var(--space-3);
+}
+.stack {
+  display: grid;
+  gap: var(--space-2);
+}
+.group {
+  display: grid;
+  gap: var(--space-2);
+}
+.nested {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--border);
+}
+
+/* Toast preview */
+.toast {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface-raised);
+  color: var(--foreground);
+  box-shadow: var(--shadow-raised);
+}
+.toastIcon {
+  flex: none;
+  margin-top: 2px;
+}
+.toastTitle {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.toastText {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+/* Keep icons their set size on small and touch screens */
+.swatch.swatch.swatch,
+.gear.gear.gear {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+.swatch::after,
+.gear::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}

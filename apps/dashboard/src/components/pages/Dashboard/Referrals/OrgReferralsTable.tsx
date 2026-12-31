@@ -10,6 +10,7 @@ import { useAppTable } from "@/hooks/useAppTable"
 import { useVerifyTeamSession } from "@/hooks/useVerifyTeamSession"
 import { OrgReferralColumns } from "@/components/pages/Dashboard/Referrals/OrgReferralColumns"
 import styles from "@/components/pages/Dashboard/org-dashboard.module.css"
+import payoutStyles from "@/components/ui-custom/ui-chunk2.module.css"
 
 export default function OrgReferralsTable({
   orgId,
@@ -66,7 +67,7 @@ export default function OrgReferralsTable({
           </div>
         </div>
 
-        <div className={styles.tableScroll}>
+        <div className={`${styles.tableScroll} ${payoutStyles.roomyTable}`}>
           <TableView
             isPending={isPending}
             error={error}

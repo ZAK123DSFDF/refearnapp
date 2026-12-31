@@ -1,21 +1,13 @@
 "use client"
 
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { cn } from "@/lib/utils"
-import { Plus } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import * as Menu from "@radix-ui/react-dropdown-menu"
+import { Check, ChevronsUpDown, Plus } from "lucide-react"
+import styles from "./DropDownInput.module.css"
 
 type DropdownInputProps = {
   label: string
   value: string
-  options: { label: string; value: string }[]
+  options: { label: string; value: string; logoUrl?: string | null }[]
   onChange?: (val: string) => void
   disabled?: boolean
   placeholder?: string
@@ -26,6 +18,18 @@ type DropdownInputProps = {
   onFooterClick?: () => void
 }
 
+function OrgMark({ name, logoUrl }: { name?: string; logoUrl?: string | null }) {
+  return (
+    <span className={styles.mark} data-image={!!logoUrl} aria-hidden="true">
+      {logoUrl ? (
+        <img src={logoUrl} alt="" />
+      ) : (
+        name?.charAt(0).toUpperCase() ?? "?"
+      )}
+    </span>
+  )
+}
+
 export const DropdownInput = ({
   label,
   value,
@@ -33,49 +37,58 @@ export const DropdownInput = ({
   onChange,
   disabled,
   placeholder = "Select an option",
-  width,
   selectOpen,
   setSelectOpen,
   includeFooter = false,
   onFooterClick,
-}: DropdownInputProps) => (
-  <div className="space-y-1">
-    <Label className="text-xs font-medium">{label}</Label>
-    <Select
-      value={value}
-      onValueChange={onChange}
-      disabled={disabled}
-      open={selectOpen}
-      onOpenChange={setSelectOpen}
-    >
-      <SelectTrigger
-        affiliate={false}
-        className={cn("w-full", width)}
-        disabled={disabled}
-      >
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent affiliate={false}>
-        {options.map((opt) => (
-          <SelectItem affiliate={false} key={opt.value} value={opt.value}>
-            {opt.label}
-          </SelectItem>
-        ))}
-        {includeFooter && (
-          <div className="sticky bottom-0 mt-1 border-t border-border bg-background p-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="w-full justify-start text-sm font-medium"
-              onClick={() => {
-                onFooterClick?.()
-              }}
-            >
-              <Plus className="w-4 h-4 mr-2" /> Add Org
-            </Button>
-          </div>
-        )}
-      </SelectContent>
-    </Select>
-  </div>
-)
+}: DropdownInputProps) => {
+  const selected = options.find((opt) => opt.value === value)
+
+  return (
+    <div className={styles.root}>
+      {label && <span className={styles.label}>{label}</span>}
+      <Menu.Root open={selectOpen} onOpenChange={setSelectOpen} modal={false}>
+        <Menu.Trigger className={styles.trigger} disabled={disabled}>
+          <OrgMark name={selected?.label} logoUrl={selected?.logoUrl} />
+          <span className={styles.name}>{selected?.label ?? placeholder}</span>
+          <ChevronsUpDown size={14} className={styles.chevron} />
+        </Menu.Trigger>
+
+        <Menu.Portal>
+          <Menu.Content className={styles.menu} align="start" sideOffset={6}>
+            <Menu.RadioGroup value={value} onValueChange={onChange}>
+              {options.map((opt) => (
+                <Menu.RadioItem
+                  key={opt.value}
+                  value={opt.value}
+                  className={styles.item}
+                >
+                  <OrgMark name={opt.label} logoUrl={opt.logoUrl} />
+                  <span className={styles.name}>{opt.label}</span>
+                  <Menu.ItemIndicator>
+                    <Check size={15} />
+                  </Menu.ItemIndicator>
+                </Menu.RadioItem>
+              ))}
+            </Menu.RadioGroup>
+
+            {includeFooter && (
+              <>
+                <Menu.Separator className={styles.separator} />
+                <Menu.Item
+                  className={styles.item}
+                  onSelect={() => onFooterClick?.()}
+                >
+                  <span className={styles.addMark} aria-hidden="true">
+                    <Plus size={14} />
+                  </span>
+                  Add organization
+                </Menu.Item>
+              </>
+            )}
+          </Menu.Content>
+        </Menu.Portal>
+      </Menu.Root>
+    </div>
+  )
+}

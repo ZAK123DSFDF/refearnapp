@@ -93,7 +93,7 @@
   padding: var(--space-4);
   border: 1px solid var(--border);
   border-radius: var(--radius-panel);
-  background: var(--surface-muted);
+  background: var(--surface);
 }
 
 .simHead {
@@ -289,10 +289,14 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-6);
   border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
-  background: var(--surface-raised);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+  box-shadow: none;
+  transition: box-shadow var(--duration-fast) var(--ease-standard);
+}
+.stickySaveBar[data-stuck="true"] {
   box-shadow: var(--shadow-raised);
 }
 
@@ -363,7 +367,11 @@
   color: var(--link-accent);
   font-weight: 500;
   text-decoration: underline;
-  text-decoration-color: color-mix(in oklab, var(--link-accent) 40%, transparent);
+  text-decoration-color: color-mix(
+    in oklab,
+    var(--link-accent) 40%,
+    transparent
+  );
   text-underline-offset: 3px;
 }
 
@@ -656,4 +664,96 @@
   .linkButton {
     transition: none;
   }
+}
+
+/* Auth preview tabs */
+.authTabs {
+  min-width: 0;
+}
+.authTabs > div {
+  display: flex;
+  width: 100%;
+  border-radius: var(--radius-panel);
+}
+.authTabs > div > div {
+  flex: 1;
+}
+.authTabs [role="tablist"] {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+/* Image uploads */
+.uploadStack {
+  display: grid;
+  gap: var(--space-4);
+}
+.uploadRow {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+}
+.uploadPreview {
+  display: grid;
+  width: 120px;
+  height: 64px;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.uploadPreview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.uploadCopy {
+  flex: 1;
+  min-width: 160px;
+}
+.uploadTitle {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.uploadHint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.uploadActions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* Make room for the open calendar in the preview */
+.previewFrame:has(.previewCanvas [data-open] [role="dialog"]) {
+  height: 880px;
+}
+
+/* Customization page: responsive layout */
+.previewFrame {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.previewCanvas {
+  min-width: 34rem;
+}
+.threeCol {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+.toastPreviewGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
 }

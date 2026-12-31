@@ -55,7 +55,7 @@ export const SelectField = ({
                 }
               />
               {hasNext && onLoadMore && (
-                <div>
+                <div style={{ display: "flex", justifyContent: "flex-end" }}>
                   <Button
                     type="button"
                     variant="ghost"

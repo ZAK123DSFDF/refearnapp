@@ -61,6 +61,7 @@ export function DashboardCustomization({
           onSelectPage={(page: any) => setSelectedPage(page)}
         />
         <div
+          data-preview-canvas
           className={styles.previewCanvas}
           style={{ backgroundColor: mainBackgroundColor || undefined }}
         >

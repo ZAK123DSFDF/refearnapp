@@ -1,14 +1,13 @@
 "use client"
-import {
-  Dropzone,
-  DropzoneContent,
-  DropzoneEmptyState,
-} from "@/components/ui/shadcn-io/dropzone"
-import { useSetAtom } from "jotai"
-import { addFileAtom, setErrorMessageAtom } from "@/store/UploadAtom"
+
 import { useState } from "react"
+import { useDropzone, type FileRejection } from "react-dropzone"
+import { useSetAtom } from "jotai"
+import { Upload } from "lucide-react"
+import { addFileAtom, setErrorMessageAtom } from "@/store/UploadAtom"
 import { useCustomToast } from "@/components/ui-custom/ShowCustomToast"
 import { validateAndUploadFile } from "@/util/FileUpload"
+import styles from "./FileUpload.module.css"
 
 export interface FileUploadProps {
   uploadId: string
@@ -40,12 +39,12 @@ export function FileUpload({
   onUploadSuccess,
   onUploadError,
 }: FileUploadProps) {
-  // Jotai mutations
   const addFile = useSetAtom(addFileAtom)
   const setErrorMessage = useSetAtom(setErrorMessageAtom)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
-  const MAX_SIZE = maxSizeMB * 1024 * 1024
   const { showCustomToast } = useCustomToast()
+  const isCsv = type === "csv"
+
   const triggerError = (msg: string) => {
     setErrorMessage(uploadId, msg)
     showCustomToast({
@@ -55,57 +54,41 @@ export function FileUpload({
       affiliate,
     })
   }
-  const handleError = (err: unknown) => {
-    console.log(`[${uploadId}] dropzone error:`, err)
 
-    if (err instanceof Error) {
-      const msg = err.message.toLowerCase()
-
-      if (msg.includes("too many files") || msg.includes("maxfiles")) {
-        return triggerError(`You can only upload up to ${maxFiles} files.`)
-      }
-
-      if (msg.includes("file too large") || msg.includes("size")) {
-        return triggerError(`Each file must be under ${maxSizeMB}MB.`)
-      }
-
-      if (msg.includes("invalid") || msg.includes("type")) {
-        return triggerError(
-          type === "csv"
-            ? "Invalid file type. Please upload CSV files."
-            : "Invalid file type. Please upload image files."
-        )
-      }
+  const handleRejected = (rejection: FileRejection) => {
+    const code = rejection.errors[0]?.code
+    if (code === "too-many-files") {
+      return triggerError(`You can only upload up to ${maxFiles} files.`)
     }
-
-    // fallback for anything unexpected
+    if (code === "file-too-large") {
+      return triggerError(`Each file must be under ${maxSizeMB}MB.`)
+    }
+    if (code === "file-invalid-type") {
+      return triggerError(
+        `Invalid file type. Please upload ${isCsv ? "CSV" : "image"} files.`
+      )
+    }
     triggerError("Something went wrong. Please try again.")
   }
 
   const handleSuccess = (
     file: File,
     fileId: string,
-    uploadId: string,
+    id: string,
     url: string
   ) => {
-    if (preview && type === "image") {
-      setPreviewUrl(URL.createObjectURL(file))
-    }
-    onUploadSuccess?.(file, fileId, uploadId, url)
+    if (preview && !isCsv) setPreviewUrl(URL.createObjectURL(file))
+    onUploadSuccess?.(file, fileId, id, url)
   }
 
-  const handleFailure = (file: File, err: any, uploadId: string) => {
-    if (onUploadError) {
-      onUploadError(file, err, uploadId)
-    } else {
-      console.error(err)
-    }
+  const handleFailure = (file: File, err: any, id: string) => {
+    if (onUploadError) onUploadError(file, err, id)
+    else console.error(err)
   }
 
-  const handleDrop = (accepted: File[]) => {
+  const handleDrop = (accepted: File[], rejected: FileRejection[]) => {
+    if (rejected[0]) return handleRejected(rejected[0])
     setErrorMessage(uploadId, null)
-    if (accepted.length === 0) return
-
     accepted.forEach((file) => {
       validateAndUploadFile({
         file,
@@ -118,38 +101,42 @@ export function FileUpload({
         triggerError,
         handleSuccess,
         handleFailure,
-      }).then(() => console.log("File processed"))
+      })
     })
   }
 
-  return (
-    <div className="space-y-2">
-      <Dropzone
-        accept={
-          type === "csv"
-            ? {
-                "text/csv": [".csv"],
-                "application/vnd.ms-excel": [".csv"],
-                "application/octet-stream": [".csv"],
-              }
-            : { "image/*": [] }
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    accept: (isCsv
+      ? {
+          "text/csv": [".csv"],
+          "application/vnd.ms-excel": [".csv"],
+          "application/octet-stream": [".csv"],
         }
-        maxFiles={maxFiles}
-        maxSize={MAX_SIZE}
-        onDrop={handleDrop}
-        onError={handleError}
+      : { "image/*": [] }) as Record<string, string[]>,
+    maxFiles,
+    maxSize: maxSizeMB * 1024 * 1024,
+    onDrop: handleDrop,
+  })
+
+  return (
+    <div>
+      <div
+        {...getRootProps({ className: styles.zone })}
+        data-active={isDragActive}
       >
-        <DropzoneEmptyState />
-        <DropzoneContent />
-      </Dropzone>
+        <input {...getInputProps()} />
+        <span className={styles.zoneIcon}>
+          <Upload size={16} strokeWidth={1.75} aria-hidden="true" />
+        </span>
+        <p className={styles.title}>
+          Drop {isCsv ? "CSV files" : "images"} or click to browse
+        </p>
+        <p className={styles.hint}>
+          {isCsv ? ".csv" : "Image files"}, up to {maxSizeMB}MB each
+        </p>
+      </div>
       {preview && previewUrl && (
-        <div className="mt-2">
-          <img
-            src={previewUrl}
-            alt="Preview"
-            className="h-16 w-16 rounded border object-cover"
-          />
-        </div>
+        <img src={previewUrl} alt="Preview" className={styles.preview} />
       )}
     </div>
   )

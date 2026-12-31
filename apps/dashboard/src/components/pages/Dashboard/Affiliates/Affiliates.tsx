@@ -6,7 +6,6 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useQueryClient } from "@tanstack/react-query"
 import z from "zod"
 import { Mail, Plus, ShieldAlert } from "lucide-react"
-import { AffiliateDateRangeControl } from "@/components/ui-custom/AffiliateDateRangeControl"
 import { TableTop } from "@/components/ui-custom/TableTop"
 import {
   AffiliatesColumns,
@@ -229,9 +228,6 @@ export default function AffiliatesTable({
               Track and manage affiliate performance and risk signals.
             </p>
           </div>
-          <div className={styles.headerActions}>
-            <AffiliateDateRangeControl affiliate={false} />
-          </div>
         </header>
       )}
 
@@ -243,17 +239,13 @@ export default function AffiliatesTable({
               Monitor partner performance, payouts, and risk signals.
             </p>
           </div>
-          {!showHeader && (
-            <div className={styles.inlineControl}>
-              <MonthSelect
-                value={{ year: filters.year, month: filters.month }}
-                onChange={(year, month) =>
-                  setFilters({ year, month, offset: 1 })
-                }
-                affiliate={false}
-              />
-            </div>
-          )}
+          <div className={styles.inlineControl}>
+            <MonthSelect
+              value={{ year: filters.year, month: filters.month }}
+              onChange={(year, month) => setFilters({ year, month, offset: 1 })}
+              affiliate={false}
+            />
+          </div>
         </div>
 
         {mode === "default" && (

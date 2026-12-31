@@ -1,6 +1,6 @@
 "use client"
 
-import type { CSSProperties } from "react"
+import { useRef, type CSSProperties } from "react"
 import { useAtomValue } from "jotai"
 import {
   DateRangePicker,
@@ -29,6 +29,7 @@ export function AffiliateDateRangeControl({
   startDateKey?: string
   endDateKey?: string
 }) {
+  const wrapRef = useRef<HTMLDivElement>(null)
   const { filters, setFilters } = useQueryFilter({
     startDateKey,
     endDateKey,
@@ -54,12 +55,15 @@ export function AffiliateDateRangeControl({
     : undefined
 
   return (
-    <div className={styles.datePickerWrap} style={styleVars}>
+    <div ref={wrapRef} className={styles.datePickerWrap} style={styleVars}>
       {isPreview && <YearSelectCustomizationOptions triggerSize="w-6 h-6" />}
       <DateRangePicker
         label="Date range"
         placeholder="Last 30 days"
         value={value}
+        boundary={() =>
+          wrapRef.current?.closest<HTMLElement>("[data-preview-canvas]") ?? null
+        }
         onChange={(next) =>
           setFilters({
             startDate: toIsoDay(next.start),

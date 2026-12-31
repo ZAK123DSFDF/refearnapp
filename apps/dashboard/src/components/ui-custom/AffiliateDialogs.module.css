@@ -1,0 +1,31 @@
+/* Recipient picker */
+.picker { display: grid; gap: var(--space-3); min-width: 0; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.search { flex: 1; min-width: 12rem; }
+.search.search label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.list { display: grid; align-content: start; height: 200px; overflow-y: auto; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface); }
+.item { padding: 8px 10px; border-radius: var(--radius-control); overflow-wrap: anywhere; }
+.item:hover { background: var(--surface-muted); }
+.more { display: flex; justify-content: center; padding: 4px; }
+.empty { margin: 0; padding: var(--space-4); text-align: center; font-size: var(--text-sm); color: var(--text-muted); }
+
+/* Marketing assets */
+.assets { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.tile, .add { position: relative; display: grid; width: 96px; height: 96px; place-content: center; justify-items: center; gap: 6px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-muted); font-size: var(--text-xs); color: var(--text-muted); }
+.tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.add { border-style: dashed; border-color: var(--border-strong); background: var(--surface); font-family: inherit; cursor: pointer; }
+.add:hover { background: var(--surface-muted); color: var(--foreground); }
+.remove { position: absolute; top: 4px; right: 4px; display: grid; width: 22px; height: 22px; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--foreground); cursor: pointer; }
+.failed { color: var(--danger); }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Currently assigned card */
+.current { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface); }
+.avatar { display: grid; width: 40px; height: 40px; flex: none; place-items: center; border-radius: 999px; background: var(--surface-muted); font-weight: 500; color: var(--foreground); }
+.who { flex: 1; min-width: 0; }
+.caption { margin: 0; font-size: var(--text-xs); color: var(--text-muted); }
+.name, .email { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); }
+.name { font-weight: 500; color: var(--foreground); }
+.email { color: var(--text-secondary); }
+.unlink.unlink { color: var(--danger); }

@@ -45,7 +45,7 @@ export default async function DashboardLayout({
         updateInfo={updateInfo}
       />
       <SidebarInset
-        className={`relative flex w-full flex-1 flex-col overflow-auto ${styles.dashboardInset}`}
+        className={`relative flex w-full flex-1 flex-col overflow-x-clip ${styles.dashboardInset}`}
       >
         <div className={styles.mobileTriggerRow}>
           <SidebarTrigger />

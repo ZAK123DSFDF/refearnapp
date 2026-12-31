@@ -64,3 +64,9 @@
     display: none;
   }
 }
+
+/* Line up buttons with the labelled "Sort by" field */
+.toolbar,
+.toolbar .left,
+.toolbar .right { align-items: flex-end; }
+.toolbar .actionSlot { display: flex; align-items: flex-end; }

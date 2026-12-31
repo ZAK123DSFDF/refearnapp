@@ -1,8 +1,8 @@
 "use client"
 
-import React from "react"
-import { User, Mail, Link2Off, Loader2 } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Link2Off } from "lucide-react"
+import { Button } from "@/components/arc/button/button"
+import styles from "./AffiliateDialogs.module.css"
 
 interface CurrentAffiliateCardProps {
   affiliate?: {
@@ -21,46 +21,30 @@ export function CurrentAffiliateCard({
   const isAssigned = !!affiliate?.name
 
   return (
-    <div className="relative overflow-hidden rounded-xl border bg-gradient-to-br from-muted/50 to-background p-4 shadow-sm">
-      <div className="flex items-center justify-between mb-3">
-        <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-          Currently Assigned To
-        </h4>
-        {isAssigned && (
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            onClick={onUnlink}
-            disabled={isPending}
-            className="h-6 rounded-full px-2.5 text-[10px] font-bold gap-1 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground border-none transition-all"
-          >
-            {isPending ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
-            ) : (
-              <Link2Off className="h-3 w-3" />
-            )}
-            {isPending ? "Unlinking..." : "Unlink"}
-          </Button>
-        )}
+    <div className={styles.current}>
+      <span className={styles.avatar} aria-hidden="true">
+        {affiliate?.name?.charAt(0).toUpperCase() ?? "?"}
+      </span>
+      <div className={styles.who}>
+        <p className={styles.caption}>Currently assigned to</p>
+        <p className={styles.name}>{affiliate?.name || "No affiliate linked"}</p>
+        <p className={styles.email}>
+          {affiliate?.email || "Connect an affiliate to track conversions"}
+        </p>
       </div>
-
-      <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 border border-primary/20">
-          <User className="h-5 w-5 text-primary" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-foreground truncate">
-            {affiliate?.name || "No Affiliate Linked"}
-          </p>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5">
-            <Mail className="h-3 w-3" />
-            <span className="truncate">
-              {affiliate?.email || "Connect an affiliate to track conversions"}
-            </span>
-          </div>
-        </div>
-      </div>
+      {isAssigned && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className={styles.unlink}
+          loading={isPending}
+          onClick={onUnlink}
+        >
+          <Link2Off size={14} aria-hidden="true" />
+          Unlink
+        </Button>
+      )}
     </div>
   )
 }

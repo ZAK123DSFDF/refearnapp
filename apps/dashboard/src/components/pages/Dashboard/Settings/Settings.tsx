@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useMemo } from "react"
+import React, { useEffect, useMemo, useRef, useState } from "react"
 import deepEqual from "fast-deep-equal"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -106,6 +106,21 @@ export default function Settings({
     defaultValues: safeDefaults,
   })
 
+  const saveBarRef = useRef<HTMLDivElement>(null)
+  const [isStuck, setIsStuck] = useState(false)
+
+  useEffect(() => {
+    const update = () => {
+      const bar = saveBarRef.current
+      if (!bar) return
+      const stickyTop = parseFloat(getComputedStyle(bar).top) || 0
+      setIsStuck(bar.getBoundingClientRect().top <= stickyTop + 1)
+    }
+    update()
+    window.addEventListener("scroll", update, { passive: true, capture: true })
+    return () => window.removeEventListener("scroll", update, { capture: true })
+  }, [])
+
   useEffect(() => {
     const subscription = form.watch((value, { name }) => {
       if (name === "programType") {
@@ -165,7 +180,13 @@ export default function Settings({
           onSubmit={form.handleSubmit(onSubmit)}
           className={orgStyles.pageStack}
         >
-          <div className={styles.stickySaveBar} role="status" aria-live="polite">
+          <div
+            ref={saveBarRef}
+            data-stuck={isStuck}
+            className={styles.stickySaveBar}
+            role="status"
+            aria-live="polite"
+          >
             <p className={styles.stickySaveStatus}>
               {isFormUnchanged
                 ? "All changes saved"
@@ -260,7 +281,14 @@ export default function Settings({
               affiliate={false}
             />
 
-            <div className={styles.twoCol}>
+            <div className={styles.uploadStack}>
+              <LogoUpload
+                value={form.watch("logoUrl") || null}
+                onChange={(url) => form.setValue("logoUrl", url || "")}
+                affiliate={false}
+                orgId={orgData.id}
+                orgName={orgData.name}
+              />
               <LogoUpload
                 value={form.watch("openGraphUrl") || null}
                 onChange={(url) => form.setValue("openGraphUrl", url || "")}
@@ -269,18 +297,10 @@ export default function Settings({
                 orgName={orgData.name}
                 field="openGraphUrl"
                 uploadId="Org-OpenGraph-Image"
-                className="w-[200px] h-[105px] rounded-md"
                 sharp={true}
                 uploadButtonLabel="OpenGraph image"
                 dialogTitle="Uploading OG image"
                 dialogDescription="Converting and optimizing your image."
-              />
-              <LogoUpload
-                value={form.watch("logoUrl") || null}
-                onChange={(url) => form.setValue("logoUrl", url || "")}
-                affiliate={false}
-                orgId={orgData.id}
-                orgName={orgData.name}
               />
             </div>
           </section>
