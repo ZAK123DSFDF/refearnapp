@@ -1,110 +1,103 @@
-<script setup>
-import { ref } from "vue";
+<script setup lang="ts">
+import { ref } from "vue"
 
-const activeIndex = ref(null);
+const activeIndex = ref<number | null>(0)
 
 const faqData = [
   {
     question: "Can I self-host RefearnApp?",
     answer:
-      "Yes! RefearnApp is 100% open-source with no license keys or gated features. You can self-host the entire platform for free on your own infrastructure (Docker, Coolify, or VPS). Our Pro and Ultimate plans are purely for our Managed Cloud version—giving you zero-maintenance hosting, automatic updates, daily backups, and priority support.",
-  },
-
-  {
-    question: "Can I switch from Managed Cloud to Self-Hosted later?",
-    answer:
-      "Absolutely. We believe in data sovereignty. If you start on our Managed Cloud and decide to move to your own servers later, we will help you migrate your data to your own infrastructure at any time—no lock-in, no hidden fees.",
+      "Yes. RefearnApp is open source and can be self-hosted on your own infrastructure (Docker, Coolify, or VPS). Our Pro and Ultimate plans cover Managed Cloud with zero-maintenance hosting, updates, backups, and priority support.",
   },
   {
-    question: "Can I try RefearnApp for free?",
+    question: "Can I switch from Managed Cloud to self-hosted later?",
     answer:
-      "Yes! You can start a 14-day free trial on any of our subscription plans to explore all features—no credit card required. Please note that the Lifetime (One-Time) deals do not include a trial period; they are limited-time offers available for immediate purchase to secure permanent access at a single price.",
+      "Yes. You keep ownership of your data. If you start on Managed Cloud and move to your own servers later, we can help migrate your affiliate data with no lock-in.",
   },
   {
-    question: "How long will the Lifetime (One-Time) deals be available?",
+    question: "Which payment providers does RefearnApp support?",
     answer:
-      "Our One-Time purchase options are part of a special launch offer and are available for a limited time only. We reserve the right to remove these deals at any moment. Once the offer ends, RefearnApp will transition exclusively to a subscription-based model, so we recommend securing your lifetime access while it’s still visible on the pricing page.",
-  },
-  {
-    question: "Do you offer a money-back guarantee?",
-    answer:
-      "Absolutely. We stand by our product with a 30-day money-back guarantee for both our lifetime deals and subscription plans. If RefearnApp isn’t the right fit for your SaaS within the first 30 days, just reach out to our support team, and we will issue a full refund—no questions asked.",
-  },
-  {
-    question: "Which platforms does RefearnApp support?",
-    answer:
-      "RefearnApp currently supports Stripe, Paddle and Polar for subscription tracking and payment reporting. We’re actively working on adding more integrations to support a wider range of billing platforms in the future.",
+      "RefearnApp supports Stripe, Paddle, and Polar for subscription tracking, orders, refunds, and coupon attribution.",
   },
   {
     question: "How do I pay my affiliates?",
     answer:
-      "You can export a complete CSV payout file directly from your dashboard. This contains all affiliate earnings for the selected period and can be used to send payments through PayPal Mass Pay or other processors. We plan to introduce automated payment flows in future updates.",
+      "You can run automated monthly payouts directly through Tremendous and PayPal on the 1st of every month, trigger payout batches manually after previewing eligible balances, or export CSV payout files and upload reports to reconcile.",
   },
   {
-    question: "Can I set how long affiliates get paid?",
+    question: "Can I migrate from Rewardful, Tolt, or FirstPromoter?",
     answer:
-      "Absolutely. RefearnApp allows you to define exactly how long an affiliate should receive commissions—whether it’s for a few months or for the lifetime of the customer. You have complete control over the duration and time units.",
+      "Yes. Built-in one-click migration imports affiliates, referral links, coupons, referrals, commissions, and historical paid payouts from Rewardful, Tolt, and FirstPromoter with guided domain and tracking cutover steps.",
   },
-];
+  {
+    question: "Can I try RefearnApp for free?",
+    answer:
+      "Yes. Start a 14-day free trial on subscription plans to explore all features with no credit card required. One-time lifetime deals do not include a trial period and are offered for a limited time.",
+  },
+  {
+    question: "Do you offer a money-back guarantee?",
+    answer:
+      "Yes. Both lifetime deals and subscription plans include a 30-day money-back guarantee. Contact support within 30 days for a full refund.",
+  },
+  {
+    question: "Can I control how long affiliates earn commissions?",
+    answer:
+      "Yes. Configure exact commission durations (days, weeks, months, or years), hold periods before payouts become eligible, minimum payout thresholds, and first or last-click attribution.",
+  },
+]
 
-const toggle = (index) => {
-  // If clicking the same one, close it. Otherwise, open the new one and close others.
-  activeIndex.value = activeIndex.value === index ? null : index;
-};
+const toggle = (index: number) => {
+  activeIndex.value = activeIndex.value === index ? null : index
+}
 </script>
 
 <template>
-  <section id="faq" class="bg-white px-6 py-24">
-    <div class="mx-auto mb-12 max-w-3xl text-center">
-      <h2 class="text-3xl font-bold tracking-tight text-slate-900 md:text-5xl">
-        Frequently Asked Questions
-      </h2>
-      <p class="mt-4 text-lg text-slate-500">
-        Answers to the most common questions about RefearnApp.
-      </p>
-    </div>
+  <section id="faq" class="faq-section" aria-labelledby="faq-title">
+    <div class="arc-container faq-inner">
+      <div class="faq-head">
+        <h2 id="faq-title" class="faq-title">Frequently asked questions</h2>
+        <p class="faq-lede">
+          Answers to common questions about hosting, tracking, and automated
+          payouts.
+        </p>
+      </div>
 
-    <div class="mx-auto max-w-3xl">
-      <div class="space-y-2">
+      <div class="faq-list">
         <div
           v-for="(item, index) in faqData"
-          :key="index"
-          class="border-b border-slate-200"
+          :key="item.question"
+          class="faq-item"
         >
           <button
+            type="button"
+            class="faq-trigger"
+            :aria-expanded="activeIndex === index"
             @click="toggle(index)"
-            class="hover:text-primary group flex w-full items-center justify-between py-6 text-left text-lg font-semibold transition-colors focus:outline-none"
           >
-            <span
-              :class="activeIndex === index ? 'text-primary' : 'text-slate-900'"
-              >{{ item.question }}</span
-            >
+            <span>{{ item.question }}</span>
             <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
+              width="18"
+              height="18"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              stroke-width="2"
+              stroke-width="1.75"
               stroke-linecap="round"
               stroke-linejoin="round"
-              class="group-hover:text-primary text-slate-400 transition-transform duration-300 ease-in-out"
-              :class="{ 'rotate-180': activeIndex === index }"
+              aria-hidden="true"
+              class="chevron"
+              :data-open="activeIndex === index || undefined"
             >
-              <path d="m6 9 6 6 6-6" />
+              <path d="m6 9 6 6 6-6"></path>
             </svg>
           </button>
 
           <div
-            class="overflow-hidden transition-all duration-300 ease-in-out"
-            :style="{
-              maxHeight: activeIndex === index ? '500px' : '0px',
-              opacity: activeIndex === index ? '1' : '0',
-            }"
+            class="faq-panel"
+            :data-open="activeIndex === index || undefined"
           >
-            <div class="pb-6 text-base leading-relaxed text-slate-500">
-              {{ item.answer }}
+            <div class="faq-answer-wrap">
+              <p class="faq-answer">{{ item.answer }}</p>
             </div>
           </div>
         </div>
@@ -112,3 +105,117 @@ const toggle = (index) => {
     </div>
   </section>
 </template>
+
+<style scoped>
+  .faq-section {
+    padding-block: clamp(64px, 9vw, 112px);
+    border-top: 1px solid var(--border-subtle);
+    background: var(--surface);
+  }
+
+  .faq-inner {
+    display: grid;
+    gap: var(--space-10);
+    max-width: 760px;
+  }
+
+  .faq-head {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: var(--space-3);
+  }
+
+  .faq-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(var(--text-3xl), 4vw, var(--text-4xl));
+    font-weight: 500;
+    letter-spacing: var(--tracking-display);
+    line-height: var(--leading-display);
+    color: var(--foreground);
+  }
+
+  .faq-lede {
+    margin: 0;
+    font-size: var(--text-base);
+    color: var(--text-secondary);
+  }
+
+  .faq-list {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-surface);
+    background: var(--background);
+    overflow: hidden;
+  }
+
+  .faq-item + .faq-item {
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .faq-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    width: 100%;
+    padding: var(--space-5) var(--space-6);
+    border: 0;
+    background: transparent;
+    color: var(--foreground);
+    font-family: var(--font-body);
+    font-size: var(--text-base);
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .faq-trigger:hover {
+    background: var(--surface);
+  }
+
+  .chevron {
+    color: var(--text-muted);
+    flex: none;
+    transition: transform var(--duration-spring) var(--ease-spring);
+  }
+
+  .chevron[data-open] {
+    transform: rotate(180deg);
+  }
+
+  .faq-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows var(--duration-spring) var(--ease-spring),
+      opacity var(--duration-fast) var(--ease-standard);
+  }
+
+  .faq-panel[data-open] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  .faq-answer-wrap {
+    overflow: hidden;
+  }
+
+  .faq-answer {
+    margin: 0;
+    padding: 0 var(--space-6) var(--space-5);
+    font-size: var(--text-sm);
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .faq-trigger,
+    .chevron,
+    .faq-panel {
+      transition: none;
+    }
+  }
+</style>

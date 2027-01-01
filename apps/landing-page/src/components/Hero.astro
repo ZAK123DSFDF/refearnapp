@@ -1,145 +1,434 @@
 ---
-// src/components/Hero.astro
+import HeroDashboardPreview from "./HeroDashboardPreview.vue"
 ---
 
-<section
-  id="hero"
-  class="relative overflow-hidden px-6 pt-24 pb-16 md:pt-32 md:pb-28"
->
-  <div class="absolute inset-0 -z-10">
-    <div
-      class="from-secondary/80 to-background/20 absolute inset-0 bg-linear-to-b"
-    >
+<section id="hero" class="hero" aria-labelledby="hero-title">
+  <!-- Layered geometric backdrop: fading line grid + subtle tiles + soft wash -->
+  <div class="hero-backdrop" aria-hidden="true">
+    <div class="geo-wash"></div>
+    <div class="geo-grid">
+      <div class="geo-tiles">
+        <span class="geo-tile tile-1"></span>
+        <span class="geo-tile tile-2"></span>
+        <span class="geo-tile tile-3"></span>
+        <span class="geo-tile tile-4"></span>
+        <span class="geo-tile tile-5"></span>
+        <span class="geo-tile tile-6"></span>
+      </div>
     </div>
-    <div
-      class="bg-primary/10 animate-float absolute top-1/4 left-1/4 h-64 w-64 rounded-full opacity-70 blur-3xl filter"
-    >
-    </div>
-    <div
-      class="animate-float animation-delay-300 absolute top-1/3 right-1/4 h-96 w-96 rounded-full bg-blue-400/10 opacity-70 blur-3xl filter"
-    >
-    </div>
+    <div class="geo-dots"></div>
   </div>
 
-  <div class="container mx-auto max-w-5xl">
-    <div class="animate-fade-in space-y-8 text-center">
+  <div class="arc-container hero-inner">
+    <div class="hero-copy">
       <a
         href="https://github.com/ZAK123DSFDF/refearnapp"
         target="_blank"
-        class="mb-6 inline-flex items-center gap-3 rounded-full bg-slate-100 px-4 py-1.5 text-sm font-semibold text-slate-600 transition-all hover:bg-slate-200 hover:text-slate-900"
+        rel="noopener noreferrer"
+        class="repo-link hero-enter delay-1"
       >
-        <span class="relative flex h-3 w-3">
-          <span
-            class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"
-          ></span>
-          <span class="relative inline-flex h-3 w-3 rounded-full bg-emerald-500"
-          ></span>
-        </span>
-
-        <div class="flex items-center gap-2">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            class="lucide lucide-github"
-            ><path
-              d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"
-            ></path><path d="M9 18c-4.51 2-5-2-7-2"></path></svg
-          >
-          <span>Open Source on GitHub</span>
-        </div>
-
-        <span class="font-normal text-slate-400">|</span>
-        <span class="text-primary hover:underline">View Code →</span>
-      </a>
-      <h1
-        class="text-4xl leading-[1.1] font-extrabold tracking-tight text-balance text-slate-900 md:text-7xl"
-      >
-        Grow Your Revenue with Affiliates on <span class="text-primary"
-          >Autopilot</span
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>Open source on GitHub</span>
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
         >
+          <path d="M5 12h14"></path>
+          <path d="m12 5 7 7-7 7"></path>
+        </svg>
+      </a>
+
+      <h1 id="hero-title" class="hero-title hero-enter delay-2">
+        Grow your revenue with affiliates
+        <span class="title-accent">on autopilot</span>
       </h1>
 
-      <p
-        class="mx-auto max-w-2xl text-lg leading-relaxed font-medium text-balance text-slate-500 md:text-xl"
-      >
-        Launch your affiliate program in minutes. Easily track every commission
-        and pay your affiliates in a few clicks—built specifically for SaaS and
-        digital products.
+      <p class="hero-subtitle hero-enter delay-3">
+        Launch your affiliate program in minutes. Track every referral and
+        commission, automate payouts with{" "}
+        <span class="sub-strong">Tremendous</span> and{" "}
+        <span class="sub-strong">PayPal</span>, and give partners a clean portal
+        built for SaaS.
       </p>
-      <div class="flex flex-col items-center justify-center pt-4 md:pt-8">
-        <div class="flex flex-col items-center gap-6 sm:flex-row sm:gap-6">
-          <div class="group relative w-full sm:w-auto">
-            <div
-              class="absolute -top-5 left-1/2 z-20 -translate-x-1/2 sm:left-0 sm:translate-x-[-20%]"
-            >
-              <span
-                class="animate-bounce-subtle inline-block -rotate-6 transform rounded-lg border-2 border-white bg-yellow-400 px-3 py-1 text-[10px] font-black tracking-wider text-black uppercase shadow-md md:text-xs"
-              >
-                Limited Offer
-              </span>
-            </div>
-            <a
-              href="#pricing"
-              class="relative inline-flex w-full items-center justify-center overflow-hidden rounded-full bg-linear-to-r from-[#ec4899] via-[#a855f7] to-[#6366f1] px-10 py-4 font-bold text-white shadow-[0_10px_40px_rgba(236,72,153,0.3)] transition-all duration-300 hover:scale-105 active:scale-95 sm:w-auto md:px-14 md:py-6"
-            >
-              <span class="text-xl font-bold tracking-tight md:text-2xl"
-                >Get Lifetime Access</span
-              >
-            </a>
-          </div>
-        </div>
 
-        <div class="mt-12 flex flex-col items-center gap-4">
-          <div
-            class="flex items-center gap-2 rounded-full border border-slate-100 bg-slate-50/50 px-4 py-2"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              class="h-5 w-5 text-emerald-500"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-            >
-              <path
-                fill-rule="evenodd"
-                d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                clip-rule="evenodd"></path>
-            </svg>
-            <span class="text-sm font-bold text-slate-700"
-              >30-day money-back guarantee</span
-            >
-          </div>
-
-          <span
-            class="max-w-70 text-center text-[10px] font-light tracking-[0.15em] text-slate-400 uppercase md:max-w-none md:text-[11px]"
-          >
-            One-time payment <span class="mx-2 text-slate-200">|</span> Lifetime updates
-            <span class="mx-2 text-slate-200">|</span> No subscriptions
-          </span>
-        </div>
+      <div class="hero-actions hero-enter delay-4">
+        <a href="#pricing" class="btn-primary">Get lifetime access</a>
+        <a href="#how-it-works" class="btn-secondary">See how it works</a>
       </div>
+
+      <p class="hero-note hero-enter delay-5">
+        30-day money-back guarantee. Self-host free or launch on managed cloud.
+      </p>
+    </div>
+
+    <div class="hero-stage hero-enter delay-6">
+      <HeroDashboardPreview client:load />
     </div>
   </div>
-
-  <style>
-    .animate-fade-in {
-      animation: fadeIn 0.8s ease-out forwards;
-    }
-    @keyframes fadeIn {
-      from {
-        opacity: 0;
-        transform: translateY(20px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-  </style>
 </section>
+
+<style>
+  .hero {
+    position: relative;
+    isolation: isolate;
+    padding-top: clamp(56px, 7.5vw, 96px);
+    padding-bottom: clamp(56px, 7.5vw, 96px);
+    overflow-x: clip;
+  }
+
+  /* Geometric backdrop layers */
+  .hero-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .geo-wash {
+    position: absolute;
+    inset: -12% 0 auto;
+    height: 78%;
+    background: var(--arc-gradient-soft);
+  }
+
+  .geo-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 56px 56px;
+    background-position: top center;
+    -webkit-mask-image: radial-gradient(
+      ellipse 80% 68% at 50% 24%,
+      rgba(0, 0, 0, 0.95) 0%,
+      rgba(0, 0, 0, 0.5) 48%,
+      transparent 88%
+    );
+    mask-image: radial-gradient(
+      ellipse 80% 68% at 50% 24%,
+      rgba(0, 0, 0, 0.95) 0%,
+      rgba(0, 0, 0, 0.5) 48%,
+      transparent 88%
+    );
+  }
+
+  /* Subtle dotted grain layered faintly inside the grid */
+  .geo-dots {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+    background-size: 28px 28px;
+    background-position: center top;
+    opacity: 0.55;
+    -webkit-mask-image: radial-gradient(
+      ellipse 68% 52% at 50% 18%,
+      rgba(0, 0, 0, 0.7) 0%,
+      transparent 82%
+    );
+    mask-image: radial-gradient(
+      ellipse 68% 52% at 50% 18%,
+      rgba(0, 0, 0, 0.7) 0%,
+      transparent 82%
+    );
+  }
+
+  /* Quiet accent squares snapped around the hero flanks */
+  .geo-tiles {
+    position: relative;
+    width: 100%;
+    max-width: 1232px;
+    height: 100%;
+    margin-inline: auto;
+  }
+
+  .geo-tile {
+    position: absolute;
+    width: 56px;
+    height: 56px;
+    background: var(--grid-tile);
+    border: 1px solid var(--grid-tile-border);
+  }
+
+  .tile-1 {
+    top: 56px;
+    left: 112px;
+  }
+  .tile-2 {
+    top: 112px;
+    left: 168px;
+    opacity: 0.65;
+  }
+  .tile-3 {
+    top: 224px;
+    left: 56px;
+    opacity: 0.55;
+  }
+  .tile-4 {
+    top: 56px;
+    right: 168px;
+    opacity: 0.7;
+  }
+  .tile-5 {
+    top: 168px;
+    right: 112px;
+  }
+  .tile-6 {
+    top: 280px;
+    right: 224px;
+    opacity: 0.45;
+  }
+
+  /* Content */
+  .hero-inner {
+    display: grid;
+    gap: clamp(36px, 5vw, 56px);
+  }
+
+  .hero-copy {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: var(--space-5);
+    max-width: 780px;
+    margin-inline: auto;
+  }
+
+  .repo-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-height-sm);
+    padding-inline: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--foreground);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    text-decoration: none;
+    box-shadow: var(--shadow-resting);
+    transition:
+      border-color var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .repo-link:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-hover);
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: var(--radius-pill);
+    background: var(--success);
+  }
+
+  .hero-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(36px, 6vw, 66px);
+    font-weight: 500;
+    letter-spacing: -0.04em;
+    line-height: 1.03;
+    color: var(--foreground);
+    text-wrap: balance;
+  }
+
+  /* Single intentional accent phrase with subtle animated underline */
+  .title-accent {
+    position: relative;
+    display: inline-block;
+    color: var(--accent-strong);
+    white-space: nowrap;
+  }
+
+  .title-accent::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.04em;
+    height: 2px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--accent) 42%, transparent);
+    transform: scaleX(0);
+    transform-origin: left center;
+    animation: accentLine 520ms cubic-bezier(0.22, 1, 0.36, 1) 420ms forwards;
+  }
+
+  .hero-subtitle {
+    margin: 0;
+    max-width: 56ch;
+    font-size: clamp(var(--text-base), 1.65vw, 18px);
+    font-weight: 400;
+    line-height: 1.55;
+    color: var(--text-secondary);
+    text-wrap: balance;
+  }
+
+  .sub-strong {
+    color: var(--foreground);
+    font-weight: 500;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    padding-top: var(--space-2);
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--control-height-lg);
+    padding-inline: var(--space-6);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-decoration: none;
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard),
+      transform var(--duration-spring) var(--ease-spring);
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-strong);
+    border-color: var(--accent-strong);
+  }
+
+  .btn-secondary {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    color: var(--foreground);
+  }
+
+  .btn-secondary:hover {
+    background: var(--surface-muted);
+  }
+
+  .btn-primary:active,
+  .btn-secondary:active {
+    transform: scale(0.97);
+  }
+
+  .hero-note {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .hero-stage {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* Smooth staggered entrance on page refresh (transform + opacity only) */
+  .hero-enter {
+    opacity: 0;
+    transform: translateY(14px);
+    animation: heroReveal 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .delay-1 {
+    animation-delay: 40ms;
+  }
+  .delay-2 {
+    animation-delay: 100ms;
+  }
+  .delay-3 {
+    animation-delay: 180ms;
+  }
+  .delay-4 {
+    animation-delay: 250ms;
+  }
+  .delay-5 {
+    animation-delay: 310ms;
+  }
+  .delay-6 {
+    animation-name: heroStageReveal;
+    animation-duration: 620ms;
+    animation-delay: 340ms;
+  }
+
+  @keyframes heroStageReveal {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes heroReveal {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes accentLine {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  @media (max-width: 768px) {
+    .geo-tiles {
+      display: none;
+    }
+
+    .title-accent {
+      white-space: normal;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-enter {
+      opacity: 1;
+      transform: none;
+      animation: none;
+    }
+
+    .title-accent::after {
+      transform: scaleX(1);
+      animation: none;
+    }
+
+    .repo-link,
+    .btn-primary,
+    .btn-secondary {
+      transition: none;
+    }
+  }
+</style>

@@ -1,0 +1,197 @@
+---
+const paymentProviders = [
+	{ name: "Stripe", logo: "/stripe-logo.svg", width: 64 },
+	{ name: "Paddle", logo: "/paddle-logo.svg", width: 84 },
+	{ name: "Polar", logo: "/polar-logo.png", width: 80 },
+]
+
+const payoutProviders = [
+	{ name: "Tremendous", logo: "/Tremendous_Logo.svg", width: 112 },
+	{ name: "PayPal", logo: "/PayPal_Logo.svg", width: 86 },
+]
+---
+
+<section
+  id="integrations"
+  class="integrations-section"
+  aria-labelledby="integrations-title"
+>
+  <div class="arc-container integrations-inner">
+    <div class="section-head">
+      <h2 id="integrations-title" class="section-title">
+        Works with your stack and automates payouts
+      </h2>
+      <p class="section-lede">
+        Connect billing to track renewals accurately, then settle commissions
+        automatically every month with hold periods and fraud checks built in.
+      </p>
+    </div>
+
+    <div class="integrations-grid">
+      <div class="integration-card">
+        <div class="card-copy">
+          <h3 class="card-title">Supported payment providers</h3>
+          <p class="card-desc">
+            Track signups, subscriptions, refunds, and coupon codes with Stripe,
+            Paddle, and Polar.
+          </p>
+        </div>
+
+        <ul class="logo-row" aria-label="Supported payment providers">
+          {paymentProviders.map((provider) => (
+            <li class="logo-cell">
+              <img
+                src={provider.logo}
+                alt={provider.name}
+                width={provider.width}
+                height="28"
+                loading="lazy"
+                class="provider-logo"
+              />
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="integration-card">
+        <div class="card-copy">
+          <h3 class="card-title">Automated payouts for your affiliates</h3>
+          <p class="card-desc">
+            Run scheduled monthly payouts on the 1st or trigger batches manually
+            with Tremendous and PayPal, plus CSV export and reconciliation.
+          </p>
+        </div>
+
+        <ul class="logo-row" aria-label="Supported payout providers">
+          {payoutProviders.map((provider) => (
+            <li class="logo-cell">
+              <img
+                src={provider.logo}
+                alt={provider.name}
+                width={provider.width}
+                height="28"
+                loading="lazy"
+                class="provider-logo"
+              />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .integrations-section {
+    padding-block: clamp(56px, 8vw, 96px);
+  }
+
+  .integrations-inner {
+    display: grid;
+    gap: var(--space-10);
+  }
+
+  .section-head {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: var(--space-3);
+    max-width: 640px;
+    margin-inline: auto;
+  }
+
+  .section-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(var(--text-3xl), 4vw, var(--text-4xl));
+    font-weight: 500;
+    letter-spacing: var(--tracking-display);
+    line-height: var(--leading-display);
+    color: var(--foreground);
+    text-wrap: balance;
+  }
+
+  .section-lede {
+    margin: 0;
+    font-size: var(--text-base);
+    color: var(--text-secondary);
+    text-wrap: balance;
+  }
+
+  .integrations-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    align-items: stretch;
+  }
+
+  .integration-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-6);
+    padding: var(--space-6);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-surface);
+    background: var(--surface);
+    min-width: 0;
+  }
+
+  .card-copy {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .card-title {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-lg);
+    font-weight: 500;
+    color: var(--foreground);
+  }
+
+  .card-desc {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    line-height: 1.55;
+  }
+
+  .logo-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: var(--space-3);
+    margin: 0;
+    padding: var(--space-4) 0 0;
+    border-top: 1px solid var(--border-subtle);
+    list-style: none;
+    align-items: center;
+  }
+
+  .logo-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border-subtle);
+    border-radius: calc(var(--radius-surface) - 12px);
+    background: var(--background);
+  }
+
+  .provider-logo {
+    max-height: 24px;
+    width: auto;
+    object-fit: contain;
+  }
+
+  @media (max-width: 800px) {
+    .integrations-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .integration-card {
+      padding: var(--space-5);
+    }
+  }
+</style>

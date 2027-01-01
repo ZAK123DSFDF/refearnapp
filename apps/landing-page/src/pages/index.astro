@@ -2,18 +2,17 @@
 import Layout from "../layouts/Layout.astro"
 import Header from "../components/Header.astro"
 import Hero from "../components/Hero.astro"
+import IntegrationsStrip from "../components/IntegrationsStrip.astro"
 import Features from "../components/Features.astro"
 import HowItWorks from "../components/HowItWorks.vue"
-import Testimonials from "../components/Testimonials.astro"
 import Pricing from "../components/Pricing.vue"
 import Faq from "../components/Faq.vue"
 import Footer from "../components/Footer.astro"
 
-// You can define page-specific metadata here
 const pageTitle =
-	"RefearnApp | Open-Source Affiliate Tracking for SaaS Founders"
+	"RefearnApp | Open-source affiliate tracking for SaaS founders"
 const pageDescription =
-	"Self-hostable, open-source affiliate tracking for SaaS. Track referrals and pay commissions with RefearnApp. Built for speed, scale, and data privacy."
+	"Self-hostable, open-source affiliate tracking for SaaS. Track referrals with Stripe, Paddle, and Polar, and automate payouts with Tremendous and PayPal."
 ---
 
 <Layout
@@ -24,11 +23,11 @@ const pageDescription =
 >
   <Header />
 
-  <main id="main-content" class="grow">
+  <main id="main-content">
     <Hero />
+    <IntegrationsStrip />
     <Features />
     <HowItWorks client:load />
-    <Testimonials />
     <Pricing client:load />
     <Faq client:load />
   </main>

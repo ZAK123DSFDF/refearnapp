@@ -1,28 +1,64 @@
 ---
-// src/components/Logo.astro
 interface Props {
 	sizeClass?: string
 }
 
-const { sizeClass = "h-9" } = Astro.props
+const { sizeClass = "h-8" } = Astro.props
 ---
 
-<div
-  id="logo-root"
-  class="flex cursor-pointer items-center gap-2 transition-opacity hover:opacity-90"
->
-  <img src="/refearnapp.svg" alt="RefearnApp" class={`${sizeClass} w-auto`} />
-  <span class="text-2xl font-bold tracking-tight">
-    <span class="text-foreground">Refearn</span><span class="text-primary"
-      >App</span
-    >
+<span class="logo-root" data-logo-root>
+  <img src="/refearnapp.svg" alt="RefearnApp" class={`logo-img ${sizeClass}`} />
+  <span class="logo-wordmark">
+    <span class="logo-main">Refearn</span><span class="logo-accent">App</span>
   </span>
-</div>
+</span>
+
+<style>
+  .logo-root {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: opacity var(--duration-fast, 140ms) var(--ease-standard, ease);
+  }
+
+  .logo-root:hover {
+    opacity: 0.86;
+  }
+
+  .logo-img {
+    width: auto;
+    display: block;
+  }
+
+  .logo-wordmark {
+    font-family: var(--font-display, "Geist", system-ui, sans-serif);
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .logo-main {
+    color: var(--foreground, #10131a);
+  }
+
+  .logo-accent {
+    color: var(--accent-strong, #3b5bdb);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .logo-root {
+      transition: none;
+    }
+  }
+</style>
 
 <script>
-  // Scoped script to handle the smooth scroll
-  const logo = document.getElementById('logo-root');
-  logo?.addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
+  document.querySelectorAll("[data-logo-root]").forEach((el) => {
+    el.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" })
+    })
+  })
 </script>

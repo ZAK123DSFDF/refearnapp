@@ -1,136 +1,289 @@
 ---
 import Logo from "./Logo.astro"
+
 const supportEmail =
 	"mailto:support@refearnapp.com?subject=Support%20Request%20-%20RefearnApp"
+const navLinks = [
+	{ label: "Integrations", href: "#integrations" },
+	{ label: "Features", href: "#features" },
+	{ label: "How it works", href: "#how-it-works" },
+	{ label: "Pricing", href: "#pricing" },
+	{ label: "Support", href: supportEmail },
+]
 ---
 
-<header
-  id="main-header"
-  class="fixed top-0 right-0 left-0 z-50 bg-transparent px-3 py-4 transition-all duration-300 ease-in-out"
->
-  <div class="mx-auto flex max-w-5xl items-center justify-between px-4">
-    <a href="/" class="flex items-center">
-      <Logo sizeClass="h-10" />
+<header id="main-header" class="site-header">
+  <div class="arc-container header-inner">
+    <a href="/" class="brand-link" aria-label="RefearnApp home">
+      <Logo sizeClass="h-8" />
     </a>
 
-    <nav class="hidden items-center space-x-8 lg:flex">
-      <a
-        href="#features"
-        class="nav-link hover:text-primary font-medium text-slate-600 transition-all duration-200 ease-in-out hover:scale-105"
-        >Features</a
-      >
-      <a
-        href="#how-it-works"
-        class="nav-link hover:text-primary font-medium text-slate-600 transition-all duration-200 ease-in-out hover:scale-105"
-        >How It Works</a
-      >
-      <a
-        href="#testimonials"
-        class="nav-link hover:text-primary font-medium text-slate-600 transition-all duration-200 ease-in-out hover:scale-105"
-        >Testimonials</a
-      >
-      <a
-        href="#pricing"
-        class="nav-link hover:text-primary font-medium text-slate-600 transition-all duration-200 ease-in-out hover:scale-105"
-        >Pricing</a
-      >
-      <a
-        href={supportEmail}
-        class="nav-link hover:text-primary font-medium text-slate-600 transition-all duration-200 ease-in-out hover:scale-105"
-        >Support</a
-      >
+    <nav class="desktop-nav" aria-label="Primary navigation">
+      {navLinks.map((item) => (
+        <a href={item.href} class="nav-link">{item.label}</a>
+      ))}
     </nav>
+
+    <div class="header-actions">
+      <a href="/login" class="ghost-link">Sign in</a>
+      <a href="#pricing" class="secondary-cta">View pricing</a>
+    </div>
 
     <button
       id="menu-toggle"
-      class="hover:bg-muted rounded-md p-2 text-slate-900 focus:outline-none lg:hidden"
+      type="button"
+      class="menu-toggle"
+      aria-label="Toggle navigation menu"
+      aria-expanded="false"
+      aria-controls="mobile-menu"
     >
       <svg
         id="menu-icon"
-        xmlns="http://www.w3.org/2000/svg"
-        class="h-6 w-6"
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        stroke-width="2"
+        stroke-width="1.75"
         stroke-linecap="round"
         stroke-linejoin="round"
+        aria-hidden="true"
       >
-        <line x1="4" y1="6" x2="20" y2="6"></line>
+        <line x1="4" y1="7" x2="20" y2="7"></line>
         <line x1="4" y1="12" x2="20" y2="12"></line>
-        <line x1="4" y1="18" x2="20" y2="18"></line>
+        <line x1="4" y1="17" x2="20" y2="17"></line>
       </svg>
     </button>
   </div>
 
-  <div
-    id="mobile-menu"
-    class="animate-slide-down border-border mx-3 mt-3 hidden rounded-2xl border bg-white/95 px-6 py-8 shadow-lg backdrop-blur-md lg:hidden"
-  >
-    <nav class="flex flex-col space-y-6">
-      <a
-        href="#features"
-        class="mobile-link hover:text-primary text-lg font-medium text-slate-700 transition-all duration-200"
-        >Features</a
-      >
-      <a
-        href="#how-it-works"
-        class="mobile-link hover:text-primary text-lg font-medium text-slate-700 transition-all duration-200"
-        >How It Works</a
-      >
-      <a
-        href="#testimonials"
-        class="mobile-link hover:text-primary text-lg font-medium text-slate-700 transition-all duration-200"
-        >Testimonials</a
-      >
-      <a
-        href="#pricing"
-        class="mobile-link hover:text-primary text-lg font-medium text-slate-700 transition-all duration-200"
-        >Pricing</a
-      >
-      <a
-        href={supportEmail}
-        class="mobile-link hover:text-primary text-lg font-medium text-slate-700 transition-all"
-        >Support</a
-      >
+  <div id="mobile-menu" class="mobile-menu" hidden>
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      {navLinks.map((item) => (
+        <a href={item.href} class="mobile-link">{item.label}</a>
+      ))}
+      <div class="mobile-divider"></div>
+      <a href="/login" class="mobile-link">Sign in</a>
+      <a href="#pricing" class="mobile-cta">View pricing</a>
     </nav>
   </div>
 </header>
 
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    width: 100%;
+    border-bottom: 1px solid transparent;
+    background: color-mix(in srgb, var(--background) 80%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .site-header[data-scrolled="true"] {
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    border-bottom-color: var(--border);
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    height: 64px;
+  }
+
+  .brand-link {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    color: var(--foreground);
+  }
+
+  .desktop-nav {
+    display: none;
+    align-items: center;
+    gap: var(--space-6);
+  }
+
+  .nav-link {
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  .nav-link:hover {
+    color: var(--foreground);
+  }
+
+  .header-actions {
+    display: none;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .ghost-link {
+    display: inline-flex;
+    align-items: center;
+    height: var(--control-height-sm);
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition:
+      color var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .ghost-link:hover {
+    color: var(--foreground);
+    background: var(--surface-muted);
+  }
+
+  .secondary-cta {
+    display: inline-flex;
+    align-items: center;
+    height: var(--control-height-sm);
+    padding-inline: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--foreground);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-decoration: none;
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .secondary-cta:hover {
+    background: var(--surface-muted);
+    border-color: var(--border-strong);
+  }
+
+  .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-height-lg);
+    height: var(--control-height-lg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    color: var(--foreground);
+    cursor: pointer;
+  }
+
+  .mobile-menu {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    top: calc(100% + 8px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+    box-shadow: var(--shadow-floating);
+    padding: var(--space-4);
+  }
+
+  .mobile-nav {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .mobile-link {
+    display: flex;
+    align-items: center;
+    min-height: var(--control-height-lg);
+    padding-inline: var(--space-3);
+    border-radius: calc(var(--radius-panel) - 8px);
+    font-size: var(--text-base);
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+
+  .mobile-link:hover {
+    background: var(--surface-muted);
+    color: var(--foreground);
+  }
+
+  .mobile-divider {
+    height: 1px;
+    background: var(--border-subtle);
+    margin-block: var(--space-2);
+  }
+
+  .mobile-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--control-height-lg);
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    color: var(--foreground);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  @media (min-width: 960px) {
+    .desktop-nav,
+    .header-actions {
+      display: flex;
+    }
+
+    .menu-toggle,
+    .mobile-menu {
+      display: none !important;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-header,
+    .nav-link,
+    .ghost-link,
+    .secondary-cta {
+      transition: none;
+    }
+  }
+</style>
+
 <script>
-  // Elements
-  const header = document.getElementById('main-header');
-  const menuToggle = document.getElementById('menu-toggle');
-  const mobileMenu = document.getElementById('mobile-menu');
-  const menuIcon = document.getElementById('menu-icon');
+  const header = document.getElementById("main-header")
+  const menuToggle = document.getElementById("menu-toggle")
+  const mobileMenu = document.getElementById("mobile-menu")
+  const menuIcon = document.getElementById("menu-icon")
 
-  // Scroll Logic: Adds white background and shadow when scrolling down
-  window.addEventListener('scroll', () => {
-    if (window.scrollY > 10) {
-      header?.classList.add('bg-white/80', 'backdrop-blur-md', 'shadow-sm');
-      header?.classList.remove('bg-transparent');
-    } else {
-      header?.classList.remove('bg-white/80', 'backdrop-blur-md', 'shadow-sm');
-      header?.classList.add('bg-transparent');
-    }
-  });
+  const syncScroll = () => {
+    header?.setAttribute("data-scrolled", window.scrollY > 12 ? "true" : "false")
+  }
+  syncScroll()
+  window.addEventListener("scroll", syncScroll, { passive: true })
 
-  // Mobile Menu Toggle Logic
-  menuToggle?.addEventListener('click', () => {
-    const isHidden = mobileMenu?.classList.toggle('hidden');
-    if (menuIcon) {
-      menuIcon.innerHTML = isHidden
-        ? `<line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line>`
-        : `<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>`;
-    }
-  });
+  const setOpen = (open: boolean) => {
+    if (!mobileMenu || !menuToggle || !menuIcon) return
+    mobileMenu.hidden = !open
+    menuToggle.setAttribute("aria-expanded", String(open))
+    menuIcon.innerHTML = open
+      ? `<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>`
+      : `<line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line>`
+  }
 
-  // Close Mobile Menu on link click
-  document.querySelectorAll('.mobile-link').forEach((link) => {
-    link.addEventListener('click', () => {
-      mobileMenu?.classList.add('hidden');
-      if (menuIcon) {
-        menuIcon.innerHTML = `<line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line>`;
-      }
-    });
-  });
+  menuToggle?.addEventListener("click", () => {
+    setOpen(Boolean(mobileMenu?.hidden))
+  })
+
+  document.querySelectorAll(".mobile-link, .mobile-cta").forEach((link) => {
+    link.addEventListener("click", () => setOpen(false))
+  })
 </script>

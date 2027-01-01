@@ -1,0 +1,96 @@
+:root {
+  /* Fonts */
+  --font-display: "Geist", system-ui, -apple-system, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+
+  /* Type scale */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 15px;
+  --text-lg: 17px;
+  --text-xl: 20px;
+  --text-2xl: 22px;
+  --text-3xl: 28px;
+  --text-4xl: 34px;
+  --text-5xl: 44px;
+
+  --tracking-display: -0.03em;
+  --tracking-body: -0.01em;
+  --leading-display: 1.1;
+  --leading-body: 1.5;
+
+  /* Floating dark tooltip (Mercury accounts breakdown) */
+  --floating-ink-bg: #1c1f26;
+  --floating-ink-fg: #f8f9fb;
+  --floating-ink-muted: #a4abb8;
+  --floating-ink-border: rgba(255, 255, 255, 0.08);
+
+  /* Geometric hero grid + allowed marketing wash */
+  --dot-color: rgba(16, 19, 26, 0.09);
+  --grid-line: rgba(16, 19, 26, 0.055);
+  --grid-tile: rgba(76, 110, 245, 0.045);
+  --grid-tile-border: rgba(76, 110, 245, 0.09);
+  --arc-gradient-soft: radial-gradient(
+    ellipse 62% 48% at 50% 8%,
+    rgba(76, 110, 245, 0.11) 0%,
+    rgba(76, 110, 245, 0.04) 44%,
+    transparent 76%
+  );
+
+  /* Spacing (4px grid) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+
+  /* Control heights */
+  --control-height-sm: 32px;
+  --control-height-md: 40px;
+  --control-height-lg: 44px;
+
+  /* Shadows (floating layers only) */
+  --shadow-resting: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-floating: 0 12px 32px -8px rgba(16, 24, 40, 0.16),
+    0 2px 6px rgba(16, 24, 40, 0.06);
+
+  /* Motion */
+  --duration-instant: 80ms;
+  --duration-fast: 140ms;
+  --duration-exit: 120ms;
+  --duration-standard: 180ms;
+  --duration-spring: 240ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Focus ring (keyboard only) */
+  --focus-outline: color-mix(in srgb, var(--accent) 55%, transparent);
+  --focus-outline-offset: 2px;
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-outline);
+  outline-offset: var(--focus-outline-offset);
+}
+
+.arc-container {
+  width: 100%;
+  max-width: 1160px;
+  margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 32px);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}

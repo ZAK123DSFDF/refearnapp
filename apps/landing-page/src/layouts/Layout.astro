@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css"
+import "../styles/arc-tokens.css"
 
 interface Props {
 	title?: string
@@ -9,16 +10,15 @@ interface Props {
 }
 
 const {
-	title = "RefearnApp | Launch Your Affiliate Program in Minutes",
-	description = "RefearnApp gives SaaS founders a simple, powerful way to run affiliate programs. Track referrals, understand performance, and grow revenue—without the technical overhead.",
+	title = "RefearnApp | Launch your affiliate program in minutes",
+	description = "RefearnApp gives SaaS founders a calm, powerful way to run affiliate programs. Track referrals, automate payouts with Tremendous and PayPal, and scale revenue.",
 	image = "/opengraph-update.png",
 	indexable = true,
 } = Astro.props
 
-const siteUrl = "https://refearnapp.com" // No trailing slash
-
-const cleanImagePath = image.startsWith("/") ? image.slice(1) : image // Remove leading slash if it exists
-const socialImageURL = `${siteUrl}/${cleanImagePath}` // Manually add exactly one slash
+const siteUrl = "https://refearnapp.com"
+const cleanImagePath = image.startsWith("/") ? image.slice(1) : image
+const socialImageURL = `${siteUrl}/${cleanImagePath}`
 ---
 
 <!doctype html>
@@ -29,23 +29,26 @@ const socialImageURL = `${siteUrl}/${cleanImagePath}` // Manually add exactly on
     <title>{title}</title>
     <link rel="canonical" href={new URL(Astro.url.pathname, siteUrl).href} />
     <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Inter:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+
     <script src="https://script.supademo.com/supademo.js" is:inline></script>
     <script
       defer
       src="https://cloud.umami.is/script.js"
-      data-website-id="686006ca-0f3c-4030-ac69-8516be31096a"></script>
-    <meta name="description" content={description} />
+      data-website-id="686006ca-0f3c-4030-ac69-8516be31096a"
+    ></script>
 
-    <meta
-      name="robots"
-      content={indexable ? 'index, follow' : 'noindex, nofollow'}
-    />
+    <meta name="description" content={description} />
+    <meta name="robots" content={indexable ? "index, follow" : "noindex, nofollow"} />
 
     <meta property="og:type" content="website" />
-    <meta
-      property="og:url"
-      content={new URL(Astro.url.pathname, siteUrl).href}
-    />
+    <meta property="og:url" content={new URL(Astro.url.pathname, siteUrl).href} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={socialImageURL} />
@@ -56,10 +59,7 @@ const socialImageURL = `${siteUrl}/${cleanImagePath}` // Manually add exactly on
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:domain" content="refearnapp.com" />
-    <meta
-      name="twitter:url"
-      content={new URL(Astro.url.pathname, siteUrl).href}
-    />
+    <meta name="twitter:url" content={new URL(Astro.url.pathname, siteUrl).href} />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={socialImageURL} />
@@ -68,11 +68,12 @@ const socialImageURL = `${siteUrl}/${cleanImagePath}` // Manually add exactly on
     <meta name="twitter:image:width" content="1200" />
     <meta name="twitter:image:height" content="630" />
     <meta name="twitter:image:alt" content={title} />
+
     <link rel="icon" href="/refearnapp.svg" type="image/svg+xml" />
     <link rel="icon" type="image/x-icon" sizes="96x96" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
-  <body class="bg-white text-slate-900">
+  <body>
     <slot />
   </body>
 </html>

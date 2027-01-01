@@ -4,9 +4,9 @@ import { freeTools } from "../data/tools.ts"
 const currentYear = new Date().getFullYear()
 
 const links = [
+	{ name: "Integrations", href: "#integrations" },
 	{ name: "Features", href: "#features" },
-	{ name: "How It Works", href: "#how-it-works" },
-	{ name: "Testimonials", href: "#testimonials" },
+	{ name: "How it works", href: "#how-it-works" },
 	{ name: "Pricing", href: "#pricing" },
 	{
 		name: "Support",
@@ -16,9 +16,9 @@ const links = [
 ]
 
 const legalLinks = [
-	{ name: "Terms of Service", href: "/terms" },
-	{ name: "Privacy Policy", href: "/privacy-policy" },
-	{ name: "Refund Policy", href: "/refund-policy" },
+	{ name: "Terms of service", href: "/terms" },
+	{ name: "Privacy policy", href: "/privacy-policy" },
+	{ name: "Refund policy", href: "/refund-policy" },
 ]
 
 const socials = [
@@ -28,7 +28,7 @@ const socials = [
 		icon: "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12",
 	},
 	{
-		name: "X (Twitter)",
+		name: "X",
 		href: "https://x.com/zekariyasberih4",
 		icon: "M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932 6.064-6.932zm-1.292 19.494h2.039L6.486 3.24H4.298l13.311 17.407z",
 	},
@@ -40,169 +40,270 @@ const socials = [
 ]
 
 const alternativeIndexLinks = [
-	{
-		name: "All Alternatives & Comparisons",
-		href: "/alternative",
-		emoji: "🔍",
-		color: "text-slate-700",
-	},
-	{
-		name: "One-Time Payment Alternatives",
-		href: "/one-time-alternative",
-		emoji: "💰",
-		color: "text-indigo-600",
-	},
-	{
-		name: "Open Source Alternatives",
-		href: "/open-source-alternative",
-		emoji: "🔓",
-		color: "text-indigo-600",
-	},
-	{
-		name: "Self-Hosted Alternatives",
-		href: "/self-hosted-alternative",
-		emoji: "🖥️",
-		color: "text-purple-600",
-	},
+	{ name: "All alternatives and comparisons", href: "/alternative" },
+	{ name: "One-time payment alternatives", href: "/one-time-alternative" },
+	{ name: "Open source alternatives", href: "/open-source-alternative" },
+	{ name: "Self-hosted alternatives", href: "/self-hosted-alternative" },
 ]
 ---
 
-<footer class="bg-secondary/50 border-border border-t px-3 py-16">
-  <div class="mx-auto max-w-7xl px-4">
-    <div
-      class="grid grid-cols-1 gap-12 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5"
-    >
-      <div class="space-y-4 lg:col-span-2">
-        <div class="flex items-center gap-2">
-          <Logo sizeClass="h-10" />
-        </div>
-        <p class="max-w-xs leading-relaxed text-slate-500">
-          The most elegant way to build your affiliate marketing program for
-          your SaaS business.
+<footer class="site-footer">
+  <div class="arc-container footer-inner">
+    <div class="footer-grid">
+      <div class="brand-col">
+        <Logo sizeClass="h-9" />
+        <p class="brand-desc">
+          Affiliate tracking and automated payouts built for SaaS founders.
         </p>
-        <div class="flex items-center gap-4">
-          {
-            socials.map((social) => (
-              <a
-                href={social.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="hover:text-primary text-slate-400 transition-colors"
-                aria-label={social.name}
-              >
-                <svg
-                  class="h-5 w-5 fill-current"
-                  role="img"
-                  viewBox="0 0 24 24"
-                >
-                  <path d={social.icon} />
-                </svg>
-              </a>
-            ))
-          }
+
+        <div class="social-row">
+          {socials.map((social) => (
+            <a
+              href={social.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="social-link"
+              aria-label={social.name}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d={social.icon} />
+              </svg>
+            </a>
+          ))}
         </div>
 
-        <!-- Launchpadly — RefearnApp (listed-on) -->
-        <a href="https://launchpadly.co/startup/refearnapp?ref=badge" target="_blank" rel="noopener noreferrer" data-launchpadly-badge="refearnapp" data-launchpadly-badge-variant="listed-on">
-          <img src="https://launchpadly.co/embed/badges/startup/refearnapp.svg?variant=listed-on" alt="Launchpadly Startup Directory" width="260" height="48" style="display:block;border:0;" />
+        <a
+          href="https://launchpadly.co/startup/refearnapp?ref=badge"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-launchpadly-badge="refearnapp"
+          data-launchpadly-badge-variant="listed-on"
+          class="badge-link"
+        >
+          <img
+            src="https://launchpadly.co/embed/badges/startup/refearnapp.svg?variant=listed-on"
+            alt="Launchpadly Startup Directory"
+            width="240"
+            height="44"
+            loading="lazy"
+          />
         </a>
       </div>
 
       <div>
-        <h4 class="mb-4 font-bold text-slate-900">Explore</h4>
-        <ul class="space-y-2 text-sm">
-          {
-            links.map((link) => (
-              <li>
-                <a
-                  href={link.href}
-                  class="hover:text-primary text-slate-500 transition-colors"
-                >
-                  {link.name}
-                </a>
-              </li>
-            ))
-          }
+        <h4 class="col-heading">Explore</h4>
+        <ul class="col-list">
+          {links.map((link) => (
+            <li><a href={link.href} class="footer-link">{link.name}</a></li>
+          ))}
         </ul>
       </div>
 
       <div>
-        <h4 class="mb-4 font-bold text-slate-900">Alternatives</h4>
-        <ul class="space-y-2 text-sm">
-          {
-            alternativeIndexLinks.map((item) => (
-              <li>
-                <a
-                  href={item.href}
-                  class={`hover:text-primary block font-semibold transition-colors ${item.color}`}
-                >
-                  {item.emoji} {item.name}
-                </a>
-              </li>
-            ))
-          }
+        <h4 class="col-heading">Alternatives</h4>
+        <ul class="col-list">
+          {alternativeIndexLinks.map((item) => (
+            <li><a href={item.href} class="footer-link">{item.name}</a></li>
+          ))}
         </ul>
       </div>
 
       <div>
-        <h4 class="mb-4 font-bold text-slate-900">Growth Tools</h4>
-        <ul
-          class="no-scrollbar max-h-60 space-y-2 overflow-y-auto pr-2 text-sm"
-        >
-          {
-            freeTools.map((tool) => (
-              <li>
-                <a
-                  href={`/tools/${tool.slug}`}
-                  class="hover:text-primary text-slate-500 transition-colors"
-                >
-                  {tool.title}
-                </a>
-              </li>
-            ))
-          }
+        <h4 class="col-heading">Growth tools</h4>
+        <ul class="col-list tools-scroll">
+          {freeTools.map((tool) => (
+            <li><a href={`/tools/${tool.slug}`} class="footer-link">{tool.title}</a></li>
+          ))}
         </ul>
       </div>
     </div>
 
-    <div
-      class="border-border mt-16 flex flex-col items-center justify-between gap-4 border-t pt-8 md:flex-row"
-    >
-      <p class="text-sm text-slate-500">
-        &copy; {currentYear} RefearnApp. All rights reserved.
-      </p>
-
-      <div class="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
-        {
-          legalLinks.map((link) => (
-            <a
-              href={link.href}
-              class="hover:text-primary text-slate-500 transition-colors"
-            >
-              {link.name}
-            </a>
-          ))
-        }
+    <div class="footer-meta">
+      <p class="copyright">&copy; {currentYear} RefearnApp. All rights reserved.</p>
+      <div class="legal-row">
+        {legalLinks.map((link) => (
+          <a href={link.href} class="footer-link">{link.name}</a>
+        ))}
       </div>
     </div>
+  </div>
+
+  <!-- Oversized SaaS display wordmark -->
+  <div class="wordmark-wrap" aria-hidden="true">
+    <span class="wordmark-text">RefearnApp</span>
   </div>
 </footer>
 
 <style>
-    /* Custom Scrollbar Styling */
-    .no-scrollbar::-webkit-scrollbar {
-        width: 3px;
+  .site-footer {
+    position: relative;
+    overflow: hidden;
+    border-top: 1px solid var(--border);
+    background: var(--background);
+    padding-top: clamp(56px, 8vw, 88px);
+  }
+
+  .footer-inner {
+    display: grid;
+    gap: var(--space-12);
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+    gap: var(--space-8);
+  }
+
+  .brand-col {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+  }
+
+  .brand-desc {
+    margin: 0;
+    max-width: 30ch;
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+  }
+
+  .social-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .social-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text-secondary);
+    transition:
+      color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .social-link:hover {
+    color: var(--foreground);
+    border-color: var(--border-strong);
+  }
+
+  .badge-link img {
+    display: block;
+    border: 0;
+  }
+
+  .col-heading {
+    margin: 0 0 var(--space-3);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--foreground);
+  }
+
+  .col-list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tools-scroll {
+    max-height: 210px;
+    overflow-y: auto;
+    padding-right: var(--space-2);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .footer-link {
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  .footer-link:hover {
+    color: var(--foreground);
+  }
+
+  .footer-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .copyright {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+
+  .legal-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-5);
+  }
+
+  /* Oversized footer wordmark */
+  .wordmark-wrap {
+    width: 100%;
+    overflow: hidden;
+    text-align: center;
+    padding-top: clamp(24px, 5vw, 56px);
+    line-height: 0.78;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .wordmark-text {
+    display: block;
+    font-family: var(--font-display);
+    font-size: clamp(56px, 16vw, 220px);
+    font-weight: 500;
+    letter-spacing: -0.045em;
+    color: color-mix(in srgb, var(--foreground) 7%, transparent);
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.95) 0%,
+      rgba(0, 0, 0, 0.45) 78%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.95) 0%,
+      rgba(0, 0, 0, 0.45) 78%,
+      transparent 100%
+    );
+    white-space: nowrap;
+  }
+
+  @media (max-width: 900px) {
+    .footer-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .no-scrollbar::-webkit-scrollbar-track {
-        background: transparent;
+  }
+
+  @media (max-width: 560px) {
+    .footer-grid {
+      grid-template-columns: minmax(0, 1fr);
     }
-    .no-scrollbar::-webkit-scrollbar-thumb {
-        background: #e2e8f0;
-        border-radius: 10px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .social-link,
+    .footer-link {
+      transition: none;
     }
-    .no-scrollbar {
-        -ms-overflow-style: none;
-        scrollbar-width: thin; /* Firefox */
-        scrollbar-color: #e2e8f0 transparent;
-    }
+  }
 </style>
