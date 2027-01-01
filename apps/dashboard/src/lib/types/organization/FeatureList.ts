@@ -1,5 +1,1 @@
-export interface FeatureList {
-  name: string
-  pro: boolean
-  ultimate: boolean
-}
+export type { PlanFeature as FeatureList } from "@refearnapp/plan-config"

@@ -25,6 +25,7 @@ import { PRICING_CONFIG } from "@/lib/types/organization/priceConfig"
 import { EnterpriseCard } from "@/components/ui-custom/EnterpriseCard"
 import { UserLicense } from "@/lib/server/organization/getLicense"
 import usePolarCheckout from "@/hooks/usePolarCheckout"
+import { enterpriseFeatures } from "@refearnapp/plan-config"
 
 export function PricingGrid({
   billingType,
@@ -311,14 +312,6 @@ Proceed?`
 
     return ""
   }
-  const enterpriseFeatures = [
-    "Full-service data migration from existing platforms",
-    "White-glove VPS setup & technical deployment",
-    "Automated tax compliance & W-8 management for affiliate payouts",
-    "Priority maintenance, 24/7 support & emergency response",
-    "Custom integration & tailored API support",
-    "Dedicated account manager",
-  ]
   const isDisabled = (targetPlan: PlanInfo["plan"]) => {
     // No plan → always enabled
     if (!plan) return false
